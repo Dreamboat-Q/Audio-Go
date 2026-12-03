@@ -89,7 +89,7 @@ export function ConnectionMetricsView({
             <span className="tabular-nums">{networkOneWayValue}</span>
           </div>
           <div className="flex justify-between gap-2">
-            <span className="text-muted-foreground">Android output queue</span>
+            <span className="text-muted-foreground">Android output buffer</span>
             <span className="tabular-nums">{outputQueueValue}</span>
           </div>
           <div className="flex justify-between gap-2">
