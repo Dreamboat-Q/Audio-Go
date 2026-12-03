@@ -4,7 +4,9 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::{broadcast, mpsc, oneshot};
 
-use super::adaptive::{AdaptiveEncoderProfile, AdaptiveEncoderWatchdog, DegradationTier, PressureSignals};
+use super::adaptive::{
+    AdaptiveEncoderProfile, AdaptiveEncoderWatchdog, DegradationTier, PressureSignals,
+};
 use super::cpu_sampler::ProcessCpuSampler;
 use super::captured_frame::CapturedFrame;
 use super::encode::AudioFrameEncoder;
@@ -449,8 +451,7 @@ impl TcpEncoder {
         );
         let requested_bitrate = bitrate;
         let mut active_bitrate = bitrate;
-        let mut active_profile =
-            AdaptiveEncoderProfile::for_tier(DegradationTier::Green, bitrate);
+        let mut active_profile = AdaptiveEncoderProfile::for_tier(DegradationTier::Green, bitrate);
         let mut watchdog = AdaptiveEncoderWatchdog::default();
         let cpu_sampler = ProcessCpuSampler::new();
         let mut dropped_frames = 0u64;
