@@ -537,52 +537,47 @@ unsafe fn drain_capture_packets(
 
         let process_result = (|| -> Result<(), GemaCastError> {
             if frames == 0 {
-                Ok(())
-            } else if (flags & 2) != 0 || buffer_ptr.is_null() {
-                // AUDCLNT_BUFFERFLAGS_SILENT (0x2), or a null buffer, which WASAPI is
-                // permitted to hand back for a silent packet. Emitting zeros keeps the
-                // sample clock continuous; the count is what makes an idle desktop
-                // distinguishable from a capture that stopped delivering.
+                return Ok(());
+            }
+
+            if (flags & 2) != 0 || buffer_ptr.is_null() {
+                // Keep silent packets in the native format and pass them through the
+                // same downmix/resampler path as real audio. Writing frames * 2
+                // directly is only correct for 48 kHz stereo and otherwise changes
+                // the sample clock whenever the endpoint uses another mix format.
                 CaptureCounters::add(&counters.silent_buffers, 1);
-                let silent_samples = frames as usize * 2;
-                if rb_producer.vacant_len() >= silent_samples {
-                    for _ in 0..silent_samples {
-                        let _ = rb_producer.try_push(0.0);
-                    }
-                } else {
-                    CaptureCounters::add(&counters.dropped_samples, silent_samples as u64);
-                }
-                Ok(())
+                fill_silent_native_samples(frames as usize, format.native_channels, decoded)?;
             } else {
                 unsafe {
                     decode_samples_to_f32(buffer_ptr, format, frames as usize, decoded, counters);
                 }
-                if master_volume.is_some() {
-                    apply_master_gain(decoded, *master_gain);
-                }
-                let final_samples = if let Some(resampler) = resampler.as_mut() {
-                    let stereo_input = if format.native_channels == 2 {
-                        decoded.as_slice()
-                    } else {
-                        downmix_to_stereo(decoded, format.native_channels, stereo_buf);
-                        stereo_buf.as_slice()
-                    };
-                    resampler
-                        .process_interleaved(stereo_input)
-                        .map_err(|error| AudioError::ResampleFailed(error.to_string()))?
-                } else {
-                    decoded.as_slice()
-                };
-                if rb_producer.vacant_len() >= final_samples.len() {
-                    let _ = rb_producer.push_slice(final_samples);
-                } else {
-                    // Whole-packet drop, same policy as the PipeWire push. Counting it
-                    // is the point; whether a partial push would be better is a
-                    // decision for after a field capture shows how often this fires.
-                    CaptureCounters::add(&counters.dropped_samples, final_samples.len() as u64);
-                }
-                Ok(())
             }
+
+            if master_volume.is_some() {
+                apply_master_gain(decoded, *master_gain);
+            }
+            let final_samples = if let Some(resampler) = resampler.as_mut() {
+                let stereo_input = if format.native_channels == 2 {
+                    decoded.as_slice()
+                } else {
+                    downmix_to_stereo(decoded, format.native_channels, stereo_buf);
+                    stereo_buf.as_slice()
+                };
+                resampler
+                    .process_interleaved(stereo_input)
+                    .map_err(|error| AudioError::ResampleFailed(error.to_string()))?
+            } else {
+                decoded.as_slice()
+            };
+            if rb_producer.vacant_len() >= final_samples.len() {
+                let _ = rb_producer.push_slice(final_samples);
+            } else {
+                // Whole-packet drop, same policy as the PipeWire push. Counting it
+                // is the point; whether a partial push would be better is a
+                // decision for after a field capture shows how often this fires.
+                CaptureCounters::add(&counters.dropped_samples, final_samples.len() as u64);
+            }
+            Ok(())
         })();
 
         unsafe {
@@ -628,6 +623,19 @@ unsafe fn get_default_endpoint_volume() -> Option<IAudioEndpointVolume> {
     }
 }
 
+fn fill_silent_native_samples(
+    frames: usize,
+    channels: usize,
+    decoded: &mut Vec<f32>,
+) -> Result<(), GemaCastError> {
+    let sample_count = frames.checked_mul(channels).ok_or_else(|| {
+        AudioError::CaptureInstanceFailed("Silent WASAPI packet sample count overflowed".into())
+    })?;
+    decoded.clear();
+    decoded.resize(sample_count, 0.0);
+    Ok(())
+}
+
 fn apply_master_gain(samples: &mut [f32], gain: f32) {
     let gain = if gain.is_finite() {
         gain.clamp(0.0, 1.0)
@@ -642,6 +650,20 @@ fn apply_master_gain(samples: &mut [f32], gain: f32) {
 #[cfg(test)]
 mod master_gain_tests {
     use super::apply_master_gain;
+
+    #[test]
+    fn silent_packets_preserve_the_native_channel_count_for_resampling() {
+        let mut decoded = vec![0.25; 12];
+        fill_silent_native_samples(480, 6, &mut decoded).unwrap();
+        assert_eq!(decoded.len(), 2_880);
+        assert!(decoded.iter().all(|sample| *sample == 0.0));
+    }
+
+    #[test]
+    fn silent_packet_sample_count_overflow_is_rejected() {
+        let mut decoded = Vec::new();
+        assert!(fill_silent_native_samples(usize::MAX, 2, &mut decoded).is_err());
+    }
 
     #[test]
     fn applies_endpoint_scalar_to_process_samples() {
