@@ -56,6 +56,10 @@ pub enum TrayEvent {
     FatalError(String),
     /// A Linux firewall looks like it is blocking discovery and streaming.
     FirewallWarning(String),
+    /// The PC output mute state changed; drives the tray's visible mute indicator.
+    OutputMuteChanged { muted: bool },
+    /// Timer tick used to blink the tray icon while the PC output is muted.
+    MuteFlashTick,
     /// The OS or user requested a process shutdown (e.g. Ctrl+C).
     ShutdownRequested,
     /// The background engine has finished tearing down resources.
