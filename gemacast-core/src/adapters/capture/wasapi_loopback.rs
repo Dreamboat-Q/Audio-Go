@@ -497,21 +497,23 @@ unsafe fn drain_capture_packets(
             .map_err(AudioError::WindowsApi)?
     };
 
-    if packet_length > 0 && let Some(endpoint) = master_volume {
-            let now = Instant::now();
-            let should_poll = last_master_gain_poll
-                .map(|last| now.duration_since(last) >= Duration::from_millis(100))
-                .unwrap_or(true);
-            if should_poll {
-                // Keep COM calls off the hot per-sample path. A 100 ms poll is
-                // responsive to volume keys while avoiding one endpoint query per packet.
-                if let Ok(level) = unsafe { endpoint.GetMasterVolumeLevelScalar() } {
-                    let muted = unsafe { endpoint.GetMute() }
-                        .map(|value| value.as_bool())
-                        .unwrap_or(false);
-                    *master_gain = if muted { 0.0 } else { level.clamp(0.0, 1.0) };
-                }
-                *last_master_gain_poll = Some(now);
+    if packet_length > 0
+        && let Some(endpoint) = master_volume
+    {
+        let now = Instant::now();
+        let should_poll = last_master_gain_poll
+            .map(|last| now.duration_since(last) >= Duration::from_millis(100))
+            .unwrap_or(true);
+        if should_poll {
+            // Keep COM calls off the hot per-sample path. A 100 ms poll is
+            // responsive to volume keys while avoiding one endpoint query per packet.
+            if let Ok(level) = unsafe { endpoint.GetMasterVolumeLevelScalar() } {
+                let muted = unsafe { endpoint.GetMute() }
+                    .map(|value| value.as_bool())
+                    .unwrap_or(false);
+                *master_gain = if muted { 0.0 } else { level.clamp(0.0, 1.0) };
+            }
+            *last_master_gain_poll = Some(now);
         }
     }
 
