@@ -13,6 +13,7 @@ import android.os.Binder
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.util.Log
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
@@ -377,26 +378,6 @@ class GemaCastService : Service() {
 
     private fun stopStreaming() {
         isRunning = false
-        if (microphoneCapture?.isRunning == true) {
-            val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-                .setContentTitle("Gemacast microphone")
-                .setContentText("Sending phone microphone to PC…")
-                .setSmallIcon(R.mipmap.ic_launcher)
-                .setOngoing(true)
-                .setSilent(true)
-                .build()
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
-                } else {
-                    startForeground(NOTIFICATION_ID, notification)
-                }
-            } catch (error: Exception) {
-                Log.e("GemaCastMic", "Could not retain microphone foreground service", error)
-            }
-            releaseMediaSession()
-            return
-        }
         // Post the terminal state first so any attached controller observes
         // STATE_STOPPED, then drop the session entirely. Deactivating alone is
         // not enough: an unreleased session stays in MediaSessionManager and OEM
@@ -421,6 +402,25 @@ class GemaCastService : Service() {
         } else {
             @Suppress("DEPRECATION")
             audioManager.abandonAudioFocus(audioFocusChangeListener)
+        }
+        if (microphoneCapture?.isRunning == true) {
+            val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+                .setContentTitle("Gemacast microphone")
+                .setContentText("Sending phone microphone to PC…")
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setOngoing(true)
+                .setSilent(true)
+                .build()
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+                } else {
+                    startForeground(NOTIFICATION_ID, notification)
+                }
+            } catch (error: Exception) {
+                Log.e("GemaCastMic", "Could not retain microphone foreground service", error)
+            }
+            return
         }
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
