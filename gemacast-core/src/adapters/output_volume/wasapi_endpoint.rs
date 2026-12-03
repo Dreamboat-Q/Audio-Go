@@ -67,7 +67,7 @@ pub fn read_application_session_state() -> Option<OutputVolumeState> {
             // The Android stream should follow both Windows master volume and
             // Gemacast's own Volume Mixer session slider. Both controls are
             // independent gain stages in the Windows render path.
-            level: normalize_level(session.level * endpoint_state.level)?,
+            level: combine_session_and_endpoint_gain(session.level, endpoint_state.level)?,
             muted: session.muted || endpoint_state.muted,
         }),
         None => Some(OutputVolumeState {
@@ -77,6 +77,12 @@ pub fn read_application_session_state() -> Option<OutputVolumeState> {
             muted: endpoint_state.muted,
         }),
     }
+}
+
+fn combine_session_and_endpoint_gain(session_gain: f32, endpoint_gain: f32) -> Option<f32> {
+    let session_gain = normalize_level(session_gain)?;
+    let endpoint_gain = normalize_level(endpoint_gain)?;
+    normalize_level(session_gain * endpoint_gain)
 }
 
 fn endpoint_db_to_linear_gain(level_db: f32, endpoint_scalar: f32) -> Option<f32> {
@@ -147,6 +153,13 @@ pub fn read_master_volume_scalar() -> Option<f32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn app_and_endpoint_gains_are_multiplied_without_conflating_zero_with_mute() {
+        assert_eq!(combine_session_and_endpoint_gain(0.5, 0.4), Some(0.2));
+        assert_eq!(combine_session_and_endpoint_gain(0.0, 0.4), Some(0.0));
+        assert_eq!(combine_session_and_endpoint_gain(0.5, f32::NAN), None);
+    }
 
     #[test]
     fn endpoint_db_is_converted_to_linear_amplitude_gain() {
