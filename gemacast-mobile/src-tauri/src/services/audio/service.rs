@@ -1291,7 +1291,7 @@ mod tests {
 
             service.set_volume(1.0).await.unwrap();
             session.take_calls();
-            service.apply_pc_output_volume(0.25).await.unwrap();
+            service.apply_pc_output_state(0.25, false).await.unwrap();
 
             assert!(volumes(&session.take_calls()).is_empty());
             assert_eq!(service.volume_mix().pc_level, Some(0.25));
@@ -1302,7 +1302,7 @@ mod tests {
             let (session, service) = service();
 
             service.set_volume(1.0).await.unwrap();
-            service.apply_pc_output_volume(0.25).await.unwrap();
+            service.apply_pc_output_state(0.25, false).await.unwrap();
             session.take_calls();
             service.set_match_pc_volume(true).await.unwrap();
 
@@ -1316,7 +1316,7 @@ mod tests {
             service.set_volume(0.8).await.unwrap();
             service.set_match_pc_volume(true).await.unwrap();
             session.take_calls();
-            service.apply_pc_output_volume(0.5).await.unwrap();
+            service.apply_pc_output_state(0.5, false).await.unwrap();
 
             assert_eq!(volumes(&session.take_calls()), vec![0.4]);
         }
@@ -1325,7 +1325,7 @@ mod tests {
         async fn turning_matching_off_restores_the_unscaled_user_gain() {
             let (session, service) = service();
             service.set_volume(0.8).await.unwrap();
-            service.apply_pc_output_volume(0.5).await.unwrap();
+            service.apply_pc_output_state(0.5, false).await.unwrap();
             service.set_match_pc_volume(true).await.unwrap();
             session.take_calls();
             service.set_match_pc_volume(false).await.unwrap();
@@ -1433,7 +1433,7 @@ mod tests {
         async fn moving_the_gain_slider_while_matching_keeps_the_pc_scaling() {
             let (session, service) = service();
 
-            service.apply_pc_output_volume(0.5).await.unwrap();
+            service.apply_pc_output_state(0.5, false).await.unwrap();
             service.set_match_pc_volume(true).await.unwrap();
             session.take_calls();
             service.set_volume(0.6).await.unwrap();
