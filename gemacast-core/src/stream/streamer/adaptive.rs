@@ -1,4 +1,4 @@
-//! Predictive codec-pressure policy for the Wi-Fi UDP sender.
+//! Predictive codec-pressure policy shared by Wi-Fi UDP and USB/ADB TCP senders.
 //!
 //! The EWMA CPU predictor and three-tier pressure policy are adapted from
 //! MengBad/lan-audio (MIT); see THIRD_PARTY_NOTICES.md. Recovery hysteresis is
