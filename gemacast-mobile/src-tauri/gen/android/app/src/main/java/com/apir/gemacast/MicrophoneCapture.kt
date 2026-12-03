@@ -57,7 +57,7 @@ internal class MicrophoneCapture(
     }
 
     private val running = AtomicBoolean(false)
-    private var worker: Thread? = null
+    @Volatile private var worker: Thread? = null
     @Volatile private var socket: Socket? = null
     @Volatile private var output: OutputStream? = null
     @Volatile private var recorder: AudioRecord? = null
