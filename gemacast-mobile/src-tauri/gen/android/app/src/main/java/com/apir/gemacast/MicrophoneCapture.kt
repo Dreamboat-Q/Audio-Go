@@ -155,6 +155,17 @@ internal class MicrophoneCapture(
                     connected.connect(InetSocketAddress(host, port), 5_000)
                     if (!running.get()) break
                     output = connected.getOutputStream()
+                    // Discard audio accumulated while the TCP link was down so a
+                    // reconnect never replays stale microphone speech.
+                    while (running.get()) {
+                        val discarded = audioRecord.read(
+                            frame,
+                            0,
+                            frame.size,
+                            AudioRecord.READ_NON_BLOCKING,
+                        )
+                        if (discarded <= 0) break
+                    }
                 } catch (error: java.io.IOException) {
                     if (running.get()) {
                         Log.w(TAG, "Microphone transport disconnected; retrying", error)
