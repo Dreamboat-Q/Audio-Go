@@ -1,7 +1,7 @@
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
 use windows::Win32::Media::Audio::{
-    IAudioSessionControl2, IAudioSessionManager2, IMMDeviceEnumerator, MMDeviceEnumerator,
-    ISimpleAudioVolume, eConsole, eRender,
+    IAudioSessionControl2, IAudioSessionManager2, IMMDeviceEnumerator, ISimpleAudioVolume,
+    MMDeviceEnumerator, eConsole, eRender,
 };
 use windows::Win32::System::Com::{
     CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
@@ -94,7 +94,10 @@ fn read_current_process_session_state() -> Option<OutputVolumeState> {
 
             let volume: ISimpleAudioVolume = control.cast().ok()?;
             let level = normalize_level(volume.GetMasterVolume().ok()?)?;
-            let muted = volume.GetMute().map(|value| value.as_bool()).unwrap_or(false);
+            let muted = volume
+                .GetMute()
+                .map(|value| value.as_bool())
+                .unwrap_or(false);
             return Some(OutputVolumeState { level, muted });
         }
 
