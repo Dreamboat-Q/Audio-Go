@@ -41,12 +41,7 @@ export function ConnectionMetricsView({
   const knownMinimum = knownMinimumLatencyMs(metrics.bufferMs, metrics.outputBufferMs);
   const estimatedPath =
     networkRttMs !== null
-      ? calculatePathLatencyMs(
-          metrics.bufferMs,
-          metrics.outputBufferMs,
-          networkRttMs,
-          loopback,
-        )
+      ? calculatePathLatencyMs(metrics.bufferMs, metrics.outputBufferMs, networkRttMs, loopback)
       : null;
   const mainValue =
     estimatedPath !== null
@@ -57,16 +52,14 @@ export function ConnectionMetricsView({
   const mainTone = bandColor(estimatedPath ?? knownMinimum, 50, 100);
   const mainLabel =
     estimatedPath !== null ? 'Path estimate' : knownMinimum !== null ? 'Known minimum' : 'Latency';
-  const networkOneWay =
-    networkRttMs === null ? null : Math.round((networkRttMs / 2) * 10) / 10;
+  const networkOneWay = networkRttMs === null ? null : Math.round((networkRttMs / 2) * 10) / 10;
   const phoneBufferValue = phoneBufferMs === null ? '--' : `${phoneBufferMs} ms`;
   const networkOneWayValue = loopback
     ? 'not measured'
     : networkOneWay === null
       ? '--'
       : `~${networkOneWay} ms`;
-  const outputQueueValue =
-    outputBufferMs === null ? 'unavailable' : `${outputBufferMs} ms`;
+  const outputQueueValue = outputBufferMs === null ? 'unavailable' : `${outputBufferMs} ms`;
   const networkRttValue = networkRttMs === null ? 'n/a' : `${networkRttMs} ms`;
   const jitterValue = jitterMs === null ? '--' : `${jitterMs} ms`;
 
