@@ -454,6 +454,7 @@ class GemaCastService : Service() {
                 }
             }
         } catch (_: Exception) {}
+        stopMicrophoneCapture()
         stopStreaming()
         super.onTaskRemoved(rootIntent)
     }
