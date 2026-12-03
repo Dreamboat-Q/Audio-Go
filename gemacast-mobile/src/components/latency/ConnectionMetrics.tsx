@@ -1,14 +1,18 @@
 import { useEffect, useState } from 'react';
-import { latencyPolylinePoints } from './latency-utils';
+import { latencyPolylinePoints, validLatencyMs } from './latency-utils';
 import type { Metrics } from '../../core/types';
 import { Status } from '../../core/types';
 import { useAppStore } from '../../stores/app-store';
 
 function pathLatencyMs(metrics: Metrics, loopback: boolean): number | null {
-  if (metrics.bufferMs === null || metrics.outputBufferMs === null) return null;
-  const knownMinimum = metrics.bufferMs + metrics.outputBufferMs;
-  return metrics.networkRttMs !== null && !loopback
-    ? Math.round(knownMinimum + metrics.networkRttMs / 2)
+  const phoneBufferMs = validLatencyMs(metrics.bufferMs);
+  const outputBufferMs = validLatencyMs(metrics.outputBufferMs);
+  if (phoneBufferMs === null || outputBufferMs === null) return null;
+
+  const knownMinimum = phoneBufferMs + outputBufferMs;
+  const networkRttMs = validLatencyMs(metrics.networkRttMs);
+  return networkRttMs !== null && !loopback
+    ? Math.round(knownMinimum + networkRttMs / 2)
     : Math.round(knownMinimum);
 }
 
@@ -36,13 +40,17 @@ export function ConnectionMetricsView({
 }: ConnectionMetricsViewProps) {
   if (!visible) return null;
 
+  const phoneBufferMs = validLatencyMs(metrics.bufferMs);
+  const outputBufferMs = validLatencyMs(metrics.outputBufferMs);
+  const networkRttMs = validLatencyMs(metrics.networkRttMs);
+  const jitterMs = validLatencyMs(metrics.jitterMs);
   const knownMinimum =
-    metrics.bufferMs !== null && metrics.outputBufferMs !== null
-      ? Math.round(metrics.bufferMs + metrics.outputBufferMs)
+    phoneBufferMs !== null && outputBufferMs !== null
+      ? Math.round(phoneBufferMs + outputBufferMs)
       : null;
   const estimatedPath =
-    knownMinimum !== null && metrics.networkRttMs !== null && !loopback
-      ? Math.round(knownMinimum + metrics.networkRttMs / 2)
+    knownMinimum !== null && networkRttMs !== null && !loopback
+      ? Math.round(knownMinimum + networkRttMs / 2)
       : null;
   const mainValue =
     estimatedPath !== null
@@ -54,17 +62,17 @@ export function ConnectionMetricsView({
   const mainLabel =
     estimatedPath !== null ? 'Path estimate' : knownMinimum !== null ? 'Known minimum' : 'Latency';
   const networkOneWay =
-    metrics.networkRttMs === null ? null : Math.round((metrics.networkRttMs / 2) * 10) / 10;
-  const phoneBufferValue = metrics.bufferMs === null ? '--' : `${metrics.bufferMs} ms`;
+    networkRttMs === null ? null : Math.round((networkRttMs / 2) * 10) / 10;
+  const phoneBufferValue = phoneBufferMs === null ? '--' : `${phoneBufferMs} ms`;
   const networkOneWayValue = loopback
     ? 'not measured'
     : networkOneWay === null
       ? '--'
       : `~${networkOneWay} ms`;
   const outputQueueValue =
-    metrics.outputBufferMs === null ? 'unavailable' : `${metrics.outputBufferMs} ms`;
-  const networkRttValue = metrics.networkRttMs === null ? 'n/a' : `${metrics.networkRttMs} ms`;
-  const jitterValue = metrics.jitterMs === null ? '--' : `${metrics.jitterMs} ms`;
+    outputBufferMs === null ? 'unavailable' : `${outputBufferMs} ms`;
+  const networkRttValue = networkRttMs === null ? 'n/a' : `${networkRttMs} ms`;
+  const jitterValue = jitterMs === null ? '--' : `${jitterMs} ms`;
 
   return (
     <div
@@ -107,7 +115,8 @@ export function ConnectionMetricsView({
             />
           </svg>
           <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
-            {Math.min(...history)}–{Math.max(...history)} ms
+            {Math.min(...history.filter((value) => validLatencyMs(value) !== null))}–
+            {Math.max(...history.filter((value) => validLatencyMs(value) !== null))} ms
           </span>
         </div>
       )}
