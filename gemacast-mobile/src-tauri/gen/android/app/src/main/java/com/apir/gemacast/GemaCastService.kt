@@ -412,6 +412,9 @@ class GemaCastService : Service() {
         microphoneNoiseSuppression = false
         microphoneAgc = false
         microphoneAec = false
+        if (!isPlayingState) {
+            releasePlaybackLocks()
+        }
         if (isRunning) {
             buildAndShowNotification()
         } else {
@@ -520,7 +523,9 @@ class GemaCastService : Service() {
             )
         }
         releaseMediaSession()
-        releasePlaybackLocks()
+        if (microphoneCapture?.isRunning != true) {
+            releasePlaybackLocks()
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             audioFocusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
         } else {
