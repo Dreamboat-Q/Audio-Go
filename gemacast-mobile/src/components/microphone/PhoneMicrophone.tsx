@@ -10,6 +10,9 @@ type MicState = {
   peakDb: number;
   rmsDb: number;
   error: string | null;
+  noiseSuppression: boolean;
+  agc: boolean;
+  aec: boolean;
 };
 
 const INITIAL_STATE: MicState = {
@@ -18,6 +21,9 @@ const INITIAL_STATE: MicState = {
   peakDb: -96,
   rmsDb: -96,
   error: null,
+  noiseSuppression: false,
+  agc: false,
+  aec: false,
 };
 
 function dbPercent(value: number): number {
@@ -219,6 +225,13 @@ export function PhoneMicrophone() {
               <option value="UNPROCESSED">Unprocessed</option>
             </select>
           </label>
+          <p className="text-[11px] text-muted-foreground">
+            Active Android effects: {[
+              mic.noiseSuppression ? 'NS' : null,
+              mic.agc ? 'AGC' : null,
+              mic.aec ? 'AEC' : null,
+            ].filter(Boolean).join(' · ') || 'none reported'}
+          </p>
           <p className="text-[11px] text-muted-foreground">
             Android noise suppression, AGC and AEC are device-dependent. Unsupported effects are skipped.
           </p>
