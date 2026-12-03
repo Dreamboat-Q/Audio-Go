@@ -53,7 +53,7 @@ export function PhoneMicrophone() {
   }, [streamer?.addr]);
 
   useEffect(() => {
-    if (!hasLiveSession(status)) return;
+    if (!hasLiveSession(status) && !mic.active) return;
     let mounted = true;
     const refresh = async () => {
       try {
@@ -73,9 +73,9 @@ export function PhoneMicrophone() {
       mounted = false;
       window.clearInterval(interval);
     };
-  }, [status]);
+  }, [status, mic.active]);
 
-  if (!hasLiveSession(status)) return null;
+  if (!hasLiveSession(status) && !mic.active) return null;
 
   const toggle = async () => {
     setBusy(true);
@@ -153,7 +153,7 @@ export function PhoneMicrophone() {
         <button
           type="button"
           onClick={() => void toggle()}
-          disabled={busy || !host || status === Status.Reconnecting}
+          disabled={busy || (!active && (!host || status === Status.Reconnecting))}
           className="inline-flex shrink-0 items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
         >
           {active ? <MicOff size={16} /> : <Mic size={16} />}
