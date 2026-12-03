@@ -21,6 +21,37 @@ fn load_icon() -> Result<Icon, Box<dyn std::error::Error>> {
     Ok(icon)
 }
 
+/// Build the muted variant with a red badge and a white diagonal mute slash.
+fn load_muted_icon() -> Result<Icon, Box<dyn std::error::Error>> {
+    let image_bytes = include_bytes!("../../gemacast-mobile/src-tauri/icons/gemacast-pc.png");
+    let image = image::load_from_memory(image_bytes)?.into_rgba8();
+    let (width, height) = image.dimensions();
+    let mut rgba = image.into_raw();
+    draw_mute_badge(&mut rgba, width, height);
+    Ok(Icon::from_rgba(rgba, width, height)?)
+}
+
+fn draw_mute_badge(rgba: &mut [u8], width: u32, height: u32) {
+    if width == 0 || height == 0 || rgba.len() != (width * height * 4) as usize {
+        return;
+    }
+    let radius = (width.min(height) as f32 * 0.19).max(2.0);
+    let center_x = width as f32 * 0.77;
+    let center_y = height as f32 * 0.77;
+    let slash_half_width = (radius * 0.14).max(1.0);
+    for y in 0..height {
+        for x in 0..width {
+            let dx = x as f32 + 0.5 - center_x;
+            let dy = y as f32 + 0.5 - center_y;
+            if dx * dx + dy * dy > radius * radius { continue; }
+            let index = ((y * width + x) * 4) as usize;
+            let distance_to_slash = (dx + dy).abs() * std::f32::consts::FRAC_1_SQRT_2;
+            let color = if distance_to_slash <= slash_half_width { [255,255,255,255] } else { [220,38,38,255] };
+            rgba[index..index + 4].copy_from_slice(&color);
+        }
+    }
+}
+
 /// Manages the system tray icon and its context menu.
 ///
 /// The menu layout is:
@@ -39,7 +70,11 @@ fn load_icon() -> Result<Icon, Box<dyn std::error::Error>> {
 /// └──────────────────────┘
 /// ```
 pub struct TrayManager {
-    _tray_icon: TrayIcon,
+    tray_icon: TrayIcon,
+    base_icon: Icon,
+    muted_icon: Icon,
+    output_muted: bool,
+    flash_visible: bool,
     tray_menu: Menu,
     pub device_menu_items: HashMap<DeviceId, CheckMenuItem>,
     pub connected_devices_submenu: Submenu,
@@ -102,11 +137,18 @@ impl TrayManager {
             tray_icon::Error::OsError(std::io::Error::other(format!("Icon load failed: {e}")))
         })?;
 
-        builder = builder.with_icon(icon);
+        let muted_icon = load_muted_icon().map_err(|e| {
+            tray_icon::Error::OsError(std::io::Error::other(format!("Muted icon load failed: {e}")))
+        })?;
+        builder = builder.with_icon(icon.clone());
         let tray_icon = builder.build()?;
 
         Ok(Self {
-            _tray_icon: tray_icon,
+            tray_icon,
+            base_icon: icon,
+            muted_icon,
+            output_muted: false,
+            flash_visible: true,
             tray_menu,
             device_menu_items: HashMap::new(),
             no_devices_placeholder,
@@ -124,6 +166,30 @@ impl TrayManager {
             update_up_to_date_menu_item: None,
             update_up_to_date_separator: None,
         })
+    }
+
+    /// Reflect the PC output mute state in the tray icon and tooltip.
+    pub fn set_output_muted(&mut self, muted: bool) {
+        self.output_muted = muted;
+        self.flash_visible = true;
+        let icon = if muted { &self.muted_icon } else { &self.base_icon };
+        if let Err(error) = self.tray_icon.set_icon(Some(icon.clone())) {
+            tracing::warn!("Failed to update tray mute icon: {error}");
+        }
+        let tooltip = if muted { "Gemacast — PC audio muted" } else { "Gemacast — PC audio unmuted" };
+        if let Err(error) = self.tray_icon.set_tooltip(Some(tooltip)) {
+            tracing::debug!("Failed to update tray tooltip: {error}");
+        }
+    }
+
+    /// Alternate the muted badge on/off while mute remains active.
+    pub fn toggle_mute_flash(&mut self) {
+        if !self.output_muted { return; }
+        self.flash_visible = !self.flash_visible;
+        let icon = if self.flash_visible { &self.muted_icon } else { &self.base_icon };
+        if let Err(error) = self.tray_icon.set_icon(Some(icon.clone())) {
+            tracing::warn!("Failed to animate tray mute icon: {error}");
+        }
     }
 
     /// Add or update a device in the "Connected Phones" submenu.
@@ -304,5 +370,25 @@ impl TrayManager {
         if let Some(sep) = self.update_up_to_date_separator.take() {
             let _ = self.tray_menu.remove(&sep);
         }
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::draw_mute_badge;
+    #[test]
+    fn muted_badge_adds_red_and_white_pixels() {
+        let mut rgba = vec![0; 32 * 32 * 4];
+        draw_mute_badge(&mut rgba, 32, 32);
+        assert!(rgba.chunks_exact(4).any(|p| p[0] == 220 && p[1] == 38 && p[2] == 38 && p[3] == 255));
+        assert!(rgba.chunks_exact(4).any(|p| p[0] == 255 && p[1] == 255 && p[2] == 255 && p[3] == 255));
+    }
+    #[test]
+    fn invalid_icon_buffer_is_untouched() {
+        let mut rgba = vec![0; 8];
+        let original = rgba.clone();
+        draw_mute_badge(&mut rgba, 32, 32);
+        assert_eq!(rgba, original);
     }
 }

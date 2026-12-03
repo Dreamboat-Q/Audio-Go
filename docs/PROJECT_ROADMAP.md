@@ -10,10 +10,11 @@ Status meanings:
 
 ## Delivery priority
 
-1. Finish and validate Windows volume/mute integration and silent-stream keepalive.
-2. Finish latency diagnostics, transport stability, reconnect, route-change recovery, and background playback.
-3. Complete physical-device acceptance for the PC-to-Android playback path.
-4. Defer all phone-microphone capture, processing, and reverse-audio work until the core playback path is stable and accepted. If a core task is blocked, microphone work may be used as a temporary parallel task, but it must not displace an available core task.
+1. Finish Windows volume/mute integration, including the flashing PC mute indicator, and validate the silent-stream keepalive.
+2. Finish latency diagnostics and all non-microphone transport/playback reliability work: jitter adaptation, reconnect, network-interface changes, packet-loss recovery, route changes, and background playback.
+3. Complete the Audio Share / LAN Audio / Audio Relay feature-gap audit and implement relevant non-microphone gaps.
+4. Complete physical-device acceptance for the PC-to-Android playback path only after all other non-microphone code and automated checks are complete.
+5. Defer every phone-microphone item—including reverse microphone transport (#21)—until the final phase. Do not use microphone work as a fallback while any non-microphone work remains.
 
 ## 1. Windows volume and mute integration
 
@@ -22,7 +23,7 @@ Status meanings:
 | 1 | Windows system and Audio-Go app volume control the phone stream | Partial | Desktop capture uses classic default-endpoint WASAPI loopback, so Windows master volume is baked into the captured signal. Process capture now polls the default endpoint scalar/mute state every 100 ms and applies it before resampling. A dedicated Audio-Go render session is created and its per-process Volume Mixer scalar is read separately for the existing Match Volume With PC control. Automated gain tests are added; verify on Windows hardware and confirm no double-application. |
 | 2 | Android playback volume remains independently adjustable | Baseline | User gain remains independent and its ratio is preserved when PC volume changes or mute toggles. |
 | 3 | Separate Audio Gain control | Baseline | Gain is independent from PC master volume and Android system volume; no state overwrites another. |
-| 4 | PC mute state synchronization | Partial | PC mute/unmute reaches connected phones; zero volume and mute remain distinct; old clients/protocol payloads remain compatible. |
+| 4 | PC mute state synchronization | Partial | PC mute/unmute reaches connected phones; zero volume and mute remain distinct; old clients/protocol payloads remain compatible. The PC tray now shows a red mute badge that flashes while muted and updates its tooltip; automated icon-rendering and mute-transition tests are added. CI and real Windows behavior still need verification. |
 | 5 | Silent-stream keepalive tone during source silence | Partial | A dedicated CPAL output stream keeps a low-level 20 Hz render session active at -60 dBFS; desktop classic loopback captures that session, while the capture pipeline itself leaves real/silent PCM unchanged. Verify audibility, Android background playback stability, and no measurable impact on normal audio. |
 
 ## 2. End-to-end latency
@@ -39,7 +40,7 @@ Status meanings:
 | 18 | Low-latency transport and frame tuning | Baseline | Preserve 10 ms baseline where appropriate; benchmark smaller frames and codec settings before adopting them. |
 | 19 | Jitter monitoring and adaptive degradation | Partial | Detect sustained jitter/queue pressure and change quality/buffer policy without oscillation or unexplained latency growth. |
 | 20 | Disconnect recovery and automatic reconnect | Baseline | Recover from transient Wi-Fi/USB/ADB loss and expose a useful connection state. |
-| 21 | Reverse microphone transport | Partial | A separate TCP listener on port 17878 carries fixed 20 ms 48 kHz mono PCM16 frames into a bounded 60 ms Windows output queue; authentication and real-network validation remain. Android retries transient TCP disconnects with a bounded reconnect delay, discards stale buffered frames, and reports reconnecting state; Windows accepts a replacement socket and cancels the previous client's blocked read so a half-open old connection cannot prevent recovery. |
+| 21 | Reverse microphone transport | Deferred — final microphone phase | A separate TCP listener on port 17878 carries fixed 20 ms 48 kHz mono PCM16 frames into a bounded 60 ms Windows output queue; authentication and real-network validation remain. Android retries transient TCP disconnects with a bounded reconnect delay, discards stale buffered frames, and reports reconnecting state; Windows accepts a replacement socket and cancels the previous client's blocked read so a half-open old connection cannot prevent recovery. |
 | 22 | Wi-Fi/network-interface switching recovery | Partial | Re-discover/rebind after address or route changes; do not require manual app restart. |
 | 23 | Packet-loss recovery | Partial | Measure loss and distinguish concealment from retransmission/recovery; avoid unbounded queues or stale audio. |
 | 24 | Audio-device and Bluetooth route changes | Partial | Detect endpoint changes/removal and recover or clearly report why capture/output cannot continue. |
@@ -73,6 +74,7 @@ Compare LAN Audio, Audio Share, Audio Relay, and Gemacast feature-by-feature. Re
 - Desktop WASAPI capture was changed to classic default-render-endpoint loopback in commit `a60849e53348c06400ebe5c2fd00676564182a91`, following the volume behavior documented by Audio Share.
 - The PC app now creates a persistent low-level render session with CPAL, and the Windows reader obtains the Audio-Go process's Volume Mixer session scalar separately from endpoint mute state. This is intended to make the app independently adjustable in Windows Volume Mixer while system master volume remains in the endpoint loopback signal.
 - The pilot tone is generated by a dedicated desktop render session rather than injected into captured PCM. This keeps the signal under Windows endpoint master volume/mute control. The capture loop remains zero-filled during source silence. Automated and real-device validation remain pending.
+- PC mute indication: the system tray icon receives mute-state changes independently of phone connections, displays a red/white mute badge, flashes the badge at a 500 ms cadence while muted, and restores the normal icon on unmute.
 - Process capture now applies default endpoint master volume and mute separately from the Audio-Go per-app session scalar; desktop capture is not scaled twice. Endpoint scalar polling is throttled to 100 ms on the WASAPI capture thread.
 - Windows and Android physical-device tests are separate acceptance gates; CI success alone does not satisfy them.
 

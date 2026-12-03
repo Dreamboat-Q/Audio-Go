@@ -13,6 +13,10 @@ use crate::traits::DeviceRegistry;
 const POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EPSILON: f32 = 0.004;
 
+pub fn is_mute_state_change(previous: Option<bool>, current: bool) -> bool {
+    previous != Some(current)
+}
+
 pub fn is_meaningful_change(
     previous: Option<OutputVolumeState>,
     current: OutputVolumeState,
@@ -93,7 +97,7 @@ pub fn spawn_volume_watcher<R: OutputVolumeStateReader>(
             };
 
             // Keep the tray indicator accurate even before a phone connects.
-            if last_tray_mute_state != Some(state.muted) {
+            if is_mute_state_change(last_tray_mute_state, state.muted) {
                 if tray_proxy
                     .send_event(TrayEvent::OutputMuteChanged { muted: state.muted })
                     .is_ok()
@@ -157,6 +161,18 @@ mod tests {
 
     fn empty_connections() -> WsConnectionMap {
         Arc::new(std::sync::Mutex::new(Default::default()))
+    }
+
+    #[test]
+    fn initial_mute_state_is_published_once() {
+        assert!(is_mute_state_change(None, false));
+        assert!(!is_mute_state_change(Some(false), false));
+    }
+
+    #[test]
+    fn mute_and_unmute_transitions_are_published() {
+        assert!(is_mute_state_change(Some(false), true));
+        assert!(is_mute_state_change(Some(true), false));
     }
 
     #[test]
