@@ -2,7 +2,11 @@ import { describe, it, expect, beforeEach } from 'bun:test';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { useAppStore } from '../../stores/app-store';
 import { Status } from '../../core/types';
-import { ConnectionMetrics } from './ConnectionMetrics';
+import {
+  ConnectionMetrics,
+  ConnectionMetricsView,
+  latencyPolylinePoints,
+} from './ConnectionMetrics';
 
 beforeEach(() => {
   cleanup();
@@ -14,6 +18,28 @@ beforeEach(() => {
 });
 
 describe('ConnectionMetrics', () => {
+
+  it('builds a normalized sparkline across the supplied readings', () => {
+    expect(latencyPolylinePoints([])).toBe('');
+    expect(latencyPolylinePoints([15])).toBe('');
+    expect(latencyPolylinePoints([10, 20, 15])).toBe('0.0,26.0 60.0,4.0 120.0,15.0');
+  });
+
+  it('renders recent latency history separately from the primary reading', () => {
+    render(
+      <ConnectionMetricsView
+        metrics={{ bufferMs: 20, networkRttMs: 10, jitterMs: 2, outputBufferMs: 5 }}
+        visible
+        loopback={false}
+        history={[30, 35, 32]}
+      />,
+    );
+
+    expect(screen.getByRole('img', { name: 'Recent latency readings' })).toBeTruthy();
+    expect(screen.getByText('30–35 ms')).toBeTruthy();
+    expect(screen.getByText('~30')).toBeTruthy();
+  });
+
   it('renders nothing when Idle', () => {
     useAppStore.getState().setStatus(Status.Idle);
     const { container } = render(<ConnectionMetrics />);
