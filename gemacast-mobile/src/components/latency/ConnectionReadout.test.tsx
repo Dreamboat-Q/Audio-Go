@@ -107,7 +107,7 @@ describe('ConnectionReadout', () => {
     expect(container.querySelector('#network-link-badge')?.getAttribute('title')).toBe(title);
   });
 
-  it('explains the metrics on demand, since nothing on the row says what they are', () => {
+  it('explains the metrics on demand, since nothing on the row says what they are', async () => {
     useAppStore.getState().setStatus(Status.Connected);
     render(<ConnectionReadout />);
 
@@ -115,10 +115,10 @@ describe('ConnectionReadout', () => {
     expect(screen.queryByText('Connection Metrics')).toBeNull();
 
     fireEvent.click(screen.getByLabelText('Help'));
-    expect(screen.getByText('Connection Metrics')).toBeTruthy();
+    expect(await screen.findByText('Connection Metrics')).toBeTruthy();
     // Asserting on a phrase from the body proves the right entry was opened,
     // not merely that some dialog rendered.
-    expect(screen.getByText(/Shows n\/a on ADB/)).toBeTruthy();
+    expect(await screen.findByText(/Shows n\/a on ADB/)).toBeTruthy();
   });
 
   it('withdraws the help button along with the metrics it explains', () => {
