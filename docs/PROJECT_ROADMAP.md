@@ -29,7 +29,7 @@ Status meanings:
 
 | # | Work item | Current assessment | Acceptance criteria |
 |---|---|---|---|
-| 8 | Phone microphone enable/disable | Partial | Android runtime permission, foreground-service capture, and a connection-screen start/stop control are implemented; verify on a real Android device and test stop/restart edge cases. |
+| 8 | Phone microphone enable/disable | Partial | Android runtime permission, foreground-service capture, and a connection-screen start/stop control are implemented; verify on a real Android device and test stop/restart races are guarded by closing in-flight sockets and stopping blocking AudioRecord reads; verify on a real device. |
 | 9 | Microphone audio routing and focus arbitration | Partial | Microphone foreground-service lifecycle coexists with PC playback and releases on stop/task removal; explicit focus arbitration and input-route-change recovery remain. |
 | 10 | Microphone gain | Partial | Android input gain is adjustable from -24 to +12 dB and is applied before transport; validate gain calibration and headroom on devices. |
 | 11 | Limiter | Partial | A frame-peak limiter with a smoothed release bounds PCM16 output; tune attack/release and verify distortion/pumping on real speech. |
@@ -37,7 +37,7 @@ Status meanings:
 | 13 | Automatic gain control (AGC) | Partial | Selectable Android AutomaticGainControl effect with bypass and runtime active-state reporting; interaction with manual gain/limiter needs device testing. |
 | 14 | Acoustic echo cancellation (AEC) | Partial | Selectable Android AcousticEchoCanceler effect with runtime active-state reporting; effectiveness depends on the Android audio route and available reference signal. |
 | 15 | Microphone input mode selection | Partial | Exposes MIC, VOICE_COMMUNICATION, VOICE_RECOGNITION, CAMCORDER, and UNPROCESSED sources; verify actual routing/support on each Android device. |
-| 16 | Input meters and clipping diagnostics | Partial | Android reports peak/RMS levels and displays live meters; clipping threshold/hold indicators and device validation remain. |
+| 16 | Input meters and clipping diagnostics | Partial | Android reports pre-limiter peak and post-limiter RMS, displays live meters, and warns when the raw input approaches full scale; a peak-hold timer and device validation remain. |
 | 17 | Windows virtual microphone output | Partial | Reverse PCM is rendered to VB-Audio Virtual Cable CABLE Input so Windows apps can select CABLE Output; the third-party driver is not bundled and real-device validation remains. |
 
 ## 4. Transport and playback reliability
@@ -47,7 +47,7 @@ Status meanings:
 | 18 | Low-latency transport and frame tuning | Baseline | Preserve 10 ms baseline where appropriate; benchmark smaller frames and codec settings before adopting them. |
 | 19 | Jitter monitoring and adaptive degradation | Partial | Detect sustained jitter/queue pressure and change quality/buffer policy without oscillation or unexplained latency growth. |
 | 20 | Disconnect recovery and automatic reconnect | Baseline | Recover from transient Wi-Fi/USB/ADB loss and expose a useful connection state. |
-| 21 | Reverse microphone transport | Partial | A separate TCP listener on port 17878 carries fixed 20 ms 48 kHz mono PCM16 frames into a bounded 60 ms Windows output queue; authentication, reconnection, and real-network validation remain. |
+| 21 | Reverse microphone transport | Partial | A separate TCP listener on port 17878 carries fixed 20 ms 48 kHz mono PCM16 frames into a bounded 60 ms Windows output queue; authentication and real-network validation remain; Android retries transient TCP disconnects with a bounded reconnect delay. |
 | 22 | Wi-Fi/network-interface switching recovery | Partial | Re-discover/rebind after address or route changes; do not require manual app restart. |
 | 23 | Packet-loss recovery | Partial | Measure loss and distinguish concealment from retransmission/recovery; avoid unbounded queues or stale audio. |
 | 24 | Audio-device and Bluetooth route changes | Partial | Detect endpoint changes/removal and recover or clearly report why capture/output cannot continue. |
@@ -76,4 +76,4 @@ Compare LAN Audio, Audio Share, Audio Relay, and Gemacast feature-by-feature. Re
 - Android capture: 48 kHz mono PCM16, 20 ms frames, runtime RECORD_AUDIO permission, microphone foreground-service type, peak/RMS readout, -24 to +12 dB input gain, frame limiter, selectable Android NS/AGC/AEC effects, and input-source selection.
 - Windows receive: TCP 17878, TCP_NODELAY, fixed-size frames, bounded 60 ms ring buffer, CPAL output to VB-Audio Virtual Cable CABLE Input.
 - Setup requirement: install VB-Audio Virtual Cable separately and set CABLE Input to 48 kHz stereo. Audio-Go does not bundle or install the driver.
-- Still pending: calibration and real-device validation for gain/limiter/effects, audio-focus arbitration, effect latency/CPU measurements, authentication, and reconnect policy.
+- Still pending: calibration and real-device validation for gain/limiter/effects, audio-focus arbitration, effect latency/CPU measurements, and reverse-stream authentication. Android now retries transient TCP disconnects; reconnect behavior still needs field validation.
