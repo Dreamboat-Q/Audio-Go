@@ -32,7 +32,7 @@ beforeEach(() => {
 });
 
 describe('NetworkController', () => {
-  it('retains the last PC as an auto-reconnect target when the selected transport disappears', async () => {
+  it('preserves the auto-reconnect target after temporary Wi-Fi loss', async () => {
     const controller = new NetworkController();
     await controller.refresh();
     await new Promise((resolve) => setTimeout(resolve, 0));
