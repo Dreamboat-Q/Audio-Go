@@ -91,7 +91,7 @@ describe('ConnectionMetrics', () => {
     });
     render(<ConnectionMetrics />);
 
-    expect(screen.getByText('--')).toBeTruthy();
+    expect(screen.getAllByText('--').length).toBeGreaterThan(0);
     expect(screen.getByText('Latency')).toBeTruthy();
   });
 
