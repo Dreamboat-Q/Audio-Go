@@ -31,6 +31,7 @@ pub mod mocks {
             is_active: bool,
             jitter_ms: f32,
         },
+        OutputBufferMs(Option<f32>),
         PlaybackError(String),
         NetworkRtt(f32),
         WsDisconnect,
@@ -114,6 +115,13 @@ pub mod mocks {
                     is_active,
                     jitter_ms,
                 });
+        }
+
+        fn emit_output_buffer_ms(&self, output_buffer_ms: Option<f32>) {
+            self.events
+                .lock()
+                .unwrap()
+                .push(FrontendEvent::OutputBufferMs(output_buffer_ms));
         }
 
         fn emit_playback_error(&self, error: String) {
