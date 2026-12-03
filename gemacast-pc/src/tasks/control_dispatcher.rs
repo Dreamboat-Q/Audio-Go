@@ -93,7 +93,7 @@ impl ControlDispatcher {
                                     self.pc_certificate_fingerprint.clone(),
                                 ),
                                 pc_output_volume: pc_output_state.map(|state| state.level),
-                                    pc_output_muted: pc_output_state.map(|state| state.muted),
+                                pc_output_muted: pc_output_state.map(|state| state.muted),
                             }));
                             return;
                         }
@@ -154,7 +154,7 @@ impl ControlDispatcher {
                                 self.pc_certificate_fingerprint.clone(),
                             ),
                             pc_output_volume: pc_output_state.map(|state| state.level),
-                                    pc_output_muted: pc_output_state.map(|state| state.muted),
+                            pc_output_muted: pc_output_state.map(|state| state.muted),
                         }));
                         return;
                     }
@@ -251,7 +251,7 @@ impl ControlDispatcher {
                                 self.pc_certificate_fingerprint.clone(),
                             ),
                             pc_output_volume: pc_output_state.map(|state| state.level),
-                                    pc_output_muted: pc_output_state.map(|state| state.muted),
+                            pc_output_muted: pc_output_state.map(|state| state.muted),
                         }));
                         return;
                     }
@@ -413,7 +413,7 @@ impl ControlDispatcher {
                     device_auth_challenge: None,
                     pc_certificate_fingerprint: Some(self.pc_certificate_fingerprint.clone()),
                     pc_output_volume: pc_output_state.map(|state| state.level),
-                                    pc_output_muted: pc_output_state.map(|state| state.muted),
+                    pc_output_muted: pc_output_state.map(|state| state.muted),
                 });
             }
         }
