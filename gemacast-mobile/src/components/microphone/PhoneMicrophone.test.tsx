@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { setupInvokeMock, makeDeviceInfo, makeDiscoveredStreamer, invokeCalls } from '../../__tests__/setup';
+import {
+  setupInvokeMock,
+  makeDeviceInfo,
+  makeDiscoveredStreamer,
+  invokeCalls,
+} from '../../__tests__/setup';
 import { Status } from '../../core/types';
 import { useAppStore } from '../../stores/app-store';
 import { PhoneMicrophone } from './PhoneMicrophone';
