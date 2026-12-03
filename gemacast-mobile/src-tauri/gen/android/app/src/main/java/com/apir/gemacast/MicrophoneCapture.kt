@@ -156,23 +156,12 @@ internal class MicrophoneCapture(
                 filled += read
                 if (filled < FRAME_SAMPLES) continue
 
-                var inputPeak = 0.0
-                for (sample in frame) {
-                    inputPeak = maxOf(inputPeak, abs(sample.toDouble()) / 32768.0)
-                }
-
-                val targetLimiterGain = if (
-                    config.limiter && inputPeak * inputGain > LIMITER_CEILING
-                ) {
-                    LIMITER_CEILING / (inputPeak * inputGain)
-                } else {
-                    1.0
-                }
-                limiterGain = if (targetLimiterGain < limiterGain) {
-                    targetLimiterGain
-                } else {
-                    minOf(1.0, limiterGain + 0.08)
-                }
+                limiterGain = MicrophoneDsp.processFrame(
+                    frame,
+                    config.gainDb,
+                    config.limiter,
+                    limiterGain,
+                )
 
                 var peak = 0.0
                 var sumSquares = 0.0
