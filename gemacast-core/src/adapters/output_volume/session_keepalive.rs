@@ -65,9 +65,12 @@ fn run_keepalive_worker(receiver: Receiver<KeepaliveEvent>, events: Sender<Keepa
 
     loop {
         let default_device = host.default_output_device();
-        let default_name = default_device
-            .as_ref()
-            .and_then(|device| device.description().ok().map(|description| description.name().to_owned()));
+        let default_name = default_device.as_ref().and_then(|device| {
+            device
+                .description()
+                .ok()
+                .map(|description| description.name().to_owned())
+        });
 
         let device_changed = match (&active, default_name.as_deref()) {
             (Some((active_name, _)), Some(default_name)) => active_name != default_name,
@@ -84,20 +87,20 @@ fn run_keepalive_worker(receiver: Receiver<KeepaliveEvent>, events: Sender<Keepa
         if active.is_none()
             && let (Some(device), Some(name)) = (default_device, default_name)
         {
-                match build_keepalive_stream(&device, events.clone()) {
-                    Ok(stream) => match stream.play() {
-                        Ok(()) => {
-                            tracing::info!(device = %name, "Started inaudible Audio-Go render-session keepalive");
-                            active = Some((name, stream));
-                        }
-                        Err(error) => {
-                            tracing::debug!(%error, device = %name, "Could not start render-session keepalive; retrying");
-                        }
-                    },
-                    Err(error) => {
-                        tracing::debug!(%error, device = %name, "Could not create render-session keepalive; retrying");
+            match build_keepalive_stream(&device, events.clone()) {
+                Ok(stream) => match stream.play() {
+                    Ok(()) => {
+                        tracing::info!(device = %name, "Started inaudible Audio-Go render-session keepalive");
+                        active = Some((name, stream));
                     }
+                    Err(error) => {
+                        tracing::debug!(%error, device = %name, "Could not start render-session keepalive; retrying");
+                    }
+                },
+                Err(error) => {
+                    tracing::debug!(%error, device = %name, "Could not create render-session keepalive; retrying");
                 }
+            }
         }
 
         match receiver.recv_timeout(RETRY_INTERVAL) {
