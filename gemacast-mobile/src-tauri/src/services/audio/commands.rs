@@ -336,7 +336,7 @@ pub fn get_network_link_pair(state: State<'_, AppState>) -> Option<NetworkLinkPa
 pub fn request_microphone_permission(app: tauri::AppHandle) -> Result<String, String> {
     #[cfg(target_os = "android")]
     {
-        return crate::services::discovery::native::call_native_string_method(
+        crate::services::discovery::native::call_native_string_method(
             &app,
             "requestMicrophonePermission",
             None,
@@ -358,7 +358,7 @@ pub fn get_microphone_capture_state(app: tauri::AppHandle) -> Result<serde_json:
             "getMicrophoneCaptureState",
             None,
         )?;
-        return serde_json::from_str(&payload)
+        serde_json::from_str(&payload)
             .map_err(|error| format!("Invalid Android microphone state: {error}"));
     }
     #[cfg(not(target_os = "android"))]
@@ -369,6 +369,7 @@ pub fn get_microphone_capture_state(app: tauri::AppHandle) -> Result<serde_json:
 }
 
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub fn start_microphone_capture(
     app: tauri::AppHandle,
     host: String,
@@ -398,7 +399,7 @@ pub fn start_microphone_capture(
             "startMicrophoneCapture",
             Some(payload),
         )?;
-        return Ok(());
+        Ok(())
     }
     #[cfg(not(target_os = "android"))]
     {
