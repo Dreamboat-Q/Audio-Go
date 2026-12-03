@@ -55,9 +55,9 @@ pub fn read_master_volume_state() -> Option<OutputVolumeState> {
 /// Read Audio-Go's per-process Windows Volume Mixer session.
 ///
 /// The desktop app keeps a low-level render stream open so Windows creates a
-/// normal audio session for this process. The session slider can then be synced
-/// independently of the system master volume (which is already applied by
-/// classic WASAPI endpoint loopback during desktop capture).
+/// normal audio session for this process. The session slider and endpoint master
+/// volume are independent gain stages; the combined gain is sent to Android
+/// because the Application Loopback path is treated as pre-endpoint-volume.
 pub fn read_application_session_state() -> Option<OutputVolumeState> {
     let endpoint_state = read_master_volume_state()?;
     let session_state = read_current_process_session_state();
