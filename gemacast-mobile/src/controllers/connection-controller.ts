@@ -351,13 +351,11 @@ export class ConnectionController {
     if (!streamer) return;
 
     console.info(`Link recovered (PC still had us registered: ${deviceRegistered})`);
-    toast.getState().show('info', 'Connection restored — reconnecting');
     await this.connect(streamer);
   }
 
   linkRecoveryGaveUp() {
     store.getState().patch({ connectionHealth: 'lost' });
-    toast.getState().show('warning', 'Could not reach the PC — tap to reconnect');
   }
 
   async changeAudioSource(source: AudioSource): Promise<Result<true, GemaCastError>> {

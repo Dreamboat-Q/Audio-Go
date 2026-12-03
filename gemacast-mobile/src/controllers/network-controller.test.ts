@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { setupInvokeMock, makeDeviceInfo, makeDiscoveredStreamer } from '../__tests__/setup';
+import { setupInvokeMock, makeDeviceInfo, makeDiscoveredStreamer, invokeCalls } from '../__tests__/setup';
 import { ConnectionMode, Status } from '../core/types';
 import { useAppStore } from '../stores/app-store';
 import { NetworkController } from './network-controller';
@@ -32,6 +32,32 @@ beforeEach(() => {
 });
 
 describe('NetworkController', () => {
+
+  it('rebinds discovery after a link cycle even when the same network returns', async () => {
+    const controller = new NetworkController();
+    await controller.refresh();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const streamer = makeDiscoveredStreamer();
+    useAppStore.getState().patch({
+      status: Status.Connected,
+      connectedStreamer: streamer,
+      lastConnectedStreamer: streamer,
+      lastConnectedMode: ConnectionMode.Wifi,
+      isSuspended: false,
+    });
+
+    invokeCalls.length = 0;
+    (controller as unknown as { handleOffline: () => void }).handleOffline();
+    await controller.refresh();
+
+    const commands = invokeCalls.map((call) => call.cmd);
+    expect(commands).toContain('stop_listening_for_streamers');
+    expect(commands).toContain('start_listening_for_streamers');
+    expect(useAppStore.getState().lastConnectedStreamer?.deviceId).toBe(streamer.deviceId);
+    expect(useAppStore.getState().status).toBe(Status.Listening);
+  });
+
   it('preserves the auto-reconnect target after temporary Wi-Fi loss', async () => {
     const controller = new NetworkController();
     await controller.refresh();
