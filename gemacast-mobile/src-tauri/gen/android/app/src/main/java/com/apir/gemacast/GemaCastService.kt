@@ -36,6 +36,14 @@ class GemaCastService : Service() {
         @Volatile
         var isRunning = false
             private set
+        @Volatile var microphoneActive = false
+            private set
+        @Volatile var microphonePeakDb = -96f
+            private set
+        @Volatile var microphoneRmsDb = -96f
+            private set
+        @Volatile var microphoneError: String? = null
+            private set
     }
 
     inner class LocalBinder : Binder() {
@@ -60,6 +68,7 @@ class GemaCastService : Service() {
     private val scope = CoroutineScope(Dispatchers.IO)
 
     private var isPlayingState = true
+    private var microphoneCapture: MicrophoneCapture? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -302,6 +311,23 @@ class GemaCastService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            "START_MICROPHONE" -> {
+                val host = intent.getStringExtra("MIC_HOST")
+                val port = intent.getIntExtra("MIC_PORT", 17878)
+                if (!host.isNullOrBlank() && port in 1..65535) {
+                    startMicrophoneCapture(host, port)
+                } else {
+                    microphoneError = "Invalid PC address or microphone port"
+                }
+                return START_NOT_STICKY
+            }
+            "STOP_MICROPHONE" -> {
+                stopMicrophoneCapture()
+                return START_NOT_STICKY
+            }
+        }
+
         val currentState = when {
             !isRunning -> PlaybackState.STOPPED
             isPlayingState -> PlaybackState.PLAYING
@@ -351,6 +377,26 @@ class GemaCastService : Service() {
 
     private fun stopStreaming() {
         isRunning = false
+        if (microphoneCapture?.isRunning == true) {
+            val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+                .setContentTitle("Gemacast microphone")
+                .setContentText("Sending phone microphone to PC…")
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setOngoing(true)
+                .setSilent(true)
+                .build()
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+                } else {
+                    startForeground(NOTIFICATION_ID, notification)
+                }
+            } catch (error: Exception) {
+                Log.e("GemaCastMic", "Could not retain microphone foreground service", error)
+            }
+            releaseMediaSession()
+            return
+        }
         // Post the terminal state first so any attached controller observes
         // STATE_STOPPED, then drop the session entirely. Deactivating alone is
         // not enough: an unreleased session stays in MediaSessionManager and OEM
@@ -413,6 +459,9 @@ class GemaCastService : Service() {
     }
 
     override fun onDestroy() {
+        microphoneCapture?.stop()
+        microphoneCapture = null
+        microphoneActive = false
         super.onDestroy()
         isRunning = false
         wakeLock?.let { if (it.isHeld) it.release() }
