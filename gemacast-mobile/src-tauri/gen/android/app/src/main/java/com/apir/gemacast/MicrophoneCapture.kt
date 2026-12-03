@@ -143,7 +143,6 @@ internal class MicrophoneCapture(
             audioRecord.startRecording()
             val frame = ShortArray(FRAME_SAMPLES)
             val bytes = ByteArray(FRAME_BYTES)
-            var filled = 0
             var limiterGain = 1.0
 
             while (running.get()) {
@@ -184,11 +183,11 @@ internal class MicrophoneCapture(
                     }
 
                     limiterGain = MicrophoneDsp.processFrame(
-                    frame,
-                    config.gainDb,
-                    config.limiter,
-                    limiterGain,
-                )
+                        frame,
+                        config.gainDb,
+                        config.limiter,
+                        limiterGain,
+                    )
 
                     var sumSquares = 0.0
                     for (index in frame.indices) {
