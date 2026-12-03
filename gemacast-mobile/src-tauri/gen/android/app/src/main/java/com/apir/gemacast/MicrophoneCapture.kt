@@ -17,6 +17,7 @@ import java.net.Socket
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 import kotlin.math.log10
+import kotlin.math.pow
 import kotlin.math.sqrt
 
 internal data class MicrophoneConfig(
@@ -189,8 +190,12 @@ internal class MicrophoneCapture(
                     if (filled < FRAME_SAMPLES) continue
 
                     var inputPeak = 0.0
+                    val gainLinear = 10.0.pow(config.gainDb.toDouble() / 20.0)
                     for (sample in frame) {
-                        inputPeak = maxOf(inputPeak, abs(sample.toDouble()) / 32768.0)
+                        inputPeak = maxOf(
+                            inputPeak,
+                            abs(sample.toDouble()) / 32768.0 * gainLinear,
+                        )
                     }
 
                     limiterGain = MicrophoneDsp.processFrame(
