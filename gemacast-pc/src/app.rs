@@ -131,9 +131,16 @@ pub fn run() {
 
     let proxy_for_events = event_loop.create_proxy();
     let mute_flash_proxy = event_loop.create_proxy();
-    std::thread::spawn(move || loop {
-        std::thread::sleep(std::time::Duration::from_millis(500));
-        if mute_flash_proxy.send_event(TrayEvent::MuteFlashTick).is_err() { break; }
+    std::thread::spawn(move || {
+        loop {
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            if mute_flash_proxy
+                .send_event(TrayEvent::MuteFlashTick)
+                .is_err()
+            {
+                break;
+            }
+        }
     });
 
     event_loop.run(move |event, _, control_flow| {

@@ -106,13 +106,7 @@ pub fn spawn_volume_watcher<R: OutputVolumeStateReader>(
                 }
             }
 
-            broadcast_if_changed(
-                state,
-                registry.as_ref(),
-                &ws_connections,
-                &mut last_sent,
-            )
-            .await;
+            broadcast_if_changed(state, registry.as_ref(), &ws_connections, &mut last_sent).await;
         }
     });
 }
