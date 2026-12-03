@@ -14,6 +14,7 @@ beforeEach(() => {
   cleanup();
   localStorage.clear();
   setupInvokeMock({
+    request_microphone_permission: 'GRANTED',
     get_microphone_capture_state: {
       permission: 'GRANTED',
       active: false,
