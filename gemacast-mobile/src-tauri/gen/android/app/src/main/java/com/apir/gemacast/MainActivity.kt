@@ -97,6 +97,72 @@ class MainActivity : TauriActivity() {
     }
 
     @Keep
+    fun requestMicrophonePermission(): String {
+        val permission = android.Manifest.permission.RECORD_AUDIO
+        if (androidx.core.content.ContextCompat.checkSelfPermission(this, permission) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return "GRANTED"
+        requestPermissions(arrayOf(permission), 4102)
+        return "PENDING"
+    }
+
+    @Keep
+    fun getMicrophonePermissionState(): String {
+        return if (
+            androidx.core.content.ContextCompat.checkSelfPermission(
+                this,
+                android.Manifest.permission.RECORD_AUDIO,
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) "GRANTED" else "DENIED"
+    }
+
+    @Keep
+    fun startMicrophoneCapture(payload: String): String {
+        if (getMicrophonePermissionState() != "GRANTED") {
+            return "ERROR:Microphone permission is not granted"
+        }
+        return try {
+            val request = JSONObject(payload)
+            val host = request.getString("host")
+            val port = request.optInt("port", 17878)
+            require(host.isNotBlank() && port in 1..65535) { "Invalid PC address or port" }
+            val intent = Intent(this, GemaCastService::class.java).apply {
+                action = "START_MICROPHONE"
+                putExtra("MIC_HOST", host)
+                putExtra("MIC_PORT", port)
+            }
+            startForegroundService(intent)
+            "STARTED"
+        } catch (error: Exception) {
+            "ERROR:${error.message ?: "Could not start microphone capture"}"
+        }
+    }
+
+    @Keep
+    fun stopMicrophoneCapture(): String {
+        return try {
+            val intent = Intent(this, GemaCastService::class.java).apply {
+                action = "STOP_MICROPHONE"
+            }
+            startService(intent)
+            "STOPPING"
+        } catch (error: Exception) {
+            "ERROR:${error.message ?: "Could not stop microphone capture"}"
+        }
+    }
+
+    @Keep
+    fun getMicrophoneCaptureState(): String {
+        return JSONObject().apply {
+            put("permission", getMicrophonePermissionState())
+            put("active", GemaCastService.microphoneActive)
+            put("peakDb", GemaCastService.microphonePeakDb.toDouble())
+            put("rmsDb", GemaCastService.microphoneRmsDb.toDouble())
+            put("error", GemaCastService.microphoneError)
+        }.toString()
+    }
+
+    @Keep
     fun getTransportType(): String {
         return try {
             val connectivityManager =
