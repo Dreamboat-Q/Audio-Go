@@ -57,6 +57,7 @@ export type Metrics = {
   bufferMs: number | null;
   networkRttMs: number | null;
   jitterMs: number | null;
+  outputBufferMs: number | null;
 };
 
 export enum ConnectionMode {
