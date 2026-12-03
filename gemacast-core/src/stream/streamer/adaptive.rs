@@ -252,10 +252,16 @@ mod tests {
         let mut watchdog = AdaptiveEncoderWatchdog::default();
         let mut yellow = signals(10.0);
         yellow.encode_queue_depth = 8;
-        assert_eq!(watchdog.tick(yellow, Duration::from_secs(1)), Some((DegradationTier::Green, DegradationTier::Yellow)));
+        assert_eq!(
+            watchdog.tick(yellow, Duration::from_secs(1)),
+            Some((DegradationTier::Green, DegradationTier::Yellow))
+        );
         let mut red = signals(10.0);
         red.dropped_frames_in_window = 3;
-        assert_eq!(watchdog.tick(red, Duration::from_secs(1)), Some((DegradationTier::Yellow, DegradationTier::Red)));
+        assert_eq!(
+            watchdog.tick(red, Duration::from_secs(1)),
+            Some((DegradationTier::Yellow, DegradationTier::Red))
+        );
     }
 
     #[test]
@@ -264,7 +270,9 @@ mod tests {
         let mut pressured = signals(10.0);
         pressured.dropped_frames_in_window = 3;
         watchdog.tick(pressured, Duration::from_secs(1));
-        for _ in 0..5 { watchdog.tick(pressured, Duration::from_secs(1)); }
+        for _ in 0..5 {
+            watchdog.tick(pressured, Duration::from_secs(1));
+        }
         assert_eq!(watchdog.tier(), DegradationTier::Red);
         let healthy = signals(10.0);
         watchdog.tick(healthy, Duration::from_secs(1));
@@ -272,17 +280,49 @@ mod tests {
         assert_eq!(watchdog.tier(), DegradationTier::Red);
         watchdog.tick(healthy, Duration::from_secs(1));
         assert_eq!(watchdog.tier(), DegradationTier::Yellow);
-        for _ in 0..3 { watchdog.tick(healthy, Duration::from_secs(1)); }
+        for _ in 0..3 {
+            watchdog.tick(healthy, Duration::from_secs(1));
+        }
         assert_eq!(watchdog.tier(), DegradationTier::Green);
     }
 
     #[test]
     fn adaptive_profiles_never_exceed_the_user_requested_bitrate() {
         let requested = AudioBitrate::Opus(192_000);
-        assert_eq!(AdaptiveEncoderProfile::for_tier(DegradationTier::Green, requested), AdaptiveEncoderProfile { bitrate: AudioBitrate::Opus(192_000), complexity: 5 });
-        assert_eq!(AdaptiveEncoderProfile::for_tier(DegradationTier::Yellow, requested), AdaptiveEncoderProfile { bitrate: AudioBitrate::Opus(96_000), complexity: 2 });
-        assert_eq!(AdaptiveEncoderProfile::for_tier(DegradationTier::Red, requested), AdaptiveEncoderProfile { bitrate: AudioBitrate::Opus(64_000), complexity: 1 });
-        assert_eq!(AdaptiveEncoderProfile::for_tier(DegradationTier::Red, AudioBitrate::Opus(48_000)), AdaptiveEncoderProfile { bitrate: AudioBitrate::Opus(48_000), complexity: 1 });
-        assert_eq!(AdaptiveEncoderProfile::for_tier(DegradationTier::Red, AudioBitrate::Uncompressed), AdaptiveEncoderProfile { bitrate: AudioBitrate::Uncompressed, complexity: 0 });
+        assert_eq!(
+            AdaptiveEncoderProfile::for_tier(DegradationTier::Green, requested),
+            AdaptiveEncoderProfile {
+                bitrate: AudioBitrate::Opus(192_000),
+                complexity: 5,
+            }
+        );
+        assert_eq!(
+            AdaptiveEncoderProfile::for_tier(DegradationTier::Yellow, requested),
+            AdaptiveEncoderProfile {
+                bitrate: AudioBitrate::Opus(96_000),
+                complexity: 2,
+            }
+        );
+        assert_eq!(
+            AdaptiveEncoderProfile::for_tier(DegradationTier::Red, requested),
+            AdaptiveEncoderProfile {
+                bitrate: AudioBitrate::Opus(64_000),
+                complexity: 1,
+            }
+        );
+        assert_eq!(
+            AdaptiveEncoderProfile::for_tier(DegradationTier::Red, AudioBitrate::Opus(48_000)),
+            AdaptiveEncoderProfile {
+                bitrate: AudioBitrate::Opus(48_000),
+                complexity: 1,
+            }
+        );
+        assert_eq!(
+            AdaptiveEncoderProfile::for_tier(DegradationTier::Red, AudioBitrate::Uncompressed),
+            AdaptiveEncoderProfile {
+                bitrate: AudioBitrate::Uncompressed,
+                complexity: 0,
+            }
+        );
     }
 }

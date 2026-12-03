@@ -1,4 +1,6 @@
-use super::adaptive::{AdaptiveEncoderProfile, AdaptiveEncoderWatchdog, DegradationTier, PressureSignals};
+use super::adaptive::{
+    AdaptiveEncoderProfile, AdaptiveEncoderWatchdog, DegradationTier, PressureSignals,
+};
 use super::cpu_sampler::ProcessCpuSampler;
 use super::packet_pacer::PacketPacer;
 use super::{captured_frame::CapturedFrame, encode::AudioFrameEncoder};
@@ -165,7 +167,8 @@ impl UdpAudioSender {
         let target = sender.target;
         let requested_bitrate = bitrate;
         let mut active_bitrate = bitrate;
-        let mut active_profile = AdaptiveEncoderProfile::for_tier(DegradationTier::Green, bitrate);
+        let mut active_profile =
+            AdaptiveEncoderProfile::for_tier(DegradationTier::Green, bitrate);
         let mut watchdog = AdaptiveEncoderWatchdog::default();
         let cpu_sampler = ProcessCpuSampler::new();
         tracing::info!(%target, ?bitrate, pcm_datagram_bytes = PcmDatagram::SIZE, "[AudioSend] Session started");
@@ -214,7 +217,9 @@ impl UdpAudioSender {
                             (Some(opus_encoder), AudioBitrate::Opus(bps)) => {
                                 let result = opus_encoder
                                     .set_bitrate(opus::Bitrate::Bits(bps))
-                                    .and_then(|_| opus_encoder.set_complexity(desired_profile.complexity));
+                                    .and_then(|_| {
+                                        opus_encoder.set_complexity(desired_profile.complexity)
+                                    });
                                 match result {
                                     Ok(()) => {
                                         active_profile = desired_profile;
