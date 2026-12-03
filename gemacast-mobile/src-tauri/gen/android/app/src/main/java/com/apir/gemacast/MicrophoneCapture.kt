@@ -91,6 +91,7 @@ internal class MicrophoneCapture(
     }
 
     private fun captureLoop() {
+        android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO)
         var localRecorder: AudioRecord? = null
         var noiseSuppressor: NoiseSuppressor? = null
         var automaticGainControl: AutomaticGainControl? = null
