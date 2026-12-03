@@ -1401,6 +1401,30 @@ mod tests {
         }
 
         #[tokio::test]
+        async fn an_old_handshake_without_a_mute_field_defaults_to_unmuted() {
+            let session = Arc::new(MockSessionManager::new());
+            let client = Arc::new(MockStreamerControlClient::new().with_pc_output_volume(0.35));
+            let platform = Arc::new(MockPlatformService::new());
+            let notifier = Arc::new(MockFrontendNotifier::new());
+            let service = make_service_with_notifier(session, client, platform, notifier.clone());
+
+            connect(&service).await;
+
+            assert_eq!(service.volume_mix().pc_level, Some(0.35));
+            assert!(!service.volume_mix().pc_muted);
+            assert!(
+                notifier
+                    .take_events()
+                    .iter()
+                    .any(|event| matches!(
+                        event,
+                        FrontendEvent::PcVolumeChanged { level, muted }
+                            if *level == 0.35 && !*muted
+                    ))
+            );
+        }
+
+        #[tokio::test]
         async fn a_streamer_that_reports_no_pc_level_leaves_the_mix_unseeded() {
             let session = Arc::new(MockSessionManager::new());
             let client = Arc::new(MockStreamerControlClient::new());

@@ -23,6 +23,20 @@ describe('app-store — initialization', () => {
   });
 });
 
+describe('app-store — PC output state', () => {
+  it('stores PC level and mute state atomically', () => {
+    useAppStore.getState().setPcOutputState(0.42, true);
+    expect(useAppStore.getState().pcOutputVolume).toBe(0.42);
+    expect(useAppStore.getState().pcOutputMuted).toBe(true);
+  });
+
+  it('treats legacy volume-only updates as unmuted', () => {
+    useAppStore.getState().setPcOutputState(0.42, true);
+    useAppStore.getState().setPcOutputVolume(0.42);
+    expect(useAppStore.getState().pcOutputMuted).toBe(false);
+  });
+});
+
 describe('app-store — status transitions', () => {
   it('transitions to Listening', () => {
     useAppStore.getState().setStatus(Status.Listening);
