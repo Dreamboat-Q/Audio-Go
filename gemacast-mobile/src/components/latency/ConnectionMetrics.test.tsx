@@ -41,7 +41,7 @@ describe('ConnectionMetrics', () => {
     expect(screen.getByText('5 ms')).toBeTruthy();
     expect(screen.getByText('30–35 ms')).toBeTruthy();
     expect(screen.queryByText(/NaN|Infinity/)).toBeNull();
-    expect(screen.queryByText('Recent latency readings')).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Recent latency readings' })).toBeTruthy();
   });
 
   it('renders recent latency history separately from the primary reading', () => {
