@@ -132,7 +132,7 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
                             }
                             self.active_player_sessions.insert(
                                 device_id.clone(),
-                                StreamSession::new(target_addr, final_source, bitrate),
+                                StreamSession::new(target_addr, final_source.clone(), bitrate),
                             );
                             self.session_generations.insert(device_id, generation);
                             self.pending_capture_recovery.remove(&final_source);
