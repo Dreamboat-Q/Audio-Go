@@ -20,6 +20,9 @@ beforeEach(() => {
       peakDb: -96,
       rmsDb: -96,
       error: null,
+      noiseSuppression: false,
+      agc: false,
+      aec: false,
     },
     start_microphone_capture: undefined,
   });
