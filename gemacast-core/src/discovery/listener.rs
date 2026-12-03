@@ -1,3 +1,12 @@
+fn multicast_membership_delta(
+    joined: &HashSet<Ipv4Addr>,
+    desired: &HashSet<Ipv4Addr>,
+) -> (Vec<Ipv4Addr>, Vec<Ipv4Addr>) {
+    let added = desired.difference(joined).copied().collect();
+    let removed = joined.difference(desired).copied().collect();
+    (added, removed)
+}
+
 use crate::control::messages::ControlMessage;
 use crate::domain::error::{GemaCastError, NetworkError};
 use crate::network::Ports;
@@ -98,7 +107,7 @@ impl PresenceListener {
                 .into_iter()
                 .collect();
 
-        let stale: Vec<_> = joined.difference(&desired).copied().collect();
+        let (added, stale) = multicast_membership_delta(joined, &desired);
         for interface in stale {
             if let Err(error) = self.socket.leave_multicast_v4(DISCOVERY_MULTICAST, interface) {
                 tracing::debug!(%interface, %error, "Could not leave stale discovery multicast interface");
@@ -106,7 +115,6 @@ impl PresenceListener {
             joined.remove(&interface);
         }
 
-        let added: Vec<_> = desired.difference(joined).copied().collect();
         for interface in added {
             match self.socket.join_multicast_v4(DISCOVERY_MULTICAST, interface) {
                 Ok(()) => {
@@ -127,6 +135,30 @@ impl PresenceListener {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn membership_delta_only_changes_interfaces_that_differ() {
+        let current: HashSet<_> = [
+            Ipv4Addr::new(192, 168, 1, 10),
+            Ipv4Addr::new(192, 168, 42, 1),
+        ]
+        .into_iter()
+        .collect();
+        let desired: HashSet<_> = [
+            Ipv4Addr::new(192, 168, 1, 10),
+            Ipv4Addr::new(10, 0, 0, 4),
+        ]
+        .into_iter()
+        .collect();
+
+        let (added, removed) = multicast_membership_delta(&current, &desired);
+        assert_eq!(added, vec![Ipv4Addr::new(10, 0, 0, 4)]);
+        assert_eq!(removed, vec![Ipv4Addr::new(192, 168, 42, 1)]);
+
+        let (added, removed) = multicast_membership_delta(&current, &current);
+        assert!(added.is_empty());
+        assert!(removed.is_empty());
+    }
 
     #[test]
     fn discovery_multicast_group_is_link_local_scope() {

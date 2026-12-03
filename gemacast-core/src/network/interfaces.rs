@@ -1,3 +1,18 @@
+fn unique_multicast_ipv4_addresses(
+    addresses: impl IntoIterator<Item = Ipv4Addr>,
+) -> Vec<Ipv4Addr> {
+    let mut unique = Vec::new();
+    for address in addresses {
+        if !address.is_loopback()
+            && !address.is_unspecified()
+            && !unique.contains(&address)
+        {
+            unique.push(address);
+        }
+    }
+    unique
+}
+
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::Mutex;
 use std::time::Instant;
@@ -62,19 +77,11 @@ impl NetworkInterfaces {
     /// IPv4 addresses on every non-loopback interface, used to join LAN discovery
     /// multicast on all active routes instead of only the startup default route.
     pub fn multicast_ipv4_addresses() -> Vec<Ipv4Addr> {
-        let mut addresses = Vec::new();
-        for interface in Self::all() {
-            for network in interface.ipv4 {
-                let address = network.addr();
-                if !address.is_loopback()
-                    && !address.is_unspecified()
-                    && !addresses.contains(&address)
-                {
-                    addresses.push(address);
-                }
-            }
-        }
-        addresses
+        unique_multicast_ipv4_addresses(
+            Self::all()
+                .into_iter()
+                .flat_map(|interface| interface.ipv4.into_iter().map(|network| network.addr())),
+        )
     }
 
     pub fn is_usb_tether_ip(address: &IpAddr) -> bool {
@@ -140,6 +147,25 @@ impl NetworkInterfaces {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn multicast_addresses_exclude_loopback_and_unspecified_and_deduplicate() {
+        let addresses = unique_multicast_ipv4_addresses([
+            Ipv4Addr::LOCALHOST,
+            Ipv4Addr::UNSPECIFIED,
+            Ipv4Addr::new(192, 168, 1, 20),
+            Ipv4Addr::new(192, 168, 1, 20),
+            Ipv4Addr::new(169, 254, 8, 4),
+        ]);
+
+        assert_eq!(
+            addresses,
+            vec![
+                Ipv4Addr::new(192, 168, 1, 20),
+                Ipv4Addr::new(169, 254, 8, 4),
+            ]
+        );
+    }
 
     #[test]
     fn class_c_subnet_comparison_requires_the_first_three_octets_to_match() {
