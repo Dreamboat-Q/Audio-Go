@@ -161,7 +161,11 @@ fn build_keepalive_stream(
                 Some(Duration::from_millis(100)),
             )
         }
-        format => return Err(format!("Unsupported default render sample format: {format:?}")),
+        format => {
+            return Err(format!(
+                "Unsupported default render sample format: {format:?}"
+            ));
+        }
     }
     .map_err(|error| format!("Could not create Audio-Go render session: {error}"))?;
 

@@ -105,13 +105,14 @@ fn main() {
     // Its pilot tone is intentionally very low-level and is excluded from the
     // process's own Application Loopback capture; failures must never block startup.
     #[cfg(target_os = "windows")]
-    let _session_keepalive = match gemacast_core::adapters::output_volume::session_keepalive::SessionKeepalive::start() {
-        Ok(keepalive) => Some(keepalive),
-        Err(error) => {
-            tracing::warn!(%error, "Audio-Go render-session keepalive could not start");
-            None
-        }
-    };
+    let _session_keepalive =
+        match gemacast_core::adapters::output_volume::session_keepalive::SessionKeepalive::start() {
+            Ok(keepalive) => Some(keepalive),
+            Err(error) => {
+                tracing::warn!(%error, "Audio-Go render-session keepalive could not start");
+                None
+            }
+        };
 
     app::run();
 }
