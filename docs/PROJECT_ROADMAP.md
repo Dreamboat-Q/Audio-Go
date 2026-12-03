@@ -8,6 +8,13 @@ Status meanings:
 - **Not started**: no implementation found in the current repository snapshot.
 - **Blocked**: implementation depends on a prerequisite or design decision.
 
+## Delivery priority
+
+1. Finish and validate Windows volume/mute integration and silent-stream keepalive.
+2. Finish latency diagnostics, transport stability, reconnect, route-change recovery, and background playback.
+3. Complete physical-device acceptance for the PC-to-Android playback path.
+4. Defer all phone-microphone capture, processing, and reverse-audio work until the core playback path is stable and accepted. If a core task is blocked, microphone work may be used as a temporary parallel task, but it must not displace an available core task.
+
 ## 1. Windows volume and mute integration
 
 | # | Work item | Current assessment | Acceptance criteria |
@@ -25,7 +32,7 @@ Status meanings:
 | 6 | Main end-to-end latency number and graph | Partial | Main UI shows one path estimate from measured phone-buffer residence, RTT/2, and the granted Oboe output queue, with a compact rolling 60-reading sparkline. It is explicitly not labelled true ear-to-ear latency: PC capture/encoding and final DAC/Bluetooth delay are not yet measured. |
 | 7 | Expandable latency diagnostics | Partial | An expandable breakdown now separates phone buffer, estimated one-way network delay, RTT, jitter, and granted Android output queue. PC capture/encode and decode-stage timings remain unavailable; measured values and RTT-derived estimates are labelled separately. |
 
-## 3. Microphone system
+## 4. Microphone system — deferred final phase
 
 | # | Work item | Current assessment | Acceptance criteria |
 |---|---|---|---|
