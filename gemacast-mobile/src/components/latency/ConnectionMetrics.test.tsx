@@ -2,10 +2,7 @@ import { describe, it, expect, beforeEach } from 'bun:test';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { useAppStore } from '../../stores/app-store';
 import { Status } from '../../core/types';
-import {
-  ConnectionMetrics,
-  ConnectionMetricsView,
-} from './ConnectionMetrics';
+import { ConnectionMetrics, ConnectionMetricsView } from './ConnectionMetrics';
 import { latencyPolylinePoints } from './latency-utils';
 
 beforeEach(() => {
