@@ -1,14 +1,32 @@
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
 use windows::Win32::Media::Audio::{IMMDeviceEnumerator, MMDeviceEnumerator, eConsole, eRender};
 use windows::Win32::System::Com::{
-    CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx,
+    CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
 };
+
+struct ComInitializationGuard {
+    should_uninitialize: bool,
+}
+
+impl Drop for ComInitializationGuard {
+    fn drop(&mut self) {
+        if self.should_uninitialize {
+            unsafe { CoUninitialize() };
+        }
+    }
+}
 
 use super::{OutputVolumeState, normalize_level};
 
 pub fn read_master_volume_state() -> Option<OutputVolumeState> {
     unsafe {
-        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        // CoInitializeEx increments the per-thread COM initialization count on
+        // both S_OK and S_FALSE. Balance that count on every return path. If the
+        // thread is already initialized with another apartment model,
+        // RPC_E_CHANGED_MODE means COM is already usable and must not be uninitialized here.
+        let com_guard = ComInitializationGuard {
+            should_uninitialize: CoInitializeEx(None, COINIT_MULTITHREADED).is_ok(),
+        };
 
         let enumerator: IMMDeviceEnumerator =
             CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
