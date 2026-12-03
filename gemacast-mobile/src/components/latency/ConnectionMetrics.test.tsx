@@ -18,7 +18,6 @@ beforeEach(() => {
 });
 
 describe('ConnectionMetrics', () => {
-
   it('builds a normalized sparkline across the supplied readings', () => {
     expect(latencyPolylinePoints([])).toBe('');
     expect(latencyPolylinePoints([15])).toBe('');
