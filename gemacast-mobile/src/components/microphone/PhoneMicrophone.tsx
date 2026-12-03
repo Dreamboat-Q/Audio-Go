@@ -46,7 +46,10 @@ export function PhoneMicrophone() {
     const refresh = async () => {
       try {
         const next = await tauriBridge.getMicrophoneCaptureState();
-        if (mounted) setMic(next);
+        if (mounted) {
+          setMic(next);
+          if (next.active) setMessage(null);
+        }
       } catch {
         // A non-Android preview or an app version without the native bridge
         // should not break the normal PC-to-phone playback UI.
