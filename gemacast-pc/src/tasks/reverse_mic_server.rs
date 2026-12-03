@@ -2,8 +2,9 @@
 
 use gemacast_core::adapters::reverse_mic_output::ReverseMicOutput;
 use tokio::io::AsyncReadExt;
-use tokio::net::TcpListener;
-use tokio::task::JoinSet;
+use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::oneshot;
+use tokio::task::{JoinHandle, JoinSet};
 
 const LISTEN_ADDR: &str = "0.0.0.0:17878";
 const SAMPLES_PER_FRAME: usize = 960; // 20 ms at 48 kHz
@@ -23,47 +24,93 @@ async fn run() -> Result<(), String> {
     })?;
     tracing::info!("[ReverseMic] Listening on {LISTEN_ADDR}");
 
+    // Keep one virtual-cable output stream active. A newly accepted phone
+    // connection supersedes the previous one, even when its old TCP socket is
+    // half-open after Wi-Fi loss and read_exact() would otherwise never return.
+    let mut active_client: Option<(oneshot::Sender<()>, JoinHandle<()>)> = None;
+
     loop {
-        let (mut socket, peer) = listener
-            .accept()
-            .await
-            .map_err(|error| format!("Reverse microphone accept failed: {error}"))?;
-        socket
-            .set_nodelay(true)
-            .map_err(|error| format!("Could not enable TCP_NODELAY: {error}"))?;
+        tokio::select! {
+            accepted = listener.accept() => {
+                let (socket, peer) = accepted.map_err(|error| {
+                    format!("Reverse microphone accept failed: {error}")
+                })?;
+                socket.set_nodelay(true).map_err(|error| {
+                    format!("Could not enable TCP_NODELAY: {error}")
+                })?;
 
-        tracing::info!("[ReverseMic] Android microphone connected: {peer}");
-        let mut output = match ReverseMicOutput::start() {
-            Ok(output) => output,
-            Err(error) => {
-                tracing::warn!("[ReverseMic] Cannot open virtual microphone output: {error}");
-                continue;
+                if let Some((cancel, mut task)) = active_client.take() {
+                    let _ = cancel.send(());
+                    let _ = (&mut task).await;
+                }
+
+                tracing::info!("[ReverseMic] Android microphone connected: {peer}");
+                let (cancel_tx, cancel_rx) = oneshot::channel();
+                active_client = Some((
+                    cancel_tx,
+                    tokio::spawn(async move {
+                        handle_client(socket, peer, cancel_rx).await;
+                    }),
+                ));
             }
-        };
+            completed = async {
+                match active_client.as_mut() {
+                    Some((_, task)) => Some(task.await),
+                    None => std::future::pending::<Option<Result<(), tokio::task::JoinError>>>().await,
+                }
+            } => {
+                active_client = None;
+                if let Some(Err(error)) = completed {
+                    tracing::warn!("[ReverseMic] Client task failed: {error}");
+                }
+            }
+        }
+    }
+}
 
-        let mut bytes = [0_u8; FRAME_BYTES];
-        let mut pcm = [0_i16; SAMPLES_PER_FRAME];
-        let mut dropped_frames = 0_u64;
+async fn handle_client(
+    mut socket: TcpStream,
+    peer: std::net::SocketAddr,
+    mut cancel: oneshot::Receiver<()>,
+) {
+    let mut output = match ReverseMicOutput::start() {
+        Ok(output) => output,
+        Err(error) => {
+            tracing::warn!("[ReverseMic] Cannot open virtual microphone output: {error}");
+            return;
+        }
+    };
 
-        loop {
-            if let Err(error) = socket.read_exact(&mut bytes).await {
-                tracing::info!("[ReverseMic] Android microphone disconnected ({peer}): {error}");
+    let mut bytes = [0_u8; FRAME_BYTES];
+    let mut pcm = [0_i16; SAMPLES_PER_FRAME];
+    let mut dropped_frames = 0_u64;
+
+    loop {
+        let read_result = tokio::select! {
+            _ = &mut cancel => {
+                tracing::info!("[ReverseMic] Replacing previous microphone connection ({peer})");
                 break;
             }
+            result = socket.read_exact(&mut bytes) => result,
+        };
 
-            if !decode_pcm16_le(&bytes, &mut pcm) {
-                tracing::warn!("[ReverseMic] Received a malformed PCM frame");
-                continue;
-            }
+        if let Err(error) = read_result {
+            tracing::info!("[ReverseMic] Android microphone disconnected ({peer}): {error}");
+            break;
+        }
 
-            if !output.push_mono_pcm16(&pcm) {
-                dropped_frames += 1;
-                if dropped_frames == 1 || dropped_frames.is_multiple_of(100) {
-                    tracing::warn!(
-                        dropped_frames,
-                        "[ReverseMic] Virtual microphone queue full; dropping newest frame"
-                    );
-                }
+        if !decode_pcm16_le(&bytes, &mut pcm) {
+            tracing::warn!("[ReverseMic] Received a malformed PCM frame");
+            continue;
+        }
+
+        if !output.push_mono_pcm16(&pcm) {
+            dropped_frames += 1;
+            if dropped_frames == 1 || dropped_frames.is_multiple_of(100) {
+                tracing::warn!(
+                    dropped_frames,
+                    "[ReverseMic] Virtual microphone queue full; dropping newest frame"
+                );
             }
         }
     }
