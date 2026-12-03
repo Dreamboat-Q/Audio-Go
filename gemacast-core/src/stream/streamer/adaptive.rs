@@ -264,6 +264,34 @@ mod tests {
     }
 
     #[test]
+    fn red_queue_pressure_demotes_immediately_at_eighty_five_percent() {
+        let mut watchdog = AdaptiveEncoderWatchdog::default();
+        let mut pressured = signals(10.0);
+        pressured.encode_queue_depth = 14;
+        assert_eq!(
+            watchdog.tick(pressured, Duration::from_secs(1)),
+            Some((DegradationTier::Green, DegradationTier::Red))
+        );
+    }
+
+    #[test]
+    fn zero_capacity_queue_is_treated_as_no_queue_pressure() {
+        let mut watchdog = AdaptiveEncoderWatchdog::default();
+        let mut signals = signals(10.0);
+        signals.encode_queue_capacity = 0;
+        signals.encode_queue_depth = u32::MAX;
+        assert_eq!(watchdog.tick(signals, Duration::from_secs(1)), None);
+        assert_eq!(watchdog.tier(), DegradationTier::Green);
+    }
+
+    #[test]
+    fn non_finite_cpu_samples_are_sanitized() {
+        let mut predictor = CpuPredictor::new(3.0);
+        assert_eq!(predictor.observe(f64::NAN), 0.0);
+        assert_eq!(predictor.observe(f64::INFINITY), 0.0);
+    }
+
+    #[test]
     fn time_under_continuing_pressure_never_counts_toward_promotion() {
         let mut watchdog = AdaptiveEncoderWatchdog::default();
         let mut pressured = signals(10.0);
