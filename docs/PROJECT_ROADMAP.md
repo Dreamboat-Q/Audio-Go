@@ -78,3 +78,5 @@ Compare LAN Audio, Audio Share, Audio Relay, and Gemacast feature-by-feature. Re
 - Setup requirement: install VB-Audio Virtual Cable separately and set CABLE Input to 48 kHz stereo. Audio-Go does not bundle or install the driver.
 - Still pending: calibration and real-device validation for gain/limiter/effects, audio-focus arbitration, effect latency/CPU measurements, and reverse-stream authentication. Android now retries transient TCP disconnects; reconnect behavior still needs field validation.
 - A `Test Builds` workflow packages a Windows x64 desktop executable with its ADB runtime files and an Android arm64 debug APK on integration-branch updates or manual dispatch; physical installation/audio checks remain separate acceptance gates.
+
+- Competitor review is recorded in `docs/COMPETITOR_AUDIT.md`; it distinguishes reusable MIT/Apache-2.0 sources from proprietary or unverified products and tracks feature gaps without copying code blindly.
