@@ -427,7 +427,7 @@ pub fn stop_microphone_capture(app: tauri::AppHandle) -> Result<(), String> {
             "stopMicrophoneCapture",
             None,
         )?;
-        return Ok(());
+        Ok(())
     }
     #[cfg(not(target_os = "android"))]
     {
