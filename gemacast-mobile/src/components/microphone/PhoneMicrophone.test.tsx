@@ -44,6 +44,15 @@ describe('PhoneMicrophone', () => {
       expect(invokeCalls.some((call) => call.cmd === 'start_microphone_capture')).toBe(true);
     });
     const startCall = invokeCalls.find((call) => call.cmd === 'start_microphone_capture');
-    expect(startCall?.args).toEqual({ host: '192.168.1.10', port: 17878 });
+    expect(startCall?.args).toEqual({
+      host: '192.168.1.10',
+      port: 17878,
+      gainDb: 0,
+      limiter: true,
+      noiseSuppression: true,
+      agc: false,
+      aec: false,
+      inputSource: 'MIC',
+    });
   });
 });
