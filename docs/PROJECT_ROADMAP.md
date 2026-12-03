@@ -12,11 +12,11 @@ Status meanings:
 
 | # | Work item | Current assessment | Acceptance criteria |
 |---|---|---|---|
-| 1 | Windows master-volume changes control the Audio-Go stream volume | Partial | Windows master-volume changes audibly change the phone stream, including desktop and per-process capture, without double-applying gain. |
+| 1 | Windows master-volume changes control the Audio-Go stream volume | Partial | Desktop capture now uses classic default-endpoint WASAPI loopback (the Audio Share approach), so Windows endpoint volume is present in the captured signal. Per-process capture still needs equivalent master-volume gain handling; verify no double-application with Android's Match Volume With PC option. |
 | 2 | Android playback volume remains independently adjustable | Baseline | User gain remains independent and its ratio is preserved when PC volume changes or mute toggles. |
 | 3 | Separate Audio Gain control | Baseline | Gain is independent from PC master volume and Android system volume; no state overwrites another. |
 | 4 | PC mute state synchronization | Partial | PC mute/unmute reaches connected phones; zero volume and mute remain distinct; old clients/protocol payloads remain compatible. |
-| 5 | Silent desktop audio session / mute visual behavior | Not started | A continuous inaudible render stream keeps the intended Windows audio session present; it must not feed back into loopback capture, become audible, add stream latency, or conflict with other audio devices. |
+| 5 | Silent-stream keepalive tone during source silence | Partial | Capture pipeline replaces digital-silence frames with a phase-continuous 20 Hz pilot tone at -54 dBFS; real audio is passed through unchanged. Verify audibility, Android background playback stability, and no measurable impact on normal audio. |
 
 ## 2. End-to-end latency
 
@@ -62,5 +62,7 @@ Compare LAN Audio, Audio Share, Audio Relay, and Gemacast feature-by-feature. Re
 
 - Baseline branch: `main`
 - Snapshot before this roadmap: `e256d661b60d1b5d84ae2b213f365969172d0c35`
-- A failing mute/unmute test fixture was corrected in commit `125e754a49992e9c3847594543151425a469041a`; the new CI run must pass before the PC mute-sync work item can be marked verified.
+- A failing mute/unmute test fixture was corrected in commit `125e754a49992e9c3847594543151425a469041a`.
+- Desktop WASAPI capture was changed to classic default-render-endpoint loopback in commit `a60849e53348c06400ebe5c2fd00676564182a91`, following the volume behavior documented by Audio Share.
+- Digital-silence frames are now replaced by a phase-continuous, low-level 20 Hz pilot tone in commits `ee1c003d27fbd9a4dfac1588cc3f0d603ae3e5b3` and `28e574c1f30225e65a3308dac3c09ac1c0ad1737`, following AudioRelay's documented inaudible-tone silence workaround. Automated and real-device validation remain pending.
 - Windows and Android physical-device tests are separate acceptance gates; CI success alone does not satisfy them.
