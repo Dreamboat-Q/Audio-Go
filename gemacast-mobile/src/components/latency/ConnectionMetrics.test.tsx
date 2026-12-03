@@ -21,6 +21,29 @@ describe('ConnectionMetrics', () => {
     expect(latencyPolylinePoints([10, 20, 15])).toBe('0.0,26.0 60.0,4.0 120.0,15.0');
   });
 
+  it('ignores invalid metric values and history samples instead of displaying NaN or Infinity', () => {
+    render(
+      <ConnectionMetricsView
+        metrics={{
+          bufferMs: Number.NaN,
+          networkRttMs: -10,
+          jitterMs: Number.POSITIVE_INFINITY,
+          outputBufferMs: 5,
+        }}
+        visible
+        loopback={false}
+        history={[30, Number.NaN, -1, 35]}
+      />,
+    );
+
+    expect(screen.getAllByText('--').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('n/a')).toBeTruthy();
+    expect(screen.getByText('5 ms')).toBeTruthy();
+    expect(screen.getByText('30–35 ms')).toBeTruthy();
+    expect(screen.queryByText(/NaN|Infinity/)).toBeNull();
+    expect(screen.queryByText('Recent latency readings')).toBeTruthy();
+  });
+
   it('renders recent latency history separately from the primary reading', () => {
     render(
       <ConnectionMetricsView
