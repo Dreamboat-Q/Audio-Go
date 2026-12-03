@@ -44,6 +44,7 @@ export function ConnectionMetricsView({
   const outputBufferMs = validLatencyMs(metrics.outputBufferMs);
   const networkRttMs = validLatencyMs(metrics.networkRttMs);
   const jitterMs = validLatencyMs(metrics.jitterMs);
+  const validHistory = history.filter((value) => validLatencyMs(value) !== null);
   const knownMinimum =
     phoneBufferMs !== null && outputBufferMs !== null
       ? Math.round(phoneBufferMs + outputBufferMs)
@@ -95,7 +96,7 @@ export function ConnectionMetricsView({
         {renderHelpButton?.('connection-metrics')}
       </div>
 
-      {history.length > 1 && (
+      {validHistory.length > 1 && (
         <div className="flex items-center gap-2" aria-label="Recent latency trend">
           <svg
             className="h-7 min-w-0 flex-1 text-primary"
@@ -105,7 +106,7 @@ export function ConnectionMetricsView({
             preserveAspectRatio="none"
           >
             <polyline
-              points={latencyPolylinePoints(history)}
+              points={latencyPolylinePoints(validHistory)}
               fill="none"
               stroke="currentColor"
               strokeWidth="2"
@@ -115,8 +116,7 @@ export function ConnectionMetricsView({
             />
           </svg>
           <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
-            {Math.min(...history.filter((value) => validLatencyMs(value) !== null))}–
-            {Math.max(...history.filter((value) => validLatencyMs(value) !== null))} ms
+            {Math.min(...validHistory)}–{Math.max(...validHistory)} ms
           </span>
         </div>
       )}
