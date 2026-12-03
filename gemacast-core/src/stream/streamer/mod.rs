@@ -1,9 +1,11 @@
 //! Streamer-side audio capture, encoding, and streaming.
 
+mod adaptive;
 mod capture_instance;
 mod capture_pool;
 mod captured_frame;
 mod command;
+mod cpu_sampler;
 mod encode;
 mod engine;
 mod failure;
