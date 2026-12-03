@@ -328,6 +328,14 @@ fn run_application_loopback_thread(
 /// for, and there is otherwise no way to tell from a field capture what it got.
 const REQUESTED_BUFFER_DURATION_100NS: i64 = 10_000_000;
 
+type WasapiInitialization = (
+    IAudioClient,
+    IAudioCaptureClient,
+    WasapiFormat,
+    Option<CaptureResampler>,
+    Option<IAudioEndpointVolume>,
+);
+
 /// Log the buffer size WASAPI actually granted, next to what was asked for.
 ///
 /// Never fails the caller. `GetBufferSize` is a diagnostic read here, and a capture that
@@ -366,16 +374,7 @@ unsafe fn initialize_application_loopback(
     mode: PROCESS_LOOPBACK_MODE,
     capture_kind: &str,
     capture_event: HANDLE,
-) -> Result<
-    (
-        IAudioClient,
-        IAudioCaptureClient,
-        WasapiFormat,
-        Option<CaptureResampler>,
-        Option<IAudioEndpointVolume>,
-    ),
-    GemaCastError,
-> {
+) -> Result<WasapiInitialization, GemaCastError> {
     // Desktop capture uses the real default render endpoint's WASAPI loopback.
     // This matches Audio Share's Windows capture path: Windows applies the master
     // endpoint volume to the loopback signal, so the PC volume keys/slider affect
@@ -479,6 +478,7 @@ unsafe fn initialize_application_loopback(
     ))
 }
 
+#[allow(clippy::too_many_arguments)]
 unsafe fn drain_capture_packets(
     capture_client: &IAudioCaptureClient,
     format: &WasapiFormat,
@@ -497,8 +497,7 @@ unsafe fn drain_capture_packets(
             .map_err(AudioError::WindowsApi)?
     };
 
-    if packet_length > 0 {
-        if let Some(endpoint) = master_volume {
+    if packet_length > 0 && let Some(endpoint) = master_volume {
             let now = Instant::now();
             let should_poll = last_master_gain_poll
                 .map(|last| now.duration_since(last) >= Duration::from_millis(100))
@@ -513,7 +512,6 @@ unsafe fn drain_capture_packets(
                     *master_gain = if muted { 0.0 } else { level.clamp(0.0, 1.0) };
                 }
                 *last_master_gain_poll = Some(now);
-            }
         }
     }
 
