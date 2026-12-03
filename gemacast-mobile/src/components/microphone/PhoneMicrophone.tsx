@@ -149,7 +149,9 @@ export function PhoneMicrophone() {
           <div className="text-sm font-semibold">Phone microphone</div>
           <div className="text-xs text-muted-foreground">
             {active
-              ? mic.error ?? 'Sending microphone audio to the PC'
+              ? mic.error
+                ? 'Reconnecting to PC…'
+                : 'Sending microphone audio to the PC'
               : 'Use the phone as a PC microphone'}
           </div>
         </div>
