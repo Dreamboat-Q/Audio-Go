@@ -22,7 +22,7 @@ Status meanings:
 
 | # | Work item | Current assessment | Acceptance criteria |
 |---|---|---|---|
-| 6 | Main end-to-end latency number and graph | Partial | Main UI now shows one path estimate from measured phone-buffer residence, RTT/2, and the granted Oboe output queue. It is explicitly not labelled true ear-to-ear latency: PC capture/encoding and final DAC/Bluetooth delay are not yet measured; a history graph remains. |
+| 6 | Main end-to-end latency number and graph | Partial | Main UI shows one path estimate from measured phone-buffer residence, RTT/2, and the granted Oboe output queue, with a compact rolling 60-reading sparkline. It is explicitly not labelled true ear-to-ear latency: PC capture/encoding and final DAC/Bluetooth delay are not yet measured. |
 | 7 | Expandable latency diagnostics | Partial | An expandable breakdown now separates phone buffer, estimated one-way network delay, RTT, jitter, and granted Android output queue. PC capture/encode and decode-stage timings remain unavailable; measured values and RTT-derived estimates are labelled separately. |
 
 ## 3. Microphone system
@@ -47,7 +47,7 @@ Status meanings:
 | 18 | Low-latency transport and frame tuning | Baseline | Preserve 10 ms baseline where appropriate; benchmark smaller frames and codec settings before adopting them. |
 | 19 | Jitter monitoring and adaptive degradation | Partial | Detect sustained jitter/queue pressure and change quality/buffer policy without oscillation or unexplained latency growth. |
 | 20 | Disconnect recovery and automatic reconnect | Baseline | Recover from transient Wi-Fi/USB/ADB loss and expose a useful connection state. |
-| 21 | Reverse microphone transport | Partial | A separate TCP listener on port 17878 carries fixed 20 ms 48 kHz mono PCM16 frames into a bounded 60 ms Windows output queue; authentication and real-network validation remain; Android retries transient TCP disconnects with a bounded reconnect delay, discards stale buffered frames, and reports reconnecting state in the UI. |
+| 21 | Reverse microphone transport | Partial | A separate TCP listener on port 17878 carries fixed 20 ms 48 kHz mono PCM16 frames into a bounded 60 ms Windows output queue; authentication and real-network validation remain. Android retries transient TCP disconnects with a bounded reconnect delay, discards stale buffered frames, and reports reconnecting state; Windows accepts a replacement socket and cancels the previous client's blocked read so a half-open old connection cannot prevent recovery. |
 | 22 | Wi-Fi/network-interface switching recovery | Partial | Re-discover/rebind after address or route changes; do not require manual app restart. |
 | 23 | Packet-loss recovery | Partial | Measure loss and distinguish concealment from retransmission/recovery; avoid unbounded queues or stale audio. |
 | 24 | Audio-device and Bluetooth route changes | Partial | Detect endpoint changes/removal and recover or clearly report why capture/output cannot continue. |
@@ -76,7 +76,7 @@ Compare LAN Audio, Audio Share, Audio Relay, and Gemacast feature-by-feature. Re
 - Android capture: 48 kHz mono PCM16, 20 ms frames, runtime RECORD_AUDIO permission, microphone foreground-service type, peak/RMS readout, -24 to +12 dB input gain, frame limiter, selectable Android NS/AGC/AEC effects, and input-source selection.
 - Windows receive: TCP 17878, TCP_NODELAY, fixed-size frames, bounded 60 ms ring buffer, CPAL output to VB-Audio Virtual Cable CABLE Input.
 - Setup requirement: install VB-Audio Virtual Cable separately and set CABLE Input to 48 kHz stereo. Audio-Go does not bundle or install the driver.
-- Still pending: calibration and real-device validation for gain/limiter/effects, audio-focus arbitration, effect latency/CPU measurements, and reverse-stream authentication. Android now retries transient TCP disconnects; reconnect behavior still needs field validation.
+- Still pending: calibration and real-device validation for gain/limiter/effects, audio-focus arbitration, effect latency/CPU measurements, and reverse-stream authentication. Android retries transient TCP disconnects, and Windows explicitly replaces the previous client socket; reconnect behavior still needs field validation.
 - A `Test Builds` workflow packages a Windows x64 desktop executable with its ADB runtime files and an Android arm64 debug APK on integration-branch updates or manual dispatch; physical installation/audio checks remain separate acceptance gates.
 
 - Competitor review is recorded in `docs/COMPETITOR_AUDIT.md`; it distinguishes reusable MIT/Apache-2.0 sources from proprietary or unverified products and tracks feature gaps without copying code blindly.
