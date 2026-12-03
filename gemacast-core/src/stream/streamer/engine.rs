@@ -669,12 +669,14 @@ mod tests {
                 .contains_key(&DeviceId("desktop-recovery-device".to_string()))
         );
         assert!(engine.pending_capture_recovery.contains_key(&source));
-        assert!(engine
-            .pending_capture_recovery
-            .get(&source)
-            .unwrap()
-            .tcp_channels
-            .contains_key(&tcp_device_id));
+        assert!(
+            engine
+                .pending_capture_recovery
+                .get(&source)
+                .unwrap()
+                .tcp_channels
+                .contains_key(&tcp_device_id)
+        );
         assert!(!engine.pool.instances.contains_key(&source));
 
         engine
@@ -686,9 +688,11 @@ mod tests {
 
         assert!(!engine.pending_capture_recovery.contains_key(&source));
         assert!(engine.pool.instances.contains_key(&source));
-        assert!(engine.active_player_sessions.contains_key(&DeviceId(
-            "desktop-recovery-device".to_string()
-        )));
+        assert!(
+            engine
+                .active_player_sessions
+                .contains_key(&DeviceId("desktop-recovery-device".to_string()))
+        );
         let recovered_tcp_channel = engine
             .pool
             .tcp_broadcaster(&source, &tcp_device_id)
