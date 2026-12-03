@@ -87,6 +87,9 @@ impl SessionPlayer {
             return;
         }
 
+        #[cfg(target_os = "android")]
+        notifier.emit_output_buffer_ms(player.output_buffer_ms());
+
         let credentials = AudioSessionCredentials {
             device_id: DeviceId(request.device_id),
             session_token: request.session_token,
