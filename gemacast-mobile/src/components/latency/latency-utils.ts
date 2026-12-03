@@ -2,6 +2,29 @@ export function validLatencyMs(value: number | null): number | null {
   return value !== null && Number.isFinite(value) && value >= 0 ? value : null;
 }
 
+export function knownMinimumLatencyMs(
+  phoneBufferMs: number | null,
+  outputBufferMs: number | null,
+): number | null {
+  const phone = validLatencyMs(phoneBufferMs);
+  const output = validLatencyMs(outputBufferMs);
+  return phone === null || output === null ? null : Math.round(phone + output);
+}
+
+export function calculatePathLatencyMs(
+  phoneBufferMs: number | null,
+  outputBufferMs: number | null,
+  networkRttMs: number | null,
+  loopback: boolean,
+): number | null {
+  const phone = validLatencyMs(phoneBufferMs);
+  const output = validLatencyMs(outputBufferMs);
+  if (phone === null || output === null) return null;
+
+  const rtt = validLatencyMs(networkRttMs);
+  return Math.round(phone + output + (rtt !== null && !loopback ? rtt / 2 : 0));
+}
+
 export function latencyPolylinePoints(values: number[]): string {
   const samples = values.filter((value) => validLatencyMs(value) !== null);
   if (samples.length < 2) return '';
