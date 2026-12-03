@@ -18,7 +18,7 @@ class MicrophoneDspTest {
         val frame = ShortArray(960) { index -> if (index % 2 == 0) Short.MAX_VALUE else Short.MIN_VALUE }
         MicrophoneDsp.processFrame(frame, 12f, true, 1.0)
         val peak = frame.maxOf { abs(it.toInt()) }
-        assertTrue("peak=$peak", peak <= (0.98 * Short.MAX_VALUE).toInt() + 1)
+        assertTrue("peak=$peak", peak <= (0.98 * 32768.0).toInt() + 1)
     }
 
     @Test
