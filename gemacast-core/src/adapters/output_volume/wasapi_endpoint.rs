@@ -6,7 +6,7 @@ use windows::Win32::Media::Audio::{
 use windows::Win32::System::Com::{
     CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
 };
-use windows::core::{ComInterface, Interface};
+use windows::core::ComInterface;
 
 struct ComInitializationGuard {
     should_uninitialize: bool,
