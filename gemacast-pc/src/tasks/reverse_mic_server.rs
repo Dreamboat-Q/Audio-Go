@@ -30,12 +30,13 @@ async fn run() -> Result<(), String> {
     let mut active_client: Option<(oneshot::Sender<()>, JoinHandle<()>)> = None;
 
     loop {
-        let (socket, peer) = listener.accept().await.map_err(|error| {
-            format!("Reverse microphone accept failed: {error}")
-        })?;
-        socket.set_nodelay(true).map_err(|error| {
-            format!("Could not enable TCP_NODELAY: {error}")
-        })?;
+        let (socket, peer) = listener
+            .accept()
+            .await
+            .map_err(|error| format!("Reverse microphone accept failed: {error}"))?;
+        socket
+            .set_nodelay(true)
+            .map_err(|error| format!("Could not enable TCP_NODELAY: {error}"))?;
 
         if let Some((cancel, mut task)) = active_client.take() {
             let _ = cancel.send(());
