@@ -144,7 +144,6 @@ internal class MicrophoneCapture(
             val bytes = ByteArray(FRAME_BYTES)
             var filled = 0
             var limiterGain = 1.0
-            val inputGain = 10.0.pow(config.gainDb.coerceIn(-24f, 12f).toDouble() / 20.0)
 
             while (running.get()) {
                 val read = audioRecord.read(frame, filled, FRAME_SAMPLES - filled, AudioRecord.READ_BLOCKING)
@@ -163,10 +162,7 @@ internal class MicrophoneCapture(
                 var peak = 0.0
                 var sumSquares = 0.0
                 for (index in frame.indices) {
-                    val processed = (frame[index].toDouble() * inputGain * limiterGain)
-                        .roundToInt()
-                        .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
-                    frame[index] = processed.toShort()
+                    val processed = frame[index].toInt()
                     val magnitude = abs(processed.toDouble()) / 32768.0
                     peak = maxOf(peak, magnitude)
                     sumSquares += magnitude * magnitude
