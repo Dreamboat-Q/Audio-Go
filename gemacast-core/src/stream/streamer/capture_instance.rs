@@ -7,8 +7,8 @@ use tokio::sync::{broadcast, mpsc, oneshot};
 use super::adaptive::{
     AdaptiveEncoderProfile, AdaptiveEncoderWatchdog, DegradationTier, PressureSignals,
 };
-use super::cpu_sampler::ProcessCpuSampler;
 use super::captured_frame::CapturedFrame;
+use super::cpu_sampler::ProcessCpuSampler;
 use super::encode::AudioFrameEncoder;
 use super::failure::StreamTaskFailure;
 use super::udp_audio_sender::UdpAudioSender;
