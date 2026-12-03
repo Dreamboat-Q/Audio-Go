@@ -168,18 +168,20 @@ describe('app-store — error handling', () => {
 
 describe('app-store — metrics', () => {
   it('updates metrics by patch', () => {
-    useAppStore.getState().updateMetrics({ bufferMs: 50, jitterMs: 4 });
+    useAppStore.getState().updateMetrics({ bufferMs: 50, jitterMs: 4, outputBufferMs: 9 });
     const { metrics } = useAppStore.getState();
     expect(metrics.bufferMs).toBe(50);
     expect(metrics.jitterMs).toBe(4);
+    expect(metrics.outputBufferMs).toBe(9);
   });
 
   it('merges successive metric patches', () => {
     useAppStore.getState().updateMetrics({ bufferMs: 50 });
-    useAppStore.getState().updateMetrics({ networkRttMs: 18 });
+    useAppStore.getState().updateMetrics({ networkRttMs: 18, outputBufferMs: 6 });
     const { metrics } = useAppStore.getState();
     expect(metrics.bufferMs).toBe(50);
     expect(metrics.networkRttMs).toBe(18);
+    expect(metrics.outputBufferMs).toBe(6);
   });
 
   it('resets metrics', () => {
@@ -189,6 +191,7 @@ describe('app-store — metrics', () => {
     expect(metrics.bufferMs).toBeNull();
     expect(metrics.networkRttMs).toBeNull();
     expect(metrics.jitterMs).toBeNull();
+    expect(metrics.outputBufferMs).toBeNull();
   });
 });
 
