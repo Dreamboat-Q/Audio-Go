@@ -39,10 +39,27 @@ export function ConnectionMetricsView({
         ? `≥${knownMinimum}`
         : '--';
   const mainTone = bandColor(estimatedPath ?? knownMinimum, 50, 100);
+  const mainLabel =
+    estimatedPath !== null
+      ? 'Path estimate'
+      : knownMinimum !== null
+        ? 'Known minimum'
+        : 'Latency';
   const networkOneWay =
     metrics.networkRttMs === null
       ? null
       : Math.round((metrics.networkRttMs / 2) * 10) / 10;
+  const phoneBufferValue = metrics.bufferMs === null ? '--' : `${metrics.bufferMs} ms`;
+  const networkOneWayValue = loopback
+    ? 'not measured'
+    : networkOneWay === null
+      ? '--'
+      : `~${networkOneWay} ms`;
+  const outputQueueValue =
+    metrics.outputBufferMs === null ? 'unavailable' : `${metrics.outputBufferMs} ms`;
+  const networkRttValue =
+    metrics.networkRttMs === null ? 'n/a' : `${metrics.networkRttMs} ms`;
+  const jitterValue = metrics.jitterMs === null ? '--' : `${metrics.jitterMs} ms`;
 
   return (
     <div
@@ -59,11 +76,7 @@ export function ConnectionMetricsView({
             )}
           </span>
           <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-            {estimatedPath !== null
-              ? 'Path estimate'
-              : knownMinimum !== null
-                ? 'Known minimum'
-                : 'Latency'}
+            {mainLabel}
           </span>
         </div>
         {renderHelpButton?.('connection-metrics')}
@@ -77,31 +90,31 @@ export function ConnectionMetricsView({
           <div className="flex justify-between gap-2">
             <span className="text-muted-foreground">Phone buffer</span>
             <span className="tabular-nums">
-              {metrics.bufferMs === null ? '--' : `${metrics.bufferMs} ms`}
+              {phoneBufferValue}
             </span>
           </div>
           <div className="flex justify-between gap-2">
             <span className="text-muted-foreground">Network one-way</span>
             <span className="tabular-nums">
-              {loopback ? 'not measured' : networkOneWay === null ? '--' : `~${networkOneWay} ms`}
+              {networkOneWayValue}
             </span>
           </div>
           <div className="flex justify-between gap-2">
             <span className="text-muted-foreground">Android output queue</span>
             <span className="tabular-nums">
-              {metrics.outputBufferMs === null ? 'unavailable' : `${metrics.outputBufferMs} ms`}
+              {outputQueueValue}
             </span>
           </div>
           <div className="flex justify-between gap-2">
             <span className="text-muted-foreground">Network RTT</span>
             <span className="tabular-nums">
-              {metrics.networkRttMs === null ? 'n/a' : `${metrics.networkRttMs} ms`}
+              {networkRttValue}
             </span>
           </div>
           <div className="flex justify-between gap-2">
             <span className="text-muted-foreground">Jitter</span>
             <span className="tabular-nums">
-              {metrics.jitterMs === null ? '--' : `${metrics.jitterMs} ms`}
+              {jitterValue}
             </span>
           </div>
         </div>
