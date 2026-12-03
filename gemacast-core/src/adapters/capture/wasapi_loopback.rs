@@ -649,7 +649,7 @@ fn apply_master_gain(samples: &mut [f32], gain: f32) {
 
 #[cfg(test)]
 mod master_gain_tests {
-    use super::apply_master_gain;
+    use super::{apply_master_gain, fill_silent_native_samples};
 
     #[test]
     fn silent_packets_preserve_the_native_channel_count_for_resampling() {
