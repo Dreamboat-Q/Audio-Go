@@ -51,8 +51,9 @@ async fn run() -> Result<(), String> {
                 break;
             }
 
-            for (sample, pair) in pcm.iter_mut().zip(bytes.chunks_exact(2)) {
-                *sample = i16::from_le_bytes([pair[0], pair[1]]);
+            if !decode_pcm16_le(&bytes, &mut pcm) {
+                tracing::warn!("[ReverseMic] Received a malformed PCM frame");
+                continue;
             }
 
             if !output.push_mono_pcm16(&pcm) {
@@ -65,5 +66,35 @@ async fn run() -> Result<(), String> {
                 }
             }
         }
+    }
+}
+
+
+fn decode_pcm16_le(bytes: &[u8], samples: &mut [i16]) -> bool {
+    if bytes.len() != samples.len() * 2 {
+        return false;
+    }
+    for (sample, pair) in samples.iter_mut().zip(bytes.chunks_exact(2)) {
+        *sample = i16::from_le_bytes([pair[0], pair[1]]);
+    }
+    true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decodes_signed_pcm16_little_endian_samples() {
+        let bytes = [0x00, 0x80, 0x00, 0x00, 0xff, 0x7f];
+        let mut samples = [0_i16; 3];
+        assert!(decode_pcm16_le(&bytes, &mut samples));
+        assert_eq!(samples, [i16::MIN, 0, i16::MAX]);
+    }
+
+    #[test]
+    fn rejects_frames_with_a_wrong_byte_count() {
+        let mut samples = [0_i16; 2];
+        assert!(!decode_pcm16_le(&[0, 1, 2], &mut samples));
     }
 }
