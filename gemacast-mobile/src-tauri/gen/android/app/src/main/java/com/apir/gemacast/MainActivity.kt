@@ -167,6 +167,9 @@ class MainActivity : TauriActivity() {
             put("peakDb", GemaCastService.microphonePeakDb.toDouble())
             put("rmsDb", GemaCastService.microphoneRmsDb.toDouble())
             put("error", GemaCastService.microphoneError)
+            put("noiseSuppression", GemaCastService.microphoneNoiseSuppression)
+            put("agc", GemaCastService.microphoneAgc)
+            put("aec", GemaCastService.microphoneAec)
         }.toString()
     }
 
