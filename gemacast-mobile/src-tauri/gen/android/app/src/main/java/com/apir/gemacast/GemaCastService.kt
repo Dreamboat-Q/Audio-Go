@@ -158,7 +158,9 @@ class GemaCastService : Service() {
                 PowerManager.PARTIAL_WAKE_LOCK,
                 "GemaCast::StreamingWakeLock"
             ).also {
-                it.acquire(4 * 60 * 60 * 1000L) // 4 hours max
+                // A fixed four-hour timeout silently breaks longer background sessions.
+                // This service owns the lock and releases it in stopStreaming() / onDestroy().
+                it.acquire()
             }
         }
 
