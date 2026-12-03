@@ -109,7 +109,7 @@ internal class MicrophoneCapture(
                 var sumSquares = 0.0
                 for (index in frame.indices) {
                     val sample = frame[index].toInt()
-                    val magnitude = abs(sample).toDouble() / 32768.0
+                    val magnitude = abs(sample.toDouble()) / 32768.0
                     peak = maxOf(peak, magnitude)
                     sumSquares += magnitude * magnitude
                     val value = sample.toShort().toInt()
