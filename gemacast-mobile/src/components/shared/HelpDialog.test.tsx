@@ -10,33 +10,22 @@ beforeEach(() => {
 
 describe('HelpDialog Component', () => {
   it('renders nothing when activeKey is null', () => {
-    const { container } = render(
-      <HelpDialog activeKey={null} onClose={mock()} dialogRef={{ current: null }} />,
-    );
-    expect(container.textContent).toBe('');
+    const dialogRef = { current: null };
+    const result = render(<HelpDialog activeKey={null} onClose={mock()} dialogRef={dialogRef} />);
+    expect(result.container.textContent).toBe('');
   });
 
   it('renders content when activeKey is valid', () => {
-    render(
-      <HelpDialog
-        activeKey="connection-metrics"
-        onClose={mock()}
-        dialogRef={{ current: null }}
-      />,
-    );
+    const dialogRef = { current: null };
+    render(<HelpDialog activeKey="connection-metrics" onClose={mock()} dialogRef={dialogRef} />);
     expect(screen.getByText('Connection Metrics')).toBeTruthy();
     expect(screen.getByText(/Live numbers, all in milliseconds/)).toBeTruthy();
   });
 
   it('calls onClose when close button is clicked', () => {
     const onClose = mock();
-    render(
-      <HelpDialog
-        activeKey="connection-metrics"
-        onClose={onClose}
-        dialogRef={{ current: null }}
-      />,
-    );
+    const dialogRef = { current: null };
+    render(<HelpDialog activeKey="connection-metrics" onClose={onClose} dialogRef={dialogRef} />);
     fireEvent.click(screen.getByLabelText('Close help'));
     expect(onClose).toHaveBeenCalled();
   });
@@ -63,7 +52,5 @@ describe('useHelpDialog Hook', () => {
     fireEvent.click(btn);
 
     expect(mockDialog.showModal).toHaveBeenCalled();
-    // Since we clicked it, the hook selects 'connection-metrics'.
-    // We can just verify the modal was called.
   });
 });
