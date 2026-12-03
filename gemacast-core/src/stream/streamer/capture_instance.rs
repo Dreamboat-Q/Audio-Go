@@ -14,6 +14,7 @@ use crate::audio::{
 
 const SILENCE_KEEPALIVE_FREQUENCY_HZ: f64 = 20.0;
 const SILENCE_KEEPALIVE_AMPLITUDE: f32 = 0.002;
+const DIGITAL_SILENCE_THRESHOLD: f32 = 1e-6;
 
 fn make_silence_keepalive_tone(frame_position: u64) -> Vec<f32> {
     let mut samples = Vec::with_capacity(OPUS_FRAME_SAMPLES);
@@ -31,6 +32,18 @@ fn make_silence_keepalive_tone(frame_position: u64) -> Vec<f32> {
 
     samples
 }
+
+fn preserve_audio_or_inject_keepalive(samples: &[f32], frame_position: u64) -> Vec<f32> {
+    if samples
+        .iter()
+        .all(|sample| sample.abs() <= DIGITAL_SILENCE_THRESHOLD)
+    {
+        make_silence_keepalive_tone(frame_position)
+    } else {
+        samples.to_vec()
+    }
+}
+
 use crate::domain::error::{AudioError, GemaCastError};
 use crate::domain::types::{AudioBitrate, AudioSource};
 use crate::ports::capture::{CaptureBackend, CaptureCounters, CaptureHandle};
@@ -318,7 +331,10 @@ impl AudioCaptureInstance {
                             remaining as f64 / (crate::audio::OPUS_SAMPLE_RATE as f64 * crate::audio::OPUS_CHANNELS as f64),
                         );
                         let frame = Arc::new(CapturedFrame {
-                            samples: sample_buf[..OPUS_FRAME_SAMPLES].to_vec(),
+                            samples: preserve_audio_or_inject_keepalive(
+                                &sample_buf[..OPUS_FRAME_SAMPLES],
+                                frame_position,
+                            ),
                             position: frame_position,
                             ready_at: read_at - buffered_time,
                         });
@@ -525,6 +541,20 @@ mod tests {
                 .iter()
                 .all(|sample| sample.abs() <= SILENCE_KEEPALIVE_AMPLITUDE)
         );
+    }
+
+    #[test]
+    fn non_silent_audio_is_preserved_without_keepalive_mixing() {
+        let audio = vec![0.1f32; OPUS_FRAME_SAMPLES];
+        assert_eq!(preserve_audio_or_inject_keepalive(&audio, 0), audio);
+    }
+
+    #[test]
+    fn digital_silence_is_replaced_by_the_keepalive_tone() {
+        let silence = vec![0.0f32; OPUS_FRAME_SAMPLES];
+        let output = preserve_audio_or_inject_keepalive(&silence, 0);
+        assert!(output.iter().any(|sample| sample.abs() > 0.0));
+        assert!(output.iter().all(|sample| sample.abs() <= SILENCE_KEEPALIVE_AMPLITUDE));
     }
 
     #[test]
