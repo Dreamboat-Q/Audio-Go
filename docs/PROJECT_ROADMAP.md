@@ -22,8 +22,8 @@ Status meanings:
 
 | # | Work item | Current assessment | Acceptance criteria |
 |---|---|---|---|
-| 6 | Main end-to-end latency number and graph | Not started | Main UI shows one understandable estimate of capture-to-actual-phone-output latency, not a list of unrelated subsystem timings. |
-| 7 | Expandable latency diagnostics | Partial | Detailed capture, encode, transport, jitter, decode, and output-buffer metrics are hidden by default and clearly distinguished from measured end-to-end latency. |
+| 6 | Main end-to-end latency number and graph | Partial | Main UI now shows one path estimate from measured phone-buffer residence, RTT/2, and the granted Oboe output queue. It is explicitly not labelled true ear-to-ear latency: PC capture/encoding and final DAC/Bluetooth delay are not yet measured; a history graph remains. |
+| 7 | Expandable latency diagnostics | Partial | An expandable breakdown now separates phone buffer, estimated one-way network delay, RTT, jitter, and granted Android output queue. PC capture/encode and decode-stage timings remain unavailable; measured values and RTT-derived estimates are labelled separately. |
 
 ## 3. Microphone system
 
