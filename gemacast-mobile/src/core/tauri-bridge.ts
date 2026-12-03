@@ -131,4 +131,16 @@ export const tauriBridge = {
   getNetworkLinkPair: () => invoke<NetworkLinkPairInfo | null>('get_network_link_pair'),
 
   checkExclusiveSupport: () => invoke<boolean>('check_exclusive_support'),
+
+  requestMicrophonePermission: () => invoke<string>('request_microphone_permission'),
+
+  getMicrophoneCaptureState: () =>
+    invoke<{ permission: string; active: boolean; peakDb: number; rmsDb: number; error: string | null }>(
+      'get_microphone_capture_state',
+    ),
+
+  startMicrophoneCapture: (args: { host: string; port?: number }) =>
+    invoke('start_microphone_capture', args),
+
+  stopMicrophoneCapture: () => invoke('stop_microphone_capture'),
 };
