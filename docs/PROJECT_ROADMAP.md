@@ -37,7 +37,7 @@ Status meanings:
 | 13 | Automatic gain control (AGC) | Partial | Selectable Android AutomaticGainControl effect with bypass and runtime active-state reporting; interaction with manual gain/limiter needs device testing. |
 | 14 | Acoustic echo cancellation (AEC) | Partial | Selectable Android AcousticEchoCanceler effect with runtime active-state reporting; effectiveness depends on the Android audio route and available reference signal. |
 | 15 | Microphone input mode selection | Partial | Exposes MIC, VOICE_COMMUNICATION, VOICE_RECOGNITION, CAMCORDER, and UNPROCESSED sources; verify actual routing/support on each Android device. |
-| 16 | Input meters and clipping diagnostics | Partial | Android reports pre-limiter peak and post-limiter RMS, displays live meters, and warns when the raw input approaches full scale; a peak-hold timer and device validation remain. |
+| 16 | Input meters and clipping diagnostics | Partial | Android reports post-manual-gain/pre-limiter peak and post-limiter RMS, displays live meters, and warns when the signal approaches full scale; a peak-hold timer and device validation remain. |
 | 17 | Windows virtual microphone output | Partial | Reverse PCM is rendered to VB-Audio Virtual Cable CABLE Input so Windows apps can select CABLE Output; the third-party driver is not bundled and real-device validation remains. |
 
 ## 4. Transport and playback reliability
