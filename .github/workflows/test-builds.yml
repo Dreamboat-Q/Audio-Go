@@ -72,6 +72,14 @@ jobs:
           echo "BUILD_TOOLS_VERSION=34.0.0" >> "$GITHUB_ENV"
       - name: Install cargo-ndk
         run: cargo install cargo-ndk --force
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('gemacast-mobile/src-tauri/gen/android/**/*.gradle*', 'gemacast-mobile/src-tauri/gen/android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
       - name: Build Android debug APK
         working-directory: gemacast-mobile
         env:
@@ -79,9 +87,19 @@ jobs:
           WRY_ANDROID_PACKAGE: com.apir.gemacast
           WRY_ANDROID_LIBRARY: gemacast_mobile_lib
           WRY_ANDROID_KOTLIN_FILES_OUT_DIR: ${{ github.workspace }}/gemacast-mobile/src-tauri/gen/android/app/src/main/java/com/apir/gemacast/generated
+        shell: bash
         run: |
           mkdir -p "$WRY_ANDROID_KOTLIN_FILES_OUT_DIR"
-          bun run tauri android build --apk --debug --target aarch64 --ci
+          for attempt in 1 2 3; do
+            if bun run tauri android build --apk --debug --target aarch64 --ci; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Android build failed; retrying after a short dependency-server cooldown ($attempt/3)"
+              sleep 25
+            fi
+          done
+          exit 1
       - name: Upload Android APK
         uses: actions/upload-artifact@v7
         with:
