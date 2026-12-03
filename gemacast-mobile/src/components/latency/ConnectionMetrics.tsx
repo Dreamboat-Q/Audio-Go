@@ -40,11 +40,7 @@ export function ConnectionMetricsView({
         : '--';
   const mainTone = bandColor(estimatedPath ?? knownMinimum, 50, 100);
   const mainLabel =
-    estimatedPath !== null
-      ? 'Path estimate'
-      : knownMinimum !== null
-        ? 'Known minimum'
-        : 'Latency';
+    estimatedPath !== null ? 'Path estimate' : knownMinimum !== null ? 'Known minimum' : 'Latency';
   const networkOneWay =
     metrics.networkRttMs === null ? null : Math.round((metrics.networkRttMs / 2) * 10) / 10;
   const phoneBufferValue = metrics.bufferMs === null ? '--' : `${metrics.bufferMs} ms`;
@@ -55,8 +51,7 @@ export function ConnectionMetricsView({
       : `~${networkOneWay} ms`;
   const outputQueueValue =
     metrics.outputBufferMs === null ? 'unavailable' : `${metrics.outputBufferMs} ms`;
-  const networkRttValue =
-    metrics.networkRttMs === null ? 'n/a' : `${metrics.networkRttMs} ms`;
+  const networkRttValue = metrics.networkRttMs === null ? 'n/a' : `${metrics.networkRttMs} ms`;
   const jitterValue = metrics.jitterMs === null ? '--' : `${metrics.jitterMs} ms`;
 
   return (
