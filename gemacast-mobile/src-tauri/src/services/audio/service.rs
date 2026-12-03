@@ -1403,7 +1403,9 @@ mod tests {
         #[tokio::test]
         async fn an_old_handshake_without_a_mute_field_defaults_to_unmuted() {
             let session = Arc::new(MockSessionManager::new());
-            let client = Arc::new(MockStreamerControlClient::new().with_pc_output_volume(0.35));
+            let client = Arc::new(
+                MockStreamerControlClient::new().with_pc_output_volume(0.35),
+            );
             let platform = Arc::new(MockPlatformService::new());
             let notifier = Arc::new(MockFrontendNotifier::new());
             let service = make_service_with_notifier(session, client, platform, notifier.clone());
