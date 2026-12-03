@@ -533,7 +533,6 @@ impl EngineReady {
             PlatformOutputVolumeReader::new(),
             self.registry.clone(),
             self.ws_connections.clone(),
-            self.event_loop_proxy.clone(),
         );
 
         let streamer_id = self.streamer_id;
