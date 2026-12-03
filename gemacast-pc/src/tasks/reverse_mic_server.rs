@@ -58,7 +58,7 @@ async fn run() -> Result<(), String> {
 
             if !output.push_mono_pcm16(&pcm) {
                 dropped_frames += 1;
-                if dropped_frames == 1 || dropped_frames % 100 == 0 {
+                if dropped_frames == 1 || dropped_frames.is_multiple_of(100) {
                     tracing::warn!(
                         dropped_frames,
                         "[ReverseMic] Virtual microphone queue full; dropping newest frame"
