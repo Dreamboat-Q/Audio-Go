@@ -78,7 +78,13 @@ export class NetworkController {
         (state.settings.mode === ConnectionMode.Usb && !network.modes.usb) ||
         (state.settings.mode === ConnectionMode.Wifi && !network.modes.wifi);
       if (selectedModeUnavailable && hasActiveSession(state.status)) {
-        void connectionController.disconnect(true);
+        // A temporarily unavailable transport is not an explicit user disconnect.
+        // Keep the last PC as the auto-reconnect target when Wi-Fi/USB returns.
+        await connectionController.disconnect(false);
+        const current = useAppStore.getState();
+        if (current.settings.mode === state.settings.mode && current.status === Status.Listening) {
+          current.setSuspended(false);
+        }
         connectionController.killPlayback();
       }
     } catch {
