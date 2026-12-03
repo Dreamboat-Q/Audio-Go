@@ -46,9 +46,7 @@ export function ConnectionMetricsView({
         ? 'Known minimum'
         : 'Latency';
   const networkOneWay =
-    metrics.networkRttMs === null
-      ? null
-      : Math.round((metrics.networkRttMs / 2) * 10) / 10;
+    metrics.networkRttMs === null ? null : Math.round((metrics.networkRttMs / 2) * 10) / 10;
   const phoneBufferValue = metrics.bufferMs === null ? '--' : `${metrics.bufferMs} ms`;
   const networkOneWayValue = loopback
     ? 'not measured'
@@ -89,33 +87,23 @@ export function ConnectionMetricsView({
         <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
           <div className="flex justify-between gap-2">
             <span className="text-muted-foreground">Phone buffer</span>
-            <span className="tabular-nums">
-              {phoneBufferValue}
-            </span>
+            <span className="tabular-nums">{phoneBufferValue}</span>
           </div>
           <div className="flex justify-between gap-2">
             <span className="text-muted-foreground">Network one-way</span>
-            <span className="tabular-nums">
-              {networkOneWayValue}
-            </span>
+            <span className="tabular-nums">{networkOneWayValue}</span>
           </div>
           <div className="flex justify-between gap-2">
             <span className="text-muted-foreground">Android output queue</span>
-            <span className="tabular-nums">
-              {outputQueueValue}
-            </span>
+            <span className="tabular-nums">{outputQueueValue}</span>
           </div>
           <div className="flex justify-between gap-2">
             <span className="text-muted-foreground">Network RTT</span>
-            <span className="tabular-nums">
-              {networkRttValue}
-            </span>
+            <span className="tabular-nums">{networkRttValue}</span>
           </div>
           <div className="flex justify-between gap-2">
             <span className="text-muted-foreground">Jitter</span>
-            <span className="tabular-nums">
-              {jitterValue}
-            </span>
+            <span className="tabular-nums">{jitterValue}</span>
           </div>
         </div>
         <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
