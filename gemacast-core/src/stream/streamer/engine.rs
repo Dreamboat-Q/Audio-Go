@@ -636,11 +636,23 @@ mod tests {
             .subscribe(source.clone(), TargetId::Udp(target_addr), None)
             .await
             .unwrap();
+        let tcp_device_id = DeviceId("desktop-recovery-tcp-device".to_string());
+        let original_tcp_channel = engine
+            .pool
+            .subscribe(source.clone(), TargetId::Tcp(tcp_device_id.clone()), None)
+            .await
+            .unwrap()
+            .unwrap();
         engine.active_player_sessions.insert(
             device_id.clone(),
             StreamSession::new(Some(target_addr), source.clone(), None),
         );
+        engine.active_player_sessions.insert(
+            tcp_device_id.clone(),
+            StreamSession::new(None, source.clone(), None),
+        );
         engine.session_generations.insert(device_id, 1);
+        engine.session_generations.insert(tcp_device_id.clone(), 1);
 
         let failed_generation = engine.pool.instances.get(&source).unwrap().generation;
         engine
@@ -657,6 +669,12 @@ mod tests {
                 .contains_key(&DeviceId("desktop-recovery-device".to_string()))
         );
         assert!(engine.pending_capture_recovery.contains_key(&source));
+        assert!(engine
+            .pending_capture_recovery
+            .get(&source)
+            .unwrap()
+            .tcp_channels
+            .contains_key(&tcp_device_id));
         assert!(!engine.pool.instances.contains_key(&source));
 
         engine
@@ -671,6 +689,11 @@ mod tests {
         assert!(engine.active_player_sessions.contains_key(&DeviceId(
             "desktop-recovery-device".to_string()
         )));
+        let recovered_tcp_channel = engine
+            .pool
+            .tcp_broadcaster(&source, &tcp_device_id)
+            .unwrap();
+        assert!(recovered_tcp_channel.same_channel(&original_tcp_channel));
         engine.pool.shutdown_all().await;
     }
 
