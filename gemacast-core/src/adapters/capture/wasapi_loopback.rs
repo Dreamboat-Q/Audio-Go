@@ -18,11 +18,12 @@ use windows::{
     Win32::{
         Foundation::{CloseHandle, HANDLE, WAIT_FAILED, WAIT_OBJECT_0},
         Media::Audio::{
-            IAudioCaptureClient, IAudioClient, PROCESS_LOOPBACK_MODE,
+            eConsole, eRender, IAudioCaptureClient, IAudioClient, IMMDeviceEnumerator,
+            MMDeviceEnumerator, PROCESS_LOOPBACK_MODE,
             PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE,
         },
         System::{
-            Com::CoUninitialize,
+            Com::{CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize},
             Diagnostics::ToolHelp::{
                 CreateToolhelp32Snapshot, PROCESSENTRY32, Process32First, Process32Next,
                 TH32CS_SNAPPROCESS,
@@ -365,8 +366,31 @@ unsafe fn initialize_application_loopback(
     ),
     GemaCastError,
 > {
-    let audio_client = unsafe { activate_process_loopback(pid, mode)? };
-    let (mix_format_ptr, endpoint_name) = unsafe { get_default_mix_format()? };
+    // Desktop capture uses the real default render endpoint's WASAPI loopback.
+    // This matches Audio Share's Windows capture path: Windows applies the master
+    // endpoint volume to the loopback signal, so the PC volume keys/slider affect
+    // the audio streamed to Android. Process capture remains on the newer
+    // Application Loopback API because it must isolate one process tree.
+    let (audio_client, mix_format_ptr, endpoint_name) = if capture_kind == "desktop" {
+        unsafe {
+            CoInitializeEx(None, COINIT_MULTITHREADED).map_err(AudioError::WindowsApi)?;
+            let enumerator: IMMDeviceEnumerator =
+                CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
+                    .map_err(AudioError::WindowsApi)?;
+            let device = enumerator
+                .GetDefaultAudioEndpoint(eRender, eConsole)
+                .map_err(AudioError::WindowsApi)?;
+            let audio_client: IAudioClient = device
+                .Activate(CLSCTX_ALL, None)
+                .map_err(AudioError::WindowsApi)?;
+            let mix_format_ptr = audio_client.GetMixFormat().map_err(AudioError::WindowsApi)?;
+            (audio_client, mix_format_ptr, None)
+        }
+    } else {
+        let audio_client = unsafe { activate_process_loopback(pid, mode)? };
+        let (mix_format_ptr, endpoint_name) = unsafe { get_default_mix_format()? };
+        (audio_client, mix_format_ptr, endpoint_name)
+    };
     let format = match unsafe { parse_mix_format(mix_format_ptr) } {
         Ok(format) => format,
         Err(error) => {
