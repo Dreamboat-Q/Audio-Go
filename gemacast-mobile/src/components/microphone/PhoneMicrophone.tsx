@@ -130,6 +130,7 @@ export function PhoneMicrophone() {
   const active = mic.active;
   const peak = dbPercent(mic.peakDb);
   const rms = dbPercent(mic.rmsDb);
+  const nearClipping = mic.peakDb >= -1;
   const activeEffects = [
     mic.noiseSuppression ? 'NS' : null,
     mic.agc ? 'AGC' : null,
@@ -173,10 +174,18 @@ export function PhoneMicrophone() {
           <div className="flex items-center gap-2 text-xs">
             <span className="w-10 text-muted-foreground">Peak</span>
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-              <div className="h-full rounded-full bg-status-warn" style={{ width: `${peak}%` }} />
+              <div
+                className={`h-full rounded-full ${nearClipping ? 'bg-status-lost' : 'bg-status-warn'}`}
+                style={{ width: `${peak}%` }}
+              />
             </div>
             <span className="w-12 text-right tabular-nums">{mic.peakDb.toFixed(0)} dB</span>
           </div>
+          {nearClipping && (
+            <p role="status" className="text-[11px] font-medium text-status-lost">
+              Near clipping — reduce input gain or change the microphone source
+            </p>
+          )}
         </div>
       )}
 
