@@ -54,7 +54,6 @@ impl VolumeController {
             session.set_volume(effective).await;
         }
     }
-
 }
 
 #[cfg(test)]
