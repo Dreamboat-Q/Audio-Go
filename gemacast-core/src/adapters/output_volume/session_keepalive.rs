@@ -26,7 +26,7 @@ impl SessionKeepalive {
         let supported = device
             .default_output_config()
             .map_err(|error| format!("Could not query default render format: {error}"))?;
-        let sample_rate = supported.sample_rate().0 as f32;
+        let sample_rate = supported.sample_rate() as f32;
         let channels = supported.channels() as usize;
         let config: cpal::StreamConfig = supported.clone().into();
 
