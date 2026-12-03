@@ -58,6 +58,7 @@ internal class MicrophoneCapture(
     private var worker: Thread? = null
     @Volatile private var socket: Socket? = null
     @Volatile private var output: OutputStream? = null
+    @Volatile private var recorder: AudioRecord? = null
 
     val isRunning: Boolean get() = running.get()
 
@@ -79,13 +80,16 @@ internal class MicrophoneCapture(
 
     fun stop() {
         running.set(false)
+        // Closing the socket also cancels a connect() that is still in progress.
         try { socket?.close() } catch (_: Exception) {}
+        // AudioRecord.stop() unblocks a pending READ_BLOCKING call on supported devices.
+        try { recorder?.stop() } catch (_: IllegalStateException) {}
         worker?.interrupt()
         worker = null
     }
 
     private fun captureLoop() {
-        var recorder: AudioRecord? = null
+        var localRecorder: AudioRecord? = null
         var noiseSuppressor: NoiseSuppressor? = null
         var automaticGainControl: AutomaticGainControl? = null
         var echoCanceler: AcousticEchoCanceler? = null
@@ -104,6 +108,7 @@ internal class MicrophoneCapture(
                 AudioFormat.ENCODING_PCM_16BIT,
                 maxOf(minBuffer * 2, FRAME_BYTES * 4),
             )
+            localRecorder = audioRecord
             recorder = audioRecord
             check(audioRecord.state == AudioRecord.STATE_INITIALIZED) {
                 "Android could not initialize the microphone recorder"
@@ -135,8 +140,10 @@ internal class MicrophoneCapture(
             val connected = Socket()
             connected.tcpNoDelay = true
             connected.keepAlive = true
-            connected.connect(InetSocketAddress(host, port), 5_000)
+            // Publish before connect so stop() can close the socket during the timeout.
             socket = connected
+            connected.connect(InetSocketAddress(host, port), 5_000)
+            if (!running.get()) return
             output = connected.getOutputStream()
 
             audioRecord.startRecording()
@@ -186,8 +193,9 @@ internal class MicrophoneCapture(
             }
         } finally {
             running.set(false)
-            try { recorder?.stop() } catch (_: Exception) {}
-            try { recorder?.release() } catch (_: Exception) {}
+            try { localRecorder?.stop() } catch (_: Exception) {}
+            try { localRecorder?.release() } catch (_: Exception) {}
+            if (recorder === localRecorder) recorder = null
             try { noiseSuppressor?.release() } catch (_: Exception) {}
             try { automaticGainControl?.release() } catch (_: Exception) {}
             try { echoCanceler?.release() } catch (_: Exception) {}
