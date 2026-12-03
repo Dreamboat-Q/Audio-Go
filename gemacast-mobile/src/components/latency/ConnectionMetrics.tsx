@@ -40,7 +40,9 @@ export function ConnectionMetricsView({
         : '--';
   const mainTone = bandColor(estimatedPath ?? knownMinimum, 50, 100);
   const networkOneWay =
-    metrics.networkRttMs === null ? null : Math.round((metrics.networkRttMs / 2) * 10) / 10;
+    metrics.networkRttMs === null
+      ? null
+      : Math.round((metrics.networkRttMs / 2) * 10) / 10;
 
   return (
     <div
@@ -57,7 +59,11 @@ export function ConnectionMetricsView({
             )}
           </span>
           <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-            {estimatedPath !== null ? 'Path estimate' : knownMinimum !== null ? 'Known minimum' : 'Latency'}
+            {estimatedPath !== null
+              ? 'Path estimate'
+              : knownMinimum !== null
+                ? 'Known minimum'
+                : 'Latency'}
           </span>
         </div>
         {renderHelpButton?.('connection-metrics')}
@@ -70,7 +76,9 @@ export function ConnectionMetricsView({
         <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
           <div className="flex justify-between gap-2">
             <span className="text-muted-foreground">Phone buffer</span>
-            <span className="tabular-nums">{metrics.bufferMs === null ? '--' : `${metrics.bufferMs} ms`}</span>
+            <span className="tabular-nums">
+              {metrics.bufferMs === null ? '--' : `${metrics.bufferMs} ms`}
+            </span>
           </div>
           <div className="flex justify-between gap-2">
             <span className="text-muted-foreground">Network one-way</span>
@@ -92,7 +100,9 @@ export function ConnectionMetricsView({
           </div>
           <div className="flex justify-between gap-2">
             <span className="text-muted-foreground">Jitter</span>
-            <span className="tabular-nums">{metrics.jitterMs === null ? '--' : `${metrics.jitterMs} ms`}</span>
+            <span className="tabular-nums">
+              {metrics.jitterMs === null ? '--' : `${metrics.jitterMs} ms`}
+            </span>
           </div>
         </div>
         <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
