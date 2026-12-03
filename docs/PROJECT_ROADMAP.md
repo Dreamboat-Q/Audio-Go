@@ -32,6 +32,20 @@ Status meanings:
 | 6 | Main end-to-end latency number and graph | Partial | Main UI shows one path estimate from measured phone-buffer residence, RTT/2, and the granted Oboe output queue, with a compact rolling 60-reading sparkline. It is explicitly not labelled true ear-to-ear latency: PC capture/encoding and final DAC/Bluetooth delay are not yet measured. |
 | 7 | Expandable latency diagnostics | Partial | An expandable breakdown now separates phone buffer, estimated one-way network delay, RTT, jitter, and granted Android output queue. PC capture/encode and decode-stage timings remain unavailable; measured values and RTT-derived estimates are labelled separately. |
 
+## 3. Transport and playback reliability
+
+| # | Work item | Current assessment | Acceptance criteria |
+|---|---|---|---|
+| 18 | Low-latency transport and frame tuning | Baseline | Preserve 10 ms baseline where appropriate; benchmark smaller frames and codec settings before adopting them. |
+| 19 | Jitter monitoring and adaptive degradation | Partial | Detect sustained jitter/queue pressure and change quality/buffer policy without oscillation or unexplained latency growth. |
+| 20 | Disconnect recovery and automatic reconnect | Baseline | Recover from transient Wi-Fi/USB/ADB loss and expose a useful connection state. |
+| 21 | Reverse microphone transport | Partial | A separate TCP listener on port 17878 carries fixed 20 ms 48 kHz mono PCM16 frames into a bounded 60 ms Windows output queue; authentication and real-network validation remain. Android retries transient TCP disconnects with a bounded reconnect delay, discards stale buffered frames, and reports reconnecting state; Windows accepts a replacement socket and cancels the previous client's blocked read so a half-open old connection cannot prevent recovery. |
+| 22 | Wi-Fi/network-interface switching recovery | Partial | Re-discover/rebind after address or route changes; do not require manual app restart. |
+| 23 | Packet-loss recovery | Partial | Measure loss and distinguish concealment from retransmission/recovery; avoid unbounded queues or stale audio. |
+| 24 | Audio-device and Bluetooth route changes | Partial | Detect endpoint changes/removal and recover or clearly report why capture/output cannot continue. |
+| 25 | Sample-rate/channel conversion | Baseline | Validate resampling quality and drift behavior for real devices; avoid unnecessary resampling on matching 48 kHz stereo paths. |
+| 26 | Android locked-screen/background playback | Baseline | Foreground-service playback remains stable under screen-off, Doze, and vendor battery restrictions; verify on real devices. |
+
 ## 4. Microphone system — deferred final phase
 
 | # | Work item | Current assessment | Acceptance criteria |
@@ -46,20 +60,6 @@ Status meanings:
 | 15 | Microphone input mode selection | Partial | Exposes MIC, VOICE_COMMUNICATION, VOICE_RECOGNITION, CAMCORDER, and UNPROCESSED sources; verify actual routing/support on each Android device. |
 | 16 | Input meters and clipping diagnostics | Partial | Android reports post-manual-gain/pre-limiter peak and post-limiter RMS, displays live meters, and warns when the signal approaches full scale; a peak-hold timer and device validation remain. |
 | 17 | Windows virtual microphone output | Partial | Reverse PCM is rendered to VB-Audio Virtual Cable CABLE Input so Windows apps can select CABLE Output; the third-party driver is not bundled and real-device validation remains. |
-
-## 4. Transport and playback reliability
-
-| # | Work item | Current assessment | Acceptance criteria |
-|---|---|---|---|
-| 18 | Low-latency transport and frame tuning | Baseline | Preserve 10 ms baseline where appropriate; benchmark smaller frames and codec settings before adopting them. |
-| 19 | Jitter monitoring and adaptive degradation | Partial | Detect sustained jitter/queue pressure and change quality/buffer policy without oscillation or unexplained latency growth. |
-| 20 | Disconnect recovery and automatic reconnect | Baseline | Recover from transient Wi-Fi/USB/ADB loss and expose a useful connection state. |
-| 21 | Reverse microphone transport | Partial | A separate TCP listener on port 17878 carries fixed 20 ms 48 kHz mono PCM16 frames into a bounded 60 ms Windows output queue; authentication and real-network validation remain. Android retries transient TCP disconnects with a bounded reconnect delay, discards stale buffered frames, and reports reconnecting state; Windows accepts a replacement socket and cancels the previous client's blocked read so a half-open old connection cannot prevent recovery. |
-| 22 | Wi-Fi/network-interface switching recovery | Partial | Re-discover/rebind after address or route changes; do not require manual app restart. |
-| 23 | Packet-loss recovery | Partial | Measure loss and distinguish concealment from retransmission/recovery; avoid unbounded queues or stale audio. |
-| 24 | Audio-device and Bluetooth route changes | Partial | Detect endpoint changes/removal and recover or clearly report why capture/output cannot continue. |
-| 25 | Sample-rate/channel conversion | Baseline | Validate resampling quality and drift behavior for real devices; avoid unnecessary resampling on matching 48 kHz stereo paths. |
-| 26 | Android locked-screen/background playback | Baseline | Foreground-service playback remains stable under screen-off, Doze, and vendor battery restrictions; verify on real devices. |
 
 ## 5. Competitor audit and acceptance
 
