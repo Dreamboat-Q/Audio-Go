@@ -381,7 +381,8 @@ unsafe fn initialize_application_loopback(
     // endpoint volume to the loopback signal, so the PC volume keys/slider affect
     // the audio streamed to Android. Process capture remains on the newer
     // Application Loopback API because it must isolate one process tree.
-    let (audio_client, mix_format_ptr, endpoint_name, master_volume) = if capture_kind == "desktop" {
+    let (audio_client, mix_format_ptr, endpoint_name, master_volume) = if capture_kind == "desktop"
+    {
         unsafe {
             CoInitializeEx(None, COINIT_MULTITHREADED).map_err(AudioError::WindowsApi)?;
             let enumerator: IMMDeviceEnumerator =
@@ -405,7 +406,9 @@ unsafe fn initialize_application_loopback(
         let (mix_format_ptr, endpoint_name) = unsafe { get_default_mix_format()? };
         let master_volume = unsafe { get_default_endpoint_volume() };
         if master_volume.is_none() {
-            tracing::warn!("[WASAPI] Could not read the default endpoint volume; process capture will use unity gain");
+            tracing::warn!(
+                "[WASAPI] Could not read the default endpoint volume; process capture will use unity gain"
+            );
         }
         (audio_client, mix_format_ptr, endpoint_name, master_volume)
     };
@@ -467,7 +470,13 @@ unsafe fn initialize_application_loopback(
         None
     };
 
-    Ok((audio_client, capture_client, format, resampler, master_volume))
+    Ok((
+        audio_client,
+        capture_client,
+        format,
+        resampler,
+        master_volume,
+    ))
 }
 
 unsafe fn drain_capture_packets(
@@ -622,7 +631,11 @@ unsafe fn get_default_endpoint_volume() -> Option<IAudioEndpointVolume> {
 }
 
 fn apply_master_gain(samples: &mut [f32], gain: f32) {
-    let gain = if gain.is_finite() { gain.clamp(0.0, 1.0) } else { 1.0 };
+    let gain = if gain.is_finite() {
+        gain.clamp(0.0, 1.0)
+    } else {
+        1.0
+    };
     for sample in samples {
         *sample *= gain;
     }
