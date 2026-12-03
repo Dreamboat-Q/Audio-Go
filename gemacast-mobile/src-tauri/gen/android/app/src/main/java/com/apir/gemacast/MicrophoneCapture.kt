@@ -47,6 +47,7 @@ internal class MicrophoneCapture(
     private val onError: (String) -> Unit,
     private val onLevel: (Float, Float) -> Unit,
     private val onEffects: (MicrophoneEffectsState) -> Unit,
+    private val onConnectionState: (Boolean) -> Unit,
 ) {
     companion object {
         private const val TAG = "GemaCastMic"
@@ -156,6 +157,7 @@ internal class MicrophoneCapture(
                     connected.connect(InetSocketAddress(host, port), 5_000)
                     if (!running.get()) break
                     output = connected.getOutputStream()
+                    onConnectionState(true)
                     // Discard audio accumulated while the TCP link was down so a
                     // reconnect never replays stale microphone speech.
                     while (running.get()) {
@@ -169,6 +171,7 @@ internal class MicrophoneCapture(
                     }
                 } catch (error: java.io.IOException) {
                     if (running.get()) {
+                        onConnectionState(false)
                         Log.w(TAG, "Microphone transport disconnected; retrying", error)
                     }
                     try { connected.close() } catch (_: Exception) {}
@@ -223,6 +226,7 @@ internal class MicrophoneCapture(
                         output?.write(bytes)
                         output?.flush()
                     } catch (error: java.io.IOException) {
+                        if (running.get()) onConnectionState(false)
                         Log.w(TAG, "Microphone transport write failed; reconnecting", error)
                         break
                     }
