@@ -1,0 +1,66 @@
+# Audio-Go Feature Roadmap
+
+This roadmap tracks the user-approved scope. The project has five feature groups and 26 implementation work items. Existing upstream capabilities are marked as baseline; they are not counted as newly completed work unless they pass the acceptance criteria below.
+
+Status meanings:
+- **Baseline**: capability already exists in the inherited project; verify it against the user's required behavior.
+- **Partial**: some code exists, but behavior or acceptance testing is incomplete.
+- **Not started**: no implementation found in the current repository snapshot.
+- **Blocked**: implementation depends on a prerequisite or design decision.
+
+## 1. Windows volume and mute integration
+
+| # | Work item | Current assessment | Acceptance criteria |
+|---|---|---|---|
+| 1 | Windows master-volume changes control the Audio-Go stream volume | Partial | Windows master-volume changes audibly change the phone stream, including desktop and per-process capture, without double-applying gain. |
+| 2 | Android playback volume remains independently adjustable | Baseline | User gain remains independent and its ratio is preserved when PC volume changes or mute toggles. |
+| 3 | Separate Audio Gain control | Baseline | Gain is independent from PC master volume and Android system volume; no state overwrites another. |
+| 4 | PC mute state synchronization | Partial | PC mute/unmute reaches connected phones; zero volume and mute remain distinct; old clients/protocol payloads remain compatible. |
+| 5 | Silent desktop audio session / mute visual behavior | Not started | A continuous inaudible render stream keeps the intended Windows audio session present; it must not feed back into loopback capture, become audible, add stream latency, or conflict with other audio devices. |
+
+## 2. End-to-end latency
+
+| # | Work item | Current assessment | Acceptance criteria |
+|---|---|---|---|
+| 6 | Main end-to-end latency number and graph | Not started | Main UI shows one understandable estimate of capture-to-actual-phone-output latency, not a list of unrelated subsystem timings. |
+| 7 | Expandable latency diagnostics | Partial | Detailed capture, encode, transport, jitter, decode, and output-buffer metrics are hidden by default and clearly distinguished from measured end-to-end latency. |
+
+## 3. Microphone system
+
+| # | Work item | Current assessment | Acceptance criteria |
+|---|---|---|---|
+| 8 | Phone microphone enable/disable | Not started | User can explicitly start/stop mic capture and see its state. |
+| 9 | Microphone audio routing and focus arbitration | Not started | Handle Android audio focus, local app priority, and release/reacquire behavior without stuck capture. |
+| 10 | Microphone gain | Not started | Adjustable input gain with safe clipping headroom. |
+| 11 | Limiter | Not started | Peaks are bounded without introducing avoidable pumping or latency. |
+| 12 | Noise reduction | Not started | Selectable noise suppression with a bypass and measurable CPU/latency cost. |
+| 13 | Automatic gain control (AGC) | Not started | Optional level normalization that does not fight manual gain or limiter. |
+| 14 | Acoustic echo cancellation (AEC) | Not started | Echo cancellation is evaluated for the actual phone/PC routing topology; no claim of AEC where reference audio is unavailable. |
+| 15 | Microphone input mode selection | Not started | Expose supported Android input sources/modes and handle unsupported modes safely. |
+| 16 | Input meters and clipping diagnostics | Not started | Real-time peak/RMS and clipping indicators with no heavy work on the audio callback. |
+| 17 | Windows virtual microphone output | Not started | Phone mic appears as a selectable Windows capture device; driver/signing/installation requirements are documented. |
+
+## 4. Transport and playback reliability
+
+| # | Work item | Current assessment | Acceptance criteria |
+|---|---|---|---|
+| 18 | Low-latency transport and frame tuning | Baseline | Preserve 10 ms baseline where appropriate; benchmark smaller frames and codec settings before adopting them. |
+| 19 | Jitter monitoring and adaptive degradation | Partial | Detect sustained jitter/queue pressure and change quality/buffer policy without oscillation or unexplained latency growth. |
+| 20 | Disconnect recovery and automatic reconnect | Baseline | Recover from transient Wi-Fi/USB/ADB loss and expose a useful connection state. |
+| 21 | Reverse microphone transport | Not started | Carry phone microphone audio to the PC with bounded latency and independent lifecycle from PC-to-phone audio. |
+| 22 | Wi-Fi/network-interface switching recovery | Partial | Re-discover/rebind after address or route changes; do not require manual app restart. |
+| 23 | Packet-loss recovery | Partial | Measure loss and distinguish concealment from retransmission/recovery; avoid unbounded queues or stale audio. |
+| 24 | Audio-device and Bluetooth route changes | Partial | Detect endpoint changes/removal and recover or clearly report why capture/output cannot continue. |
+| 25 | Sample-rate/channel conversion | Baseline | Validate resampling quality and drift behavior for real devices; avoid unnecessary resampling on matching 48 kHz stereo paths. |
+| 26 | Android locked-screen/background playback | Baseline | Foreground-service playback remains stable under screen-off, Doze, and vendor battery restrictions; verify on real devices. |
+
+## 5. Competitor audit and acceptance
+
+Compare LAN Audio, Audio Share, Audio Relay, and Gemacast feature-by-feature. Record only capabilities that are relevant to Audio-Go's PC-to-Android use case, identify licensing constraints before copying code, and add any genuinely missing high-value capability as a separately numbered work item. Do not treat a competitor feature as implemented merely because it appears in a README.
+
+## Current snapshot
+
+- Baseline branch: `main`
+- Snapshot before this roadmap: `e256d661b60d1b5d84ae2b213f365969172d0c35`
+- A failing mute/unmute test fixture was corrected in commit `125e754a49992e9c3847594543151425a469041a`; the new CI run must pass before the PC mute-sync work item can be marked verified.
+- Windows and Android physical-device tests are separate acceptance gates; CI success alone does not satisfy them.
