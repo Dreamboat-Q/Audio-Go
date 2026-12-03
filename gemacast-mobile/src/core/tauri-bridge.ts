@@ -141,6 +141,9 @@ export const tauriBridge = {
       peakDb: number;
       rmsDb: number;
       error: string | null;
+      noiseSuppression: boolean;
+      agc: boolean;
+      aec: boolean;
     }>('get_microphone_capture_state'),
 
   startMicrophoneCapture: (args: {
