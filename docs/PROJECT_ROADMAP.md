@@ -77,3 +77,4 @@ Compare LAN Audio, Audio Share, Audio Relay, and Gemacast feature-by-feature. Re
 - Windows receive: TCP 17878, TCP_NODELAY, fixed-size frames, bounded 60 ms ring buffer, CPAL output to VB-Audio Virtual Cable CABLE Input.
 - Setup requirement: install VB-Audio Virtual Cable separately and set CABLE Input to 48 kHz stereo. Audio-Go does not bundle or install the driver.
 - Still pending: calibration and real-device validation for gain/limiter/effects, audio-focus arbitration, effect latency/CPU measurements, and reverse-stream authentication. Android now retries transient TCP disconnects; reconnect behavior still needs field validation.
+- A manual `Test Builds` workflow now packages a Windows x64 desktop executable with its ADB runtime files and an Android arm64 debug APK; physical installation/audio checks remain separate acceptance gates.
