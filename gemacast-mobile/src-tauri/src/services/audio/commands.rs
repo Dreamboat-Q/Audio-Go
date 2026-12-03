@@ -332,7 +332,6 @@ pub fn get_network_link_pair(state: State<'_, AppState>) -> Option<NetworkLinkPa
     })
 }
 
-
 #[tauri::command]
 pub fn request_microphone_permission(app: tauri::AppHandle) -> Result<String, String> {
     #[cfg(target_os = "android")]
@@ -403,7 +402,17 @@ pub fn start_microphone_capture(
     }
     #[cfg(not(target_os = "android"))]
     {
-        let _ = (app, host, port, gain_db, limiter, noise_suppression, agc, aec, input_source);
+        let _ = (
+            app,
+            host,
+            port,
+            gain_db,
+            limiter,
+            noise_suppression,
+            agc,
+            aec,
+            input_source,
+        );
         Err("Phone microphone capture is available in the Android app".to_string())
     }
 }
