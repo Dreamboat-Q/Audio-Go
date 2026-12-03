@@ -7,7 +7,9 @@ pub mod wpctl;
 #[cfg(target_os = "macos")]
 pub mod osascript;
 
-pub use crate::ports::output_volume::{OutputVolumeReader, OutputVolumeState, OutputVolumeStateReader};
+pub use crate::ports::output_volume::{
+    OutputVolumeReader, OutputVolumeState, OutputVolumeStateReader,
+};
 
 #[cfg(not(target_os = "android"))]
 #[derive(Debug, Clone, Copy, Default)]
@@ -30,16 +32,25 @@ impl OutputVolumeStateReader for PlatformOutputVolumeReader {
         #[cfg(target_os = "windows")]
         return wasapi_endpoint::read_master_volume_state();
         #[cfg(target_os = "linux")]
-        return wpctl::read_default_sink_volume().map(|level| OutputVolumeState { level, muted: false });
+        return wpctl::read_default_sink_volume().map(|level| OutputVolumeState {
+            level,
+            muted: false,
+        });
+
         #[cfg(target_os = "macos")]
-        return osascript::read_output_volume().map(|level| OutputVolumeState { level, muted: false });
+        return osascript::read_output_volume().map(|level| OutputVolumeState {
+            level,
+            muted: false,
+        });
         #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
         return None;
     }
 }
 #[cfg(not(target_os = "android"))]
 impl OutputVolumeReader for PlatformOutputVolumeReader {
-    fn read(&self) -> Option<f32> { self.read_state().map(|state| state.level) }
+    fn read(&self) -> Option<f32> {
+        self.read_state().map(|state| state.level)
+    }
 }
 
 pub fn normalize_level(raw: f32) -> Option<f32> {

@@ -400,7 +400,13 @@ impl AudioService {
     }
 
     pub async fn apply_pc_output_state(&self, level: f32, muted: bool) -> Result<(), String> {
-        VolumeController::apply_pc_state(&self.volume_mix, self.session.as_ref(), level, muted).await;
+        VolumeController::apply_pc_state(
+            &self.volume_mix,
+            self.session.as_ref(),
+            level,
+            muted,
+        )
+        .await;
         Ok(())
     }
 
@@ -529,8 +535,17 @@ impl AudioService {
                             notifier.emit_ws_disconnect();
                             return;
                         }
-                        Ok(gemacast_core::control::types::WsEvent::VolumeChanged { level, muted }) => {
-                            VolumeController::apply_pc_state(&volume_mix, session.as_ref(), level, muted).await;
+                        Ok(gemacast_core::control::types::WsEvent::VolumeChanged {
+                            level,
+                            muted,
+                        }) => {
+                            VolumeController::apply_pc_state(
+                                &volume_mix,
+                                session.as_ref(),
+                                level,
+                                muted,
+                            )
+                            .await;
                             notifier.emit_pc_volume_changed(level, muted);
                         }
                         Err(error) => {
@@ -1364,7 +1379,11 @@ mod tests {
         #[tokio::test]
         async fn the_handshake_seeds_the_pc_level_and_announces_it_to_the_frontend() {
             let session = Arc::new(MockSessionManager::new());
-            let client = Arc::new(MockStreamerControlClient::new().with_pc_output_volume(0.35).with_pc_output_muted(true));
+            let client = Arc::new(
+                MockStreamerControlClient::new()
+                    .with_pc_output_volume(0.35)
+                    .with_pc_output_muted(true),
+            );
             let platform = Arc::new(MockPlatformService::new());
             let notifier = Arc::new(MockFrontendNotifier::new());
             let service = make_service_with_notifier(session, client, platform, notifier.clone());

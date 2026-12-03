@@ -29,8 +29,12 @@ export class AppEventsController {
     unlisteners.push(
       listen<number | { level: number; muted?: boolean }>('pc-volume-changed', (event) => {
         const payload = event.payload;
-        if (typeof payload === 'number') useAppStore.getState().setPcOutputState(payload, false);
-        else useAppStore.getState().setPcOutputState(payload.level, payload.muted ?? false);
+        if (typeof payload === 'number') {
+          useAppStore.getState().setPcOutputState(payload, false);
+          return;
+        }
+
+        useAppStore.getState().setPcOutputState(payload.level, payload.muted ?? false);
       }),
     );
 

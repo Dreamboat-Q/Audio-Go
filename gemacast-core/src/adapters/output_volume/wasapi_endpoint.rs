@@ -9,11 +9,15 @@ use super::{OutputVolumeState, normalize_level};
 pub fn read_master_volume_state() -> Option<OutputVolumeState> {
     unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-        let enumerator: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
+
+        let enumerator: IMMDeviceEnumerator =
+            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
         let device = enumerator.GetDefaultAudioEndpoint(eRender, eConsole).ok()?;
         let endpoint: IAudioEndpointVolume = device.Activate(CLSCTX_ALL, None).ok()?;
+
         let level = normalize_level(endpoint.GetMasterVolumeLevelScalar().ok()?)?;
         let muted = endpoint.GetMute().ok()?.as_bool();
+
         Some(OutputVolumeState { level, muted })
     }
 }
@@ -37,6 +41,8 @@ mod tests {
     #[test]
     fn repeated_com_initialization_leaves_later_reads_working() {
         let answers = read_master_volume_state().is_some();
-        for _ in 0..4 { assert_eq!(read_master_volume_state().is_some(), answers); }
+        for _ in 0..4 {
+            assert_eq!(read_master_volume_state().is_some(), answers);
+        }
     }
 }

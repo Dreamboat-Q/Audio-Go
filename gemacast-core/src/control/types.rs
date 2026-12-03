@@ -140,7 +140,11 @@ pub enum WsEvent {
     HeartbeatAcknowledged,
     Disconnect,
     Error { message: String },
-    VolumeChanged { level: f32, #[serde(default)] muted: bool },
+    VolumeChanged {
+        level: f32,
+        #[serde(default)]
+        muted: bool,
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -338,26 +342,39 @@ mod tests {
 
         #[test]
         fn volume_changed_variant_should_serialize_with_screaming_snake_case_tag() {
-            let event = WsEvent::VolumeChanged { level: 0.25, muted: true };
+            let event = WsEvent::VolumeChanged {
+                level: 0.25,
+                muted: true,
+            };
             let json = serde_json::to_string(&event).unwrap();
             assert!(
                 json.contains("\"type\":\"VOLUME_CHANGED\""),
                 "Expected SCREAMING_SNAKE_CASE type tag, got: {json}"
             );
             let parsed: WsEvent = serde_json::from_str(&json).unwrap();
-            assert!(matches!(parsed, WsEvent::VolumeChanged { level, muted } if level == 0.25 && muted));
+            assert!(matches!(
+                parsed,
+                WsEvent::VolumeChanged { level, muted } if level == 0.25 && muted
+            ));
         }
 
         #[test]
         fn older_volume_events_default_mute_to_false() {
             let json = r#"{"type":"VOLUME_CHANGED","payload":{"level":0.7}}"#;
             let parsed: WsEvent = serde_json::from_str(json).unwrap();
-            assert!(matches!(parsed, WsEvent::VolumeChanged { level, muted: false } if level == 0.7));
+            assert!(matches!(
+                parsed,
+                WsEvent::VolumeChanged { level, muted: false } if level == 0.7
+            ));
         }
 
         #[test]
         fn volume_changed_carries_its_level_in_the_payload_field() {
-            let json = serde_json::to_string(&WsEvent::VolumeChanged { level: 1.0, muted: false }).unwrap();
+            let json = serde_json::to_string(&WsEvent::VolumeChanged {
+                level: 1.0,
+                muted: false,
+            })
+            .unwrap();
             assert!(
                 json.contains("\"payload\":{\"level\":1.0,\"muted\":false}"),
                 "Expected a nested payload object, got: {json}"
