@@ -33,7 +33,7 @@ impl PlatformOutputVolumeReader {
 impl OutputVolumeStateReader for PlatformOutputVolumeReader {
     fn read_state(&self) -> Option<OutputVolumeState> {
         #[cfg(target_os = "windows")]
-        return wasapi_endpoint::read_master_volume_state();
+        return wasapi_endpoint::read_application_session_state();
         #[cfg(target_os = "linux")]
         return wpctl::read_default_sink_volume().map(|level| OutputVolumeState {
             level,
