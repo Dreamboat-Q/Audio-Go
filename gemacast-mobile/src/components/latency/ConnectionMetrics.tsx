@@ -103,7 +103,7 @@ export function ConnectionMetricsView({
         </div>
         <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
           The estimate combines phone buffer residence, half the measured round-trip time, and the
-          granted Android output queue. It excludes PC capture/encoding and final DAC or Bluetooth
+          granted Android output-buffer capacity (a nominal queue-depth estimate, not measured live occupancy). It excludes PC capture/encoding and final DAC or Bluetooth
           latency, so it is not a calibrated ear-to-ear measurement. A ≥ value is only the sum of
           known components.
         </p>
