@@ -56,7 +56,8 @@ describe('PhoneMicrophone', () => {
     useAppStore.getState().setStatus(Status.Connected);
     render(<PhoneMicrophone />);
 
-    expect(await screen.findByText('PC connection unavailable; retrying…')).toBeTruthy();
+    expect(await screen.findByText('Reconnecting to PC…')).toBeTruthy();
+    expect(screen.getByText('PC connection unavailable; retrying…')).toBeTruthy();
   });
 
   it('warns when the raw microphone peak approaches full scale', async () => {
