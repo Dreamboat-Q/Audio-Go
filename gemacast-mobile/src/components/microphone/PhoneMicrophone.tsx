@@ -130,6 +130,13 @@ export function PhoneMicrophone() {
   const active = mic.active;
   const peak = dbPercent(mic.peakDb);
   const rms = dbPercent(mic.rmsDb);
+  const activeEffects = [
+    mic.noiseSuppression ? 'NS' : null,
+    mic.agc ? 'AGC' : null,
+    mic.aec ? 'AEC' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <section
@@ -180,7 +187,10 @@ export function PhoneMicrophone() {
         <div className="mt-3 flex flex-col gap-3">
           <label className="flex items-center justify-between gap-3 text-xs">
             <span>Input gain</span>
-            <span className="tabular-nums">{gainDb > 0 ? '+' : ''}{gainDb} dB</span>
+            <span className="tabular-nums">
+              {gainDb > 0 ? '+' : ''}
+              {gainDb} dB
+            </span>
           </label>
           <input
             aria-label="Microphone input gain"
@@ -195,19 +205,39 @@ export function PhoneMicrophone() {
           />
           <label className="flex items-center justify-between gap-3 text-xs">
             <span>Limiter</span>
-            <input type="checkbox" checked={limiter} disabled={active || busy} onChange={(event) => setLimiter(event.currentTarget.checked)} />
+            <input
+              type="checkbox"
+              checked={limiter}
+              disabled={active || busy}
+              onChange={(event) => setLimiter(event.currentTarget.checked)}
+            />
           </label>
           <label className="flex items-center justify-between gap-3 text-xs">
             <span>Noise suppression (Android effect)</span>
-            <input type="checkbox" checked={noiseSuppression} disabled={active || busy} onChange={(event) => setNoiseSuppression(event.currentTarget.checked)} />
+            <input
+              type="checkbox"
+              checked={noiseSuppression}
+              disabled={active || busy}
+              onChange={(event) => setNoiseSuppression(event.currentTarget.checked)}
+            />
           </label>
           <label className="flex items-center justify-between gap-3 text-xs">
             <span>Automatic gain control (Android effect)</span>
-            <input type="checkbox" checked={agc} disabled={active || busy} onChange={(event) => setAgc(event.currentTarget.checked)} />
+            <input
+              type="checkbox"
+              checked={agc}
+              disabled={active || busy}
+              onChange={(event) => setAgc(event.currentTarget.checked)}
+            />
           </label>
           <label className="flex items-center justify-between gap-3 text-xs">
             <span>Echo cancellation (Android effect)</span>
-            <input type="checkbox" checked={aec} disabled={active || busy} onChange={(event) => setAec(event.currentTarget.checked)} />
+            <input
+              type="checkbox"
+              checked={aec}
+              disabled={active || busy}
+              onChange={(event) => setAec(event.currentTarget.checked)}
+            />
           </label>
           <label className="flex items-center justify-between gap-3 text-xs">
             <span>Input source</span>
@@ -226,14 +256,11 @@ export function PhoneMicrophone() {
             </select>
           </label>
           <p className="text-[11px] text-muted-foreground">
-            Active Android effects: {[
-              mic.noiseSuppression ? 'NS' : null,
-              mic.agc ? 'AGC' : null,
-              mic.aec ? 'AEC' : null,
-            ].filter(Boolean).join(' · ') || 'none reported'}
+            Active Android effects: {activeEffects || 'none reported'}
           </p>
           <p className="text-[11px] text-muted-foreground">
-            Android noise suppression, AGC and AEC are device-dependent. Unsupported effects are skipped.
+            Android noise suppression, AGC and AEC are device-dependent. Unsupported effects are
+            skipped.
           </p>
         </div>
       </details>
