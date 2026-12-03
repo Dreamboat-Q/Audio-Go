@@ -474,7 +474,9 @@ class GemaCastService : Service() {
 
         when (transition.state) {
             PlaybackState.PAUSED -> {
-                releasePlaybackLocks()
+                if (microphoneCapture?.isRunning != true) {
+                    releasePlaybackLocks()
+                }
                 updatePlaybackState(false)
             }
             PlaybackState.PLAYING -> {
