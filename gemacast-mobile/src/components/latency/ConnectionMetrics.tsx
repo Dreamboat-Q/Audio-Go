@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { latencyPolylinePoints } from './latency-utils';
 import type { Metrics } from '../../core/types';
 import { Status } from '../../core/types';
 import { useAppStore } from '../../stores/app-store';
@@ -9,20 +10,6 @@ function pathLatencyMs(metrics: Metrics, loopback: boolean): number | null {
   return metrics.networkRttMs !== null && !loopback
     ? Math.round(knownMinimum + metrics.networkRttMs / 2)
     : Math.round(knownMinimum);
-}
-
-export function latencyPolylinePoints(values: number[]): string {
-  if (values.length < 2) return '';
-  const minimum = Math.min(...values);
-  const maximum = Math.max(...values);
-  const spread = Math.max(8, maximum - minimum);
-  return values
-    .map((value, index) => {
-      const x = (index / (values.length - 1)) * 120;
-      const y = 26 - ((value - minimum) / spread) * 22;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(' ');
 }
 
 function bandColor(ms: number | null, warn: number, lost: number): string {
@@ -171,32 +158,49 @@ export function ConnectionMetrics({ renderHelpButton }: ConnectionMetricsProps =
   const status = useAppStore((state) => state.status);
   const loopback = useAppStore((state) => state.networkLinkPair?.effective === 'adb');
   const visible = [Status.Connected, Status.Playing, Status.Paused].includes(status);
-  const [history, setHistory] = useState<number[]>([]);
+
+  if (!visible) return null;
+
+  return (
+    <VisibleConnectionMetrics
+      metrics={metrics}
+      loopback={loopback}
+      renderHelpButton={renderHelpButton}
+    />
+  );
+}
+
+function VisibleConnectionMetrics({
+  metrics,
+  loopback,
+  renderHelpButton,
+}: {
+  metrics: Metrics;
+  loopback: boolean;
+  renderHelpButton?: (key: string) => React.ReactNode;
+}) {
+  const [history, setHistory] = useState<number[]>(() => {
+    const state = useAppStore.getState();
+    const initial = pathLatencyMs(state.metrics, state.networkLinkPair?.effective === 'adb');
+    return initial === null ? [] : [initial];
+  });
 
   useEffect(() => {
-    if (!visible) {
-      setHistory([]);
-      return;
-    }
     const sample = () => {
       const state = useAppStore.getState();
-      const isLoopback = state.networkLinkPair?.effective === 'adb';
-      const value = pathLatencyMs(state.metrics, isLoopback);
-      if (value === null) {
-        setHistory([]);
-        return;
+      const value = pathLatencyMs(state.metrics, state.networkLinkPair?.effective === 'adb');
+      if (value !== null) {
+        setHistory((previous) => [...previous.slice(-59), value]);
       }
-      setHistory((previous) => [...previous.slice(-59), value]);
     };
-    sample();
     const interval = window.setInterval(sample, 1_000);
     return () => window.clearInterval(interval);
-  }, [visible, loopback]);
+  }, []);
 
   return (
     <ConnectionMetricsView
       metrics={metrics}
-      visible={visible}
+      visible
       loopback={loopback}
       renderHelpButton={renderHelpButton}
       history={history}
