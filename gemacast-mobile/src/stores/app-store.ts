@@ -49,6 +49,7 @@ function createInitialState(deviceInfo: DeviceInfo): AppState {
     networkLinkPair: null,
     exclusiveSupported: true,
     pcOutputVolume: null,
+    pcOutputMuted: null,
   };
 }
 
@@ -87,6 +88,7 @@ type AppActions = {
   setNetworkLinkPair: (pair: NetworkLinkPairInfo | null) => void;
   setExclusiveSupported: (supported: boolean) => void;
   setPcOutputVolume: (level: number | null) => void;
+  setPcOutputState: (level: number | null, muted: boolean | null) => void;
 
   patch: (partial: Partial<AppState>) => void;
 };
@@ -230,7 +232,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
   setProcessList: (list) => set({ processList: list }),
   setNetworkLinkPair: (pair) => set({ networkLinkPair: pair }),
   setExclusiveSupported: (supported) => set({ exclusiveSupported: supported }),
-  setPcOutputVolume: (level) => set({ pcOutputVolume: level }),
+  setPcOutputVolume: (level) => set({ pcOutputVolume: level, pcOutputMuted: false }),
+  setPcOutputState: (level, muted) => set({ pcOutputVolume: level, pcOutputMuted: muted }),
 
   patch: (partial) => set(partial),
 }));

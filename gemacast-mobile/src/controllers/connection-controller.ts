@@ -197,6 +197,7 @@ export class ConnectionController {
           isSuspended: !forgetStreamer,
           networkLinkPair: null,
           pcOutputVolume: null,
+          pcOutputMuted: null,
         });
         store.getState().resetMetrics();
         tauriBridge.notifyStreamingStopped().catch(console.warn);
@@ -232,6 +233,7 @@ export class ConnectionController {
         processList: [],
         networkLinkPair: null,
         pcOutputVolume: null,
+        pcOutputMuted: null,
       });
       store.getState().resetMetrics();
       if (forgetStreamer) toast.getState().show('info', 'Disconnected');

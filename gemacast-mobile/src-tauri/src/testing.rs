@@ -35,7 +35,7 @@ pub mod mocks {
         NetworkRtt(f32),
         WsDisconnect,
         WsError(String),
-        PcVolumeChanged(f32),
+        PcVolumeChanged { level: f32, muted: bool },
         ServiceCommand(String),
     }
 
@@ -141,11 +141,8 @@ pub mod mocks {
                 .push(FrontendEvent::WsError(message));
         }
 
-        fn emit_pc_volume_changed(&self, level: f32) {
-            self.events
-                .lock()
-                .unwrap()
-                .push(FrontendEvent::PcVolumeChanged(level));
+        fn emit_pc_volume_changed(&self, level: f32, muted: bool) {
+            self.events.lock().unwrap().push(FrontendEvent::PcVolumeChanged { level, muted });
         }
 
         fn emit_service_command(&self, command: String) {
@@ -321,6 +318,7 @@ pub mod mocks {
         probe_failures: Mutex<u32>,
         probe_device_registered: Mutex<Option<bool>>,
         pc_output_volume: Mutex<Option<f32>>,
+        pc_output_muted: Mutex<Option<bool>>,
     }
 
     impl MockStreamerControlClient {
@@ -333,11 +331,16 @@ pub mod mocks {
                 probe_failures: Mutex::new(0),
                 probe_device_registered: Mutex::new(Some(true)),
                 pc_output_volume: Mutex::new(None),
+                pc_output_muted: Mutex::new(None),
             }
         }
 
         pub fn with_pc_output_volume(self, level: f32) -> Self {
             *self.pc_output_volume.lock().unwrap() = Some(level);
+            self
+        }
+        pub fn with_pc_output_muted(self, muted: bool) -> Self {
+            *self.pc_output_muted.lock().unwrap() = Some(muted);
             self
         }
 
@@ -394,6 +397,7 @@ pub mod mocks {
                     device_auth_challenge: None,
                     pc_certificate_fingerprint: None,
                     pc_output_volume: *self.pc_output_volume.lock().unwrap(),
+                    pc_output_muted: *self.pc_output_muted.lock().unwrap(),
                 })
         }
 
@@ -450,6 +454,7 @@ pub mod mocks {
                 device_auth_challenge: None,
                 pc_certificate_fingerprint: None,
                 pc_output_volume: None,
+                pc_output_muted: None,
             })
         }
 

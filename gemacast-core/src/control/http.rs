@@ -147,6 +147,7 @@ mod tests {
             device_auth_challenge: None,
             pc_certificate_fingerprint: None,
             pc_output_volume: None,
+            pc_output_muted: None,
         }
     }
 

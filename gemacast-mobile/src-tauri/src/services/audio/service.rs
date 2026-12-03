@@ -145,8 +145,9 @@ impl AudioService {
         *self.cached_link_pair.lock().unwrap() = Some(link_pair);
 
         if let Some(level) = response.pc_output_volume {
-            self.apply_pc_output_volume(level).await?;
-            self.notifier.emit_pc_volume_changed(level);
+            let muted = response.pc_output_muted.unwrap_or(false);
+            self.apply_pc_output_state(level, muted).await?;
+            self.notifier.emit_pc_volume_changed(level, muted);
         }
 
         tracing::info!(
@@ -395,7 +396,11 @@ impl AudioService {
     }
 
     pub async fn apply_pc_output_volume(&self, level: f32) -> Result<(), String> {
-        VolumeController::apply_pc_level(&self.volume_mix, self.session.as_ref(), level).await;
+        self.apply_pc_output_state(level, false).await
+    }
+
+    pub async fn apply_pc_output_state(&self, level: f32, muted: bool) -> Result<(), String> {
+        VolumeController::apply_pc_state(&self.volume_mix, self.session.as_ref(), level, muted).await;
         Ok(())
     }
 
@@ -524,10 +529,9 @@ impl AudioService {
                             notifier.emit_ws_disconnect();
                             return;
                         }
-                        Ok(gemacast_core::control::types::WsEvent::VolumeChanged { level }) => {
-                            VolumeController::apply_pc_level(&volume_mix, session.as_ref(), level)
-                                .await;
-                            notifier.emit_pc_volume_changed(level);
+                        Ok(gemacast_core::control::types::WsEvent::VolumeChanged { level, muted }) => {
+                            VolumeController::apply_pc_state(&volume_mix, session.as_ref(), level, muted).await;
+                            notifier.emit_pc_volume_changed(level, muted);
                         }
                         Err(error) => {
                             tracing::warn!("WebSocket control channel dropped: {error}");
@@ -1314,14 +1318,31 @@ mod tests {
         #[tokio::test]
         async fn turning_matching_off_restores_the_unscaled_user_gain() {
             let (session, service) = service();
-
             service.set_volume(0.8).await.unwrap();
             service.apply_pc_output_volume(0.5).await.unwrap();
             service.set_match_pc_volume(true).await.unwrap();
             session.take_calls();
             service.set_match_pc_volume(false).await.unwrap();
-
             assert_eq!(volumes(&session.take_calls()), vec![0.8]);
+        }
+
+        #[tokio::test]
+        async fn mute_unmute_preserves_pc_level_and_user_gain_ratio() {
+            let (session, service) = service();
+            service.set_volume(0.8).await.unwrap();
+            service.apply_pc_output_state(0.5, false).await.unwrap();
+            service.set_match_pc_volume(true).await.unwrap();
+            assert_eq!(volumes(&session.take_calls()).last(), Some(&0.4));
+            session.take_calls();
+            service.apply_pc_output_state(0.5, true).await.unwrap();
+            assert_eq!(volumes(&session.take_calls()), vec![0.0]);
+            assert_eq!(service.volume_mix().pc_level, Some(0.5));
+            assert!(service.volume_mix().pc_muted);
+            session.take_calls();
+            service.apply_pc_output_state(0.5, false).await.unwrap();
+            assert_eq!(volumes(&session.take_calls()), vec![0.4]);
+            assert_eq!(service.volume_mix().pc_level, Some(0.5));
+            assert!(!service.volume_mix().pc_muted);
         }
 
         async fn connect(service: &AudioService) {
@@ -1343,7 +1364,7 @@ mod tests {
         #[tokio::test]
         async fn the_handshake_seeds_the_pc_level_and_announces_it_to_the_frontend() {
             let session = Arc::new(MockSessionManager::new());
-            let client = Arc::new(MockStreamerControlClient::new().with_pc_output_volume(0.35));
+            let client = Arc::new(MockStreamerControlClient::new().with_pc_output_volume(0.35).with_pc_output_muted(true));
             let platform = Arc::new(MockPlatformService::new());
             let notifier = Arc::new(MockFrontendNotifier::new());
             let service = make_service_with_notifier(session, client, platform, notifier.clone());
@@ -1351,11 +1372,12 @@ mod tests {
             connect(&service).await;
 
             assert_eq!(service.volume_mix().pc_level, Some(0.35));
+            assert!(service.volume_mix().pc_muted);
             assert!(
                 notifier
                     .take_events()
                     .iter()
-                    .any(|e| matches!(e, FrontendEvent::PcVolumeChanged(level) if *level == 0.35))
+                    .any(|e| matches!(e, FrontendEvent::PcVolumeChanged { level, muted } if *level == 0.35 && *muted))
             );
         }
 
@@ -1374,7 +1396,7 @@ mod tests {
                 !notifier
                     .take_events()
                     .iter()
-                    .any(|e| matches!(e, FrontendEvent::PcVolumeChanged(_)))
+                    .any(|e| matches!(e, FrontendEvent::PcVolumeChanged { .. }))
             );
         }
 

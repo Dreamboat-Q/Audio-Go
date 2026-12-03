@@ -78,6 +78,7 @@ impl ControlDispatcher {
                     };
                     match self.authorizer.pending_status(&request_id, &device_id) {
                         Some(gemacast_core::control::PendingApprovalStatus::Pending) => {
+                            let pc_output_state = read_pc_output_state();
                             let _ = response_tx.send(Ok(PresenceResponse {
                                 device_id: self.streamer_id.clone(),
                                 streamer_name: self.streamer_name.clone(),
@@ -91,7 +92,8 @@ impl ControlDispatcher {
                                 pc_certificate_fingerprint: Some(
                                     self.pc_certificate_fingerprint.clone(),
                                 ),
-                                pc_output_volume: read_pc_output_volume(),
+                                pc_output_volume: pc_output_state.map(|state| state.level),
+                                    pc_output_muted: pc_output_state.map(|state| state.muted),
                             }));
                             return;
                         }
@@ -137,6 +139,7 @@ impl ControlDispatcher {
                                 return;
                             }
                         };
+                        let pc_output_state = read_pc_output_state();
                         let _ = response_tx.send(Ok(PresenceResponse {
                             device_id: self.streamer_id.clone(),
                             streamer_name: self.streamer_name.clone(),
@@ -150,7 +153,8 @@ impl ControlDispatcher {
                             pc_certificate_fingerprint: Some(
                                 self.pc_certificate_fingerprint.clone(),
                             ),
-                            pc_output_volume: read_pc_output_volume(),
+                            pc_output_volume: pc_output_state.map(|state| state.level),
+                                    pc_output_muted: pc_output_state.map(|state| state.muted),
                         }));
                         return;
                     }
@@ -232,6 +236,7 @@ impl ControlDispatcher {
                                 .await;
                             authorizer.resolve_pending(&approval_request_id, approved);
                         });
+                        let pc_output_state = read_pc_output_state();
                         let _ = response_tx.send(Ok(PresenceResponse {
                             device_id: self.streamer_id.clone(),
                             streamer_name: self.streamer_name.clone(),
@@ -245,7 +250,8 @@ impl ControlDispatcher {
                             pc_certificate_fingerprint: Some(
                                 self.pc_certificate_fingerprint.clone(),
                             ),
-                            pc_output_volume: read_pc_output_volume(),
+                            pc_output_volume: pc_output_state.map(|state| state.level),
+                                    pc_output_muted: pc_output_state.map(|state| state.muted),
                         }));
                         return;
                     }
@@ -294,6 +300,7 @@ impl ControlDispatcher {
                             .await;
                             Err(format!("failed to remember the approved device: {error}"))
                         } else {
+                            let pc_output_state = read_pc_output_state();
                             self.authorizer.commit(pending_session).map(
                                 |(session_token, session_generation)| PresenceResponse {
                                     device_id: self.streamer_id.clone(),
@@ -308,7 +315,8 @@ impl ControlDispatcher {
                                     pc_certificate_fingerprint: Some(
                                         self.pc_certificate_fingerprint.clone(),
                                     ),
-                                    pc_output_volume: read_pc_output_volume(),
+                                    pc_output_volume: pc_output_state.map(|state| state.level),
+                                    pc_output_muted: pc_output_state.map(|state| state.muted),
                                 },
                             )
                         }
@@ -392,6 +400,7 @@ impl ControlDispatcher {
             } => {
                 let device_registered = device_id.map(|id| self.registry.update_last_seen(&id));
 
+                let pc_output_state = read_pc_output_state();
                 let _ = response_tx.send(PresenceResponse {
                     device_id: self.streamer_id.clone(),
                     streamer_name: self.streamer_name.clone(),
@@ -403,7 +412,8 @@ impl ControlDispatcher {
                     pending_request_id: None,
                     device_auth_challenge: None,
                     pc_certificate_fingerprint: Some(self.pc_certificate_fingerprint.clone()),
-                    pc_output_volume: read_pc_output_volume(),
+                    pc_output_volume: pc_output_state.map(|state| state.level),
+                                    pc_output_muted: pc_output_state.map(|state| state.muted),
                 });
             }
         }
@@ -514,16 +524,14 @@ pub async fn unregister_device(
     audio.unsubscribe(&device_id).await
 }
 
-fn read_pc_output_volume() -> Option<f32> {
+fn read_pc_output_state() -> Option<gemacast_core::ports::output_volume::OutputVolumeState> {
     #[cfg(not(target_os = "android"))]
     {
-        use gemacast_core::ports::output_volume::OutputVolumeReader;
-        gemacast_core::adapters::output_volume::PlatformOutputVolumeReader::new().read()
+        use gemacast_core::ports::output_volume::OutputVolumeStateReader;
+        gemacast_core::adapters::output_volume::PlatformOutputVolumeReader::new().read_state()
     }
     #[cfg(target_os = "android")]
-    {
-        None
-    }
+    { None }
 }
 
 fn platform_supports_process_capture() -> bool {

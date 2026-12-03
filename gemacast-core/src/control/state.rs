@@ -42,6 +42,7 @@ impl<P: ProcessLister + 'static> ControlServerState<P> {
             device_auth_challenge: None,
             pc_certificate_fingerprint: Some(self.pc_certificate_fingerprint.clone()),
             pc_output_volume: None,
+            pc_output_muted: None,
         }
     }
 

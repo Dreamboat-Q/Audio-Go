@@ -84,8 +84,11 @@ impl FrontendNotifier for TauriFrontendNotifier {
         let _ = self.app_handle.emit("ws-error", message);
     }
 
-    fn emit_pc_volume_changed(&self, level: f32) {
-        let _ = self.app_handle.emit("pc-volume-changed", level);
+    fn emit_pc_volume_changed(&self, level: f32, muted: bool) {
+        #[derive(serde::Serialize, Clone)]
+        #[serde(rename_all = "camelCase")]
+        struct PcVolumeChanged { level: f32, muted: bool }
+        let _ = self.app_handle.emit("pc-volume-changed", PcVolumeChanged { level, muted });
     }
 
     fn emit_service_command(&self, command: String) {

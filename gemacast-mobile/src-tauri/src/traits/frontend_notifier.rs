@@ -25,7 +25,7 @@ pub trait FrontendNotifier: Send + Sync {
 
     fn emit_ws_error(&self, message: String);
 
-    fn emit_pc_volume_changed(&self, level: f32);
+    fn emit_pc_volume_changed(&self, level: f32, muted: bool);
 
     fn emit_service_command(&self, command: String);
 }

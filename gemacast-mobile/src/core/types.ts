@@ -147,4 +147,5 @@ export type AppState = {
   networkLinkPair: NetworkLinkPairInfo | null;
   exclusiveSupported: boolean;
   pcOutputVolume: number | null;
+  pcOutputMuted: boolean | null;
 };
