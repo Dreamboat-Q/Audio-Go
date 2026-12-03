@@ -18,12 +18,14 @@ use windows::{
     Win32::{
         Foundation::{CloseHandle, HANDLE, WAIT_FAILED, WAIT_OBJECT_0},
         Media::Audio::{
-            eConsole, eRender, IAudioCaptureClient, IAudioClient, IMMDeviceEnumerator,
-            MMDeviceEnumerator, PROCESS_LOOPBACK_MODE,
-            PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE,
+            IAudioCaptureClient, IAudioClient, IMMDeviceEnumerator, MMDeviceEnumerator,
+            PROCESS_LOOPBACK_MODE, PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE, eConsole,
+            eRender,
         },
         System::{
-            Com::{CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize},
+            Com::{
+                CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
+            },
             Diagnostics::ToolHelp::{
                 CreateToolhelp32Snapshot, PROCESSENTRY32, Process32First, Process32Next,
                 TH32CS_SNAPPROCESS,
@@ -383,7 +385,9 @@ unsafe fn initialize_application_loopback(
             let audio_client: IAudioClient = device
                 .Activate(CLSCTX_ALL, None)
                 .map_err(AudioError::WindowsApi)?;
-            let mix_format_ptr = audio_client.GetMixFormat().map_err(AudioError::WindowsApi)?;
+            let mix_format_ptr = audio_client
+                .GetMixFormat()
+                .map_err(AudioError::WindowsApi)?;
             (audio_client, mix_format_ptr, None)
         }
     } else {
