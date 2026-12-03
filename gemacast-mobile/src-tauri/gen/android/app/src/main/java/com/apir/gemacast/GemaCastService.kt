@@ -325,7 +325,7 @@ class GemaCastService : Service() {
 
     private fun startMicrophoneCapture(host: String, port: Int, config: MicrophoneConfig) {
         if (microphoneCapture?.isRunning == true) return
-        microphoneError = null
+        microphoneError = "Connecting to PC microphone…"
         microphonePeakDb = -96f
         microphoneRmsDb = -96f
         microphoneNoiseSuppression = false
@@ -363,7 +363,10 @@ class GemaCastService : Service() {
                 microphoneError = message
                 microphoneActive = false
                 Log.e("GemaCastMic", message)
-                scope.launch { stopMicrophoneCapture() }
+                scope.launch {
+                    stopMicrophoneCapture()
+                    microphoneError = message
+                }
             },
             onLevel = { peak, rms ->
                 microphoneActive = true
@@ -374,6 +377,9 @@ class GemaCastService : Service() {
                 microphoneNoiseSuppression = effects.noiseSuppression
                 microphoneAgc = effects.agc
                 microphoneAec = effects.aec
+            },
+            onConnectionState = { connected ->
+                microphoneError = if (connected) null else "PC connection unavailable; retrying…"
             },
         ).also { capture ->
             capture.start()
@@ -389,6 +395,7 @@ class GemaCastService : Service() {
         microphoneCapture?.stop()
         microphoneCapture = null
         microphoneActive = false
+        microphoneError = null
         microphonePeakDb = -96f
         microphoneRmsDb = -96f
         microphoneNoiseSuppression = false
