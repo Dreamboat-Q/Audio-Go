@@ -86,14 +86,30 @@ fn read_current_process_session_state() -> Option<OutputVolumeState> {
         let process_id = std::process::id();
 
         for index in 0..count {
-            let control = sessions.GetSession(index).ok()?;
-            let control2: IAudioSessionControl2 = control.cast().ok()?;
-            if control2.GetProcessId().ok()? != process_id {
+            // One stale or inaccessible session must not prevent us from finding
+            // Audio-Go's session later in the enumerator.
+            let Ok(control) = sessions.GetSession(index) else {
+                continue;
+            };
+            let Ok(control2) = control.cast::<IAudioSessionControl2>() else {
+                continue;
+            };
+            let Ok(session_process_id) = control2.GetProcessId() else {
+                continue;
+            };
+            if session_process_id != process_id {
                 continue;
             }
 
-            let volume: ISimpleAudioVolume = control.cast().ok()?;
-            let level = normalize_level(volume.GetMasterVolume().ok()?)?;
+            let Ok(volume) = control.cast::<ISimpleAudioVolume>() else {
+                continue;
+            };
+            let Ok(raw_level) = volume.GetMasterVolume() else {
+                continue;
+            };
+            let Some(level) = normalize_level(raw_level) else {
+                continue;
+            };
             let muted = volume
                 .GetMute()
                 .map(|value| value.as_bool())
