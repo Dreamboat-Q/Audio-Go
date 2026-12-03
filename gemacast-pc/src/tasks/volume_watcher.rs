@@ -3,9 +3,11 @@ use std::time::Duration;
 
 use gemacast_core::control::{ControlEventBus, types::WsEvent};
 use gemacast_core::ports::output_volume::{OutputVolumeState, OutputVolumeStateReader};
+use tao::event_loop::EventLoopProxy;
 use tokio::task::JoinSet;
 
 use crate::adapters::device::WsConnectionMap;
+use crate::events::TrayEvent;
 use crate::traits::DeviceRegistry;
 
 const POLL_INTERVAL: Duration = Duration::from_millis(250);
@@ -23,6 +25,32 @@ pub fn is_meaningful_change(
     }
 }
 
+async fn broadcast_if_changed(
+    state: OutputVolumeState,
+    registry: &dyn DeviceRegistry,
+    ws_connections: &WsConnectionMap,
+    last_sent: &mut Option<OutputVolumeState>,
+) -> bool {
+    if registry.all_devices().is_empty() {
+        *last_sent = None;
+        return false;
+    }
+    if !is_meaningful_change(*last_sent, state) {
+        return false;
+    }
+
+    *last_sent = Some(state);
+    ControlEventBus::broadcast(
+        ws_connections,
+        WsEvent::VolumeChanged {
+            level: state.level,
+            muted: state.muted,
+        },
+    )
+    .await;
+    true
+}
+
 pub async fn poll_once(
     reader: &dyn OutputVolumeStateReader,
     registry: &dyn DeviceRegistry,
@@ -35,20 +63,11 @@ pub async fn poll_once(
     }
 
     let state = reader.read_state()?;
-    if !is_meaningful_change(*last_sent, state) {
-        return None;
+    if broadcast_if_changed(state, registry, ws_connections, last_sent).await {
+        Some(state)
+    } else {
+        None
     }
-
-    *last_sent = Some(state);
-    ControlEventBus::broadcast(
-        ws_connections,
-        WsEvent::VolumeChanged {
-            level: state.level,
-            muted: state.muted,
-        },
-    )
-    .await;
-    Some(state)
 }
 
 pub fn spawn_volume_watcher<R: OutputVolumeStateReader>(
@@ -56,15 +75,40 @@ pub fn spawn_volume_watcher<R: OutputVolumeStateReader>(
     reader: R,
     registry: Arc<dyn DeviceRegistry>,
     ws_connections: WsConnectionMap,
+    tray_proxy: EventLoopProxy<TrayEvent>,
 ) {
     set.spawn(async move {
         let mut ticker = tokio::time::interval(POLL_INTERVAL);
         ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         let mut last_sent: Option<OutputVolumeState> = None;
+        let mut last_tray_mute_state: Option<bool> = None;
 
         loop {
             ticker.tick().await;
-            poll_once(&reader, registry.as_ref(), &ws_connections, &mut last_sent).await;
+            let Some(state) = reader.read_state() else {
+                if registry.all_devices().is_empty() {
+                    last_sent = None;
+                }
+                continue;
+            };
+
+            // Keep the tray indicator accurate even before a phone connects.
+            if last_tray_mute_state != Some(state.muted) {
+                if tray_proxy
+                    .send_event(TrayEvent::OutputMuteChanged { muted: state.muted })
+                    .is_ok()
+                {
+                    last_tray_mute_state = Some(state.muted);
+                }
+            }
+
+            broadcast_if_changed(
+                state,
+                registry.as_ref(),
+                &ws_connections,
+                &mut last_sent,
+            )
+            .await;
         }
     });
 }
