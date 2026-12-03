@@ -29,7 +29,7 @@ Status meanings:
 
 | # | Work item | Current assessment | Acceptance criteria |
 |---|---|---|---|
-| 8 | Phone microphone enable/disable | Partial | Android runtime permission, foreground-service capture, and a connection-screen start/stop control are implemented; verify on a real Android device and test stop/restart races are guarded by closing in-flight sockets and stopping blocking AudioRecord reads; verify on a real device. |
+| 8 | Phone microphone enable/disable | Partial | Android runtime permission, foreground-service capture, and a connection-screen start/stop control are implemented. Stop/restart races are guarded by closing in-flight sockets and stopping blocking AudioRecord reads; verify on a real device. |
 | 9 | Microphone audio routing and focus arbitration | Partial | Microphone foreground-service lifecycle coexists with PC playback and releases on stop/task removal; explicit focus arbitration and input-route-change recovery remain. |
 | 10 | Microphone gain | Partial | Android input gain is adjustable from -24 to +12 dB and is applied before transport; validate gain calibration and headroom on devices. |
 | 11 | Limiter | Partial | A frame-peak limiter with a smoothed release bounds PCM16 output; tune attack/release and verify distortion/pumping on real speech. |
