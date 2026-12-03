@@ -528,14 +528,12 @@ impl PlaybackOutput {
     #[cfg(target_os = "android")]
     pub fn output_buffer_ms(stream: &PlaybackStream) -> Option<f32> {
         let (frames, sample_rate) = match stream {
-            PlaybackStream::Oboe(stream) => (
-                stream.get_buffer_size_in_frames(),
-                stream.get_sample_rate(),
-            ),
-            PlaybackStream::OboeI16(stream) => (
-                stream.get_buffer_size_in_frames(),
-                stream.get_sample_rate(),
-            ),
+            PlaybackStream::Oboe(stream) => {
+                (stream.get_buffer_size_in_frames(), stream.get_sample_rate())
+            }
+            PlaybackStream::OboeI16(stream) => {
+                (stream.get_buffer_size_in_frames(), stream.get_sample_rate())
+            }
             PlaybackStream::Cpal(_) => return None,
         };
 
