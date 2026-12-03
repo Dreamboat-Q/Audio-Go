@@ -97,13 +97,12 @@ pub fn spawn_volume_watcher<R: OutputVolumeStateReader>(
             };
 
             // Keep the tray indicator accurate even before a phone connects.
-            if is_mute_state_change(last_tray_mute_state, state.muted) {
-                if tray_proxy
+            if is_mute_state_change(last_tray_mute_state, state.muted)
+                && tray_proxy
                     .send_event(TrayEvent::OutputMuteChanged { muted: state.muted })
                     .is_ok()
-                {
-                    last_tray_mute_state = Some(state.muted);
-                }
+            {
+                last_tray_mute_state = Some(state.muted);
             }
 
             broadcast_if_changed(state, registry.as_ref(), &ws_connections, &mut last_sent).await;
