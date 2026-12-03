@@ -135,9 +135,13 @@ export const tauriBridge = {
   requestMicrophonePermission: () => invoke<string>('request_microphone_permission'),
 
   getMicrophoneCaptureState: () =>
-    invoke<{ permission: string; active: boolean; peakDb: number; rmsDb: number; error: string | null }>(
-      'get_microphone_capture_state',
-    ),
+    invoke<{
+      permission: string;
+      active: boolean;
+      peakDb: number;
+      rmsDb: number;
+      error: string | null;
+    }>('get_microphone_capture_state'),
 
   startMicrophoneCapture: (args: { host: string; port?: number }) =>
     invoke('start_microphone_capture', args),
