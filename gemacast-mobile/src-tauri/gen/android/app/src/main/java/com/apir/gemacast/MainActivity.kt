@@ -132,6 +132,12 @@ class MainActivity : TauriActivity() {
                 action = "START_MICROPHONE"
                 putExtra("MIC_HOST", host)
                 putExtra("MIC_PORT", port)
+                putExtra("MIC_GAIN_DB", request.optDouble("gainDb", 0.0).toFloat())
+                putExtra("MIC_LIMITER", request.optBoolean("limiter", true))
+                putExtra("MIC_NOISE_SUPPRESSION", request.optBoolean("noiseSuppression", true))
+                putExtra("MIC_AGC", request.optBoolean("agc", false))
+                putExtra("MIC_AEC", request.optBoolean("aec", false))
+                putExtra("MIC_INPUT_SOURCE", request.optString("inputSource", "MIC"))
             }
             startForegroundService(intent)
             "STARTED"
