@@ -43,10 +43,16 @@ fn draw_mute_badge(rgba: &mut [u8], width: u32, height: u32) {
         for x in 0..width {
             let dx = x as f32 + 0.5 - center_x;
             let dy = y as f32 + 0.5 - center_y;
-            if dx * dx + dy * dy > radius * radius { continue; }
+            if dx * dx + dy * dy > radius * radius {
+                continue;
+            }
             let index = ((y * width + x) * 4) as usize;
             let distance_to_slash = (dx + dy).abs() * std::f32::consts::FRAC_1_SQRT_2;
-            let color = if distance_to_slash <= slash_half_width { [255,255,255,255] } else { [220,38,38,255] };
+            let color = if distance_to_slash <= slash_half_width {
+                [255, 255, 255, 255]
+            } else {
+                [220, 38, 38, 255]
+            };
             rgba[index..index + 4].copy_from_slice(&color);
         }
     }
@@ -138,7 +144,9 @@ impl TrayManager {
         })?;
 
         let muted_icon = load_muted_icon().map_err(|e| {
-            tray_icon::Error::OsError(std::io::Error::other(format!("Muted icon load failed: {e}")))
+            tray_icon::Error::OsError(std::io::Error::other(format!(
+                "Muted icon load failed: {e}"
+            )))
         })?;
         builder = builder.with_icon(icon.clone());
         let tray_icon = builder.build()?;
@@ -172,11 +180,19 @@ impl TrayManager {
     pub fn set_output_muted(&mut self, muted: bool) {
         self.output_muted = muted;
         self.flash_visible = true;
-        let icon = if muted { &self.muted_icon } else { &self.base_icon };
+        let icon = if muted {
+            &self.muted_icon
+        } else {
+            &self.base_icon
+        };
         if let Err(error) = self.tray_icon.set_icon(Some(icon.clone())) {
             tracing::warn!("Failed to update tray mute icon: {error}");
         }
-        let tooltip = if muted { "Gemacast — PC audio muted" } else { "Gemacast — PC audio unmuted" };
+        let tooltip = if muted {
+            "Gemacast — PC audio muted"
+        } else {
+            "Gemacast — PC audio unmuted"
+        };
         if let Err(error) = self.tray_icon.set_tooltip(Some(tooltip)) {
             tracing::debug!("Failed to update tray tooltip: {error}");
         }
@@ -184,9 +200,15 @@ impl TrayManager {
 
     /// Alternate the muted badge on/off while mute remains active.
     pub fn toggle_mute_flash(&mut self) {
-        if !self.output_muted { return; }
+        if !self.output_muted {
+            return;
+        }
         self.flash_visible = !self.flash_visible;
-        let icon = if self.flash_visible { &self.muted_icon } else { &self.base_icon };
+        let icon = if self.flash_visible {
+            &self.muted_icon
+        } else {
+            &self.base_icon
+        };
         if let Err(error) = self.tray_icon.set_icon(Some(icon.clone())) {
             tracing::warn!("Failed to animate tray mute icon: {error}");
         }
@@ -373,7 +395,6 @@ impl TrayManager {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::draw_mute_badge;
@@ -381,8 +402,14 @@ mod tests {
     fn muted_badge_adds_red_and_white_pixels() {
         let mut rgba = vec![0; 32 * 32 * 4];
         draw_mute_badge(&mut rgba, 32, 32);
-        assert!(rgba.chunks_exact(4).any(|p| p[0] == 220 && p[1] == 38 && p[2] == 38 && p[3] == 255));
-        assert!(rgba.chunks_exact(4).any(|p| p[0] == 255 && p[1] == 255 && p[2] == 255 && p[3] == 255));
+        assert!(
+            rgba.chunks_exact(4)
+                .any(|p| p[0] == 220 && p[1] == 38 && p[2] == 38 && p[3] == 255)
+        );
+        assert!(
+            rgba.chunks_exact(4)
+                .any(|p| p[0] == 255 && p[1] == 255 && p[2] == 255 && p[3] == 255)
+        );
     }
     #[test]
     fn invalid_icon_buffer_is_untouched() {
