@@ -47,11 +47,7 @@ impl SessionKeepalive {
                 device.build_output_stream(
                     &config,
                     move |output: &mut [i16], _| {
-                        let mut scratch = vec![0.0_f32; output.len()];
-                        fill_tone(&mut scratch, channels, sample_rate, &mut phase);
-                        for (target, sample) in output.iter_mut().zip(scratch) {
-                            *target = (sample * i16::MAX as f32) as i16;
-                        }
+                        fill_tone_i16(output, channels, sample_rate, &mut phase);
                     },
                     |error| tracing::warn!("[AudioSession] Render stream error: {error}"),
                     Some(Duration::from_millis(100)),
@@ -62,11 +58,7 @@ impl SessionKeepalive {
                 device.build_output_stream(
                     &config,
                     move |output: &mut [u16], _| {
-                        let mut scratch = vec![0.0_f32; output.len()];
-                        fill_tone(&mut scratch, channels, sample_rate, &mut phase);
-                        for (target, sample) in output.iter_mut().zip(scratch) {
-                            *target = ((sample * 0.5 + 0.5) * u16::MAX as f32) as u16;
-                        }
+                        fill_tone_u16(output, channels, sample_rate, &mut phase);
                     },
                     |error| tracing::warn!("[AudioSession] Render stream error: {error}"),
                     Some(Duration::from_millis(100)),
@@ -106,6 +98,40 @@ fn fill_tone(output: &mut [f32], channels: usize, sample_rate: f32, phase: &mut 
         for channel in frame {
             *channel = sample;
         }
+        *phase += phase_step;
+        if *phase >= TAU {
+            *phase -= TAU;
+        }
+    }
+}
+
+fn fill_tone_i16(output: &mut [i16], channels: usize, sample_rate: f32, phase: &mut f32) {
+    if channels == 0 || sample_rate <= 0.0 {
+        output.fill(0);
+        return;
+    }
+
+    let phase_step = TAU * TONE_FREQUENCY_HZ / sample_rate;
+    for frame in output.chunks_mut(channels) {
+        let sample = (phase.sin() * TONE_AMPLITUDE * i16::MAX as f32) as i16;
+        frame.fill(sample);
+        *phase += phase_step;
+        if *phase >= TAU {
+            *phase -= TAU;
+        }
+    }
+}
+
+fn fill_tone_u16(output: &mut [u16], channels: usize, sample_rate: f32, phase: &mut f32) {
+    if channels == 0 || sample_rate <= 0.0 {
+        output.fill(u16::MAX / 2);
+        return;
+    }
+
+    let phase_step = TAU * TONE_FREQUENCY_HZ / sample_rate;
+    for frame in output.chunks_mut(channels) {
+        let sample = ((phase.sin() * TONE_AMPLITUDE * 0.5 + 0.5) * u16::MAX as f32) as u16;
+        frame.fill(sample);
         *phase += phase_step;
         if *phase >= TAU {
             *phase -= TAU;
