@@ -7,7 +7,30 @@ use super::captured_frame::CapturedFrame;
 use super::encode::AudioFrameEncoder;
 use super::failure::StreamTaskFailure;
 use super::udp_audio_sender::UdpAudioSender;
-use crate::audio::{MAX_OPUS_PACKET_SIZE, OPUS_FRAME_SAMPLES, SEQ_NUM_SIZE};
+use crate::audio::{
+    MAX_OPUS_PACKET_SIZE, OPUS_CHANNELS, OPUS_FRAME_SAMPLES, OPUS_FRAME_SIZE, OPUS_SAMPLE_RATE,
+    SEQ_NUM_SIZE,
+};
+
+const SILENCE_KEEPALIVE_FREQUENCY_HZ: f64 = 20.0;
+const SILENCE_KEEPALIVE_AMPLITUDE: f32 = 0.002;
+
+fn make_silence_keepalive_tone(frame_position: u64) -> Vec<f32> {
+    let mut samples = Vec::with_capacity(OPUS_FRAME_SAMPLES);
+    let frame_start = frame_position * OPUS_FRAME_SIZE as u64;
+
+    for sample_index in 0..OPUS_FRAME_SAMPLES {
+        let per_channel_index = frame_start + (sample_index / OPUS_CHANNELS as usize) as u64;
+        let phase = std::f64::consts::TAU
+            * SILENCE_KEEPALIVE_FREQUENCY_HZ
+            * per_channel_index as f64
+            / OPUS_SAMPLE_RATE as f64;
+        let sample = phase.sin() as f32 * SILENCE_KEEPALIVE_AMPLITUDE;
+        samples.push(sample);
+    }
+
+    samples
+}
 use crate::domain::error::{AudioError, GemaCastError};
 use crate::domain::types::{AudioBitrate, AudioSource};
 use crate::ports::capture::{CaptureBackend, CaptureCounters, CaptureHandle};
@@ -240,8 +263,11 @@ impl AudioCaptureInstance {
         let mut sample_buf = Vec::<f32>::with_capacity(OPUS_FRAME_SAMPLES * 2);
         let mut frame_position = 0u64;
 
-        // Watchdog interval to inject silence if WASAPI loopback goes idle (e.g. no apps playing audio)
-        // 22ms is slightly longer than the standard 20ms Opus frame duration.
+        // Keep the phone's audio output path alive while the PC source is idle.
+        // AudioRelay exposes the same "regularly play an inaudible tone" workaround
+        // for receivers that suspend playback after prolonged digital silence.
+        // The low-level 20 Hz pilot tone is injected only into idle frames; real PC
+        // audio is passed through unchanged. 22ms keeps the existing idle-frame cadence.
         let mut silence_interval = tokio::time::interval(tokio::time::Duration::from_millis(22));
         silence_interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
 
@@ -304,17 +330,18 @@ impl AudioCaptureInstance {
                     }
                 },
                 _ = silence_interval.tick() => {
-                    // No real audio received for 22ms. Inject a silent frame if anyone is listening
-                    // to prevent the mobile client from timing out and disconnecting.
+                    // No real audio received for 22ms. Send a very low-level pilot
+                    // tone instead of pure digital zero so Android does not suspend
+                    // its output path after prolonged silence.
                     let has_pcm_listeners = pcm_broadcast_tx.receiver_count() > 0;
                     if has_pcm_listeners {
-                        let silent_frame = Arc::new(CapturedFrame {
-                            samples: vec![0.0f32; OPUS_FRAME_SAMPLES],
+                        let keepalive_frame = Arc::new(CapturedFrame {
+                            samples: make_silence_keepalive_tone(frame_position),
                             position: frame_position,
                             ready_at: tokio::time::Instant::now(),
                         });
                         frame_position = frame_position.wrapping_add(1);
-                        let _ = pcm_broadcast_tx.send(silent_frame);
+                        let _ = pcm_broadcast_tx.send(keepalive_frame);
                     }
                 },
                 _ = counter_interval.tick() => {
@@ -487,6 +514,29 @@ mod tests {
     use ringbuf::traits::*;
     use tokio::sync::Notify;
     use tokio::sync::mpsc;
+
+    #[test]
+    fn silence_keepalive_tone_is_nonzero_and_below_inaudible_peak_limit() {
+        let samples = make_silence_keepalive_tone(0);
+        assert_eq!(samples.len(), OPUS_FRAME_SAMPLES);
+        assert!(samples.iter().any(|sample| sample.abs() > 0.0));
+        assert!(
+            samples
+                .iter()
+                .all(|sample| sample.abs() <= SILENCE_KEEPALIVE_AMPLITUDE)
+        );
+    }
+
+    #[test]
+    fn silence_keepalive_tone_phase_continues_between_frames() {
+        let first = make_silence_keepalive_tone(0);
+        let second = make_silence_keepalive_tone(1);
+        let first_frame_last_sample = first[OPUS_FRAME_SAMPLES - 2];
+        let second_frame_first_sample = second[0];
+        assert!(first_frame_last_sample.is_finite());
+        assert!(second_frame_first_sample.is_finite());
+        assert_ne!(first_frame_last_sample, second_frame_first_sample);
+    }
 
     struct MockBackend;
     impl CaptureBackend for MockBackend {
