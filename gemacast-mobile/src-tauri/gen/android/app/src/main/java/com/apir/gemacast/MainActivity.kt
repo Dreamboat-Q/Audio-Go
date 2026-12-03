@@ -51,6 +51,7 @@ class MainActivity : TauriActivity() {
 
     /** Guards the battery-optimization prompt so it shows at most once per launch. */
     private var batteryOptimizationPrompted = false
+    @Volatile private var microphonePermissionResult = "UNKNOWN"
 
     private val serviceConnection =
             object : ServiceConnection {
@@ -102,6 +103,7 @@ class MainActivity : TauriActivity() {
         if (androidx.core.content.ContextCompat.checkSelfPermission(this, permission) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED
         ) return "GRANTED"
+        microphonePermissionResult = "PENDING"
         requestPermissions(arrayOf(permission), 4102)
         return "PENDING"
     }
@@ -113,7 +115,7 @@ class MainActivity : TauriActivity() {
                 this,
                 android.Manifest.permission.RECORD_AUDIO,
             ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) "GRANTED" else "DENIED"
+        ) "GRANTED" else microphonePermissionResult
     }
 
     @Keep
@@ -659,6 +661,22 @@ class MainActivity : TauriActivity() {
                     .show()
         } catch (e: Exception) {
             e.printStackTrace()
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 4102) {
+            microphonePermissionResult =
+                if (grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    "GRANTED"
+                } else {
+                    "DENIED"
+                }
         }
     }
 
