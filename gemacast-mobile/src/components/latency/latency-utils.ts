@@ -6,9 +6,11 @@ export function knownMinimumLatencyMs(
   phoneBufferMs: number | null,
   outputBufferMs: number | null,
 ): number | null {
-  const phone = validLatencyMs(phoneBufferMs);
-  const output = validLatencyMs(outputBufferMs);
-  return phone === null || output === null ? null : Math.round(phone + output);
+  const known = [validLatencyMs(phoneBufferMs), validLatencyMs(outputBufferMs)].filter(
+    (value): value is number => value !== null,
+  );
+  if (known.length === 0) return null;
+  return Math.round(known.reduce((sum, value) => sum + value, 0) * 10) / 10;
 }
 
 export function calculatePathLatencyMs(

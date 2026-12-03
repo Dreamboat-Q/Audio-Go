@@ -128,7 +128,7 @@ describe('ConnectionMetrics', () => {
     expect(screen.getByText(/not a calibrated ear-to-ear measurement/)).toBeTruthy();
   });
 
-  it('does not invent an estimate when the Android output queue is unavailable', () => {
+  it('shows a lower bound from the available phone buffer when the output queue is unavailable', () => {
     useAppStore.getState().setStatus(Status.Connected);
     useAppStore.getState().updateMetrics({
       bufferMs: 12,
@@ -137,8 +137,8 @@ describe('ConnectionMetrics', () => {
     });
     render(<ConnectionMetrics />);
 
-    expect(screen.getAllByText('--').length).toBeGreaterThan(0);
-    expect(screen.getByText('Latency')).toBeTruthy();
+    expect(screen.getByText('≥12')).toBeTruthy();
+    expect(screen.getByText('Known minimum')).toBeTruthy();
   });
 
   it('tints the primary estimate by its health band', () => {

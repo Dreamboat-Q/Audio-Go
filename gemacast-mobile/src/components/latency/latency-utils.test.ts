@@ -38,7 +38,10 @@ describe('latencyPolylinePoints', () => {
 
 describe('latency calculations', () => {
   it('uses the same unrounded components for the estimate and known minimum', () => {
-    expect(knownMinimumLatencyMs(20.4, 8.4)).toBe(29);
+    expect(knownMinimumLatencyMs(20.4, 8.4)).toBe(28.8);
+    expect(knownMinimumLatencyMs(20.4, null)).toBe(20.4);
+    expect(knownMinimumLatencyMs(null, 8.4)).toBe(8.4);
+    expect(knownMinimumLatencyMs(null, null)).toBeNull();
     expect(calculatePathLatencyMs(20.4, 8.4, 9, false)).toBe(33);
   });
 
