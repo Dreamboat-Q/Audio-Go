@@ -35,7 +35,10 @@ pub mod mocks {
         NetworkRtt(f32),
         WsDisconnect,
         WsError(String),
-        PcVolumeChanged { level: f32, muted: bool },
+        PcVolumeChanged {
+            level: f32,
+            muted: bool,
+        },
         ServiceCommand(String),
     }
 
@@ -142,7 +145,10 @@ pub mod mocks {
         }
 
         fn emit_pc_volume_changed(&self, level: f32, muted: bool) {
-            self.events.lock().unwrap().push(FrontendEvent::PcVolumeChanged { level, muted });
+            self.events
+                .lock()
+                .unwrap()
+                .push(FrontendEvent::PcVolumeChanged { level, muted });
         }
 
         fn emit_service_command(&self, command: String) {

@@ -400,13 +400,8 @@ impl AudioService {
     }
 
     pub async fn apply_pc_output_state(&self, level: f32, muted: bool) -> Result<(), String> {
-        VolumeController::apply_pc_state(
-            &self.volume_mix,
-            self.session.as_ref(),
-            level,
-            muted,
-        )
-        .await;
+        VolumeController::apply_pc_state(&self.volume_mix, self.session.as_ref(), level, muted)
+            .await;
         Ok(())
     }
 
@@ -1403,9 +1398,7 @@ mod tests {
         #[tokio::test]
         async fn an_old_handshake_without_a_mute_field_defaults_to_unmuted() {
             let session = Arc::new(MockSessionManager::new());
-            let client = Arc::new(
-                MockStreamerControlClient::new().with_pc_output_volume(0.35),
-            );
+            let client = Arc::new(MockStreamerControlClient::new().with_pc_output_volume(0.35));
             let platform = Arc::new(MockPlatformService::new());
             let notifier = Arc::new(MockFrontendNotifier::new());
             let service = make_service_with_notifier(session, client, platform, notifier.clone());
@@ -1414,16 +1407,11 @@ mod tests {
 
             assert_eq!(service.volume_mix().pc_level, Some(0.35));
             assert!(!service.volume_mix().pc_muted);
-            assert!(
-                notifier
-                    .take_events()
-                    .iter()
-                    .any(|event| matches!(
-                        event,
-                        FrontendEvent::PcVolumeChanged { level, muted }
-                            if *level == 0.35 && !*muted
-                    ))
-            );
+            assert!(notifier.take_events().iter().any(|event| matches!(
+                event,
+                FrontendEvent::PcVolumeChanged { level, muted }
+                    if *level == 0.35 && !*muted
+            )));
         }
 
         #[tokio::test]

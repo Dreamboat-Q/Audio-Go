@@ -117,13 +117,22 @@ mod tests {
 
     #[test]
     fn mute_toggle_publishes_even_when_level_is_unchanged() {
-        assert!(is_meaningful_change(Some(state(0.6, false)), state(0.6, true)));
-        assert!(is_meaningful_change(Some(state(0.6, true)), state(0.6, false)));
+        assert!(is_meaningful_change(
+            Some(state(0.6, false)),
+            state(0.6, true)
+        ));
+        assert!(is_meaningful_change(
+            Some(state(0.6, true)),
+            state(0.6, false)
+        ));
     }
 
     #[test]
     fn zero_level_is_distinct_from_system_mute() {
-        assert!(is_meaningful_change(Some(state(0.0, false)), state(0.0, true)));
+        assert!(is_meaningful_change(
+            Some(state(0.0, false)),
+            state(0.0, true)
+        ));
     }
 
     #[tokio::test]
@@ -161,11 +170,7 @@ mod tests {
 
     #[tokio::test]
     async fn unchanged_and_unreadable_states_are_suppressed() {
-        let reader = StubReader::new(vec![
-            Some(state(0.7, false)),
-            Some(state(0.7, false)),
-            None,
-        ]);
+        let reader = StubReader::new(vec![Some(state(0.7, false)), Some(state(0.7, false)), None]);
         let registry = registry_with_one_device();
         let connections = empty_connections();
         let mut last = None;

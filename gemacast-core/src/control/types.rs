@@ -139,7 +139,9 @@ pub struct ControlErrorResponse {
 pub enum WsEvent {
     HeartbeatAcknowledged,
     Disconnect,
-    Error { message: String },
+    Error {
+        message: String,
+    },
     VolumeChanged {
         level: f32,
         #[serde(default)]
