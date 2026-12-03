@@ -188,7 +188,406 @@ class GemaCastService : Service() {
         highPerfWifiLock?.let { if (it.isHeld) it.release() }
         highPerfWifiLock = null
         lowLatencyWifiLock?.let { if (it.isHeld) it.release() }
-        lowLatencyWifiLock = null        releasePlaybackLocks()        releasePlaybackLocks()
+        lowLatencyWifiLock = null
+    }
+
+    private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
+        when (focusChange) {
+            AudioManager.AUDIOFOCUS_LOSS -> {
+                // A permanent loss of audio focus (e.g. another music player was manually started).
+                sendUdpCommand("DISCONNECT")
+                scope.launch {
+                    kotlinx.coroutines.delay(300)
+                    stopStreaming()
+                }
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                // A phone call or strong interruption started, pause the stream safely.
+                sendUdpCommand("STOP_STREAM")
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                // Notification sound. Do nothing, just mix over it.
+            }
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                // The phone call ended or interruption finished. Resume streaming.
+                if (isRunning && !isPlayingState) {
+                    sendUdpCommand("RESUME")
+                }
+            }
+        }
+    }
+
+    private fun requestAudioFocus() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val attrs = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build()
+            audioFocusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(attrs)
+                .setAcceptsDelayedFocusGain(true)
+                .setOnAudioFocusChangeListener(audioFocusChangeListener)
+                .build()
+            audioManager.requestAudioFocus(audioFocusRequest!!)
+        } else {
+            @Suppress("DEPRECATION")
+            audioManager.requestAudioFocus(audioFocusChangeListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
+        }
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                "Gemacast Background Audio",
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "Keeps audio streaming active in the background"
+                setShowBadge(false)
+            }
+            (getSystemService(NOTIFICATION_SERVICE) as NotificationManager)
+                .createNotificationChannel(channel)
+        }
+    }
+
+    private var cachedIpcPort: Int? = null
+    private var lastIpcPortFileTime: Long = 0L
+
+    private fun sendUdpCommand(command: String) {
+        scope.launch {
+            try {
+                val ipcPortFile = java.io.File(cacheDir, ".ipc_port")
+                if (ipcPortFile.exists()) {
+                    val lastModified = ipcPortFile.lastModified()
+                    if (cachedIpcPort == null || lastModified > lastIpcPortFileTime) {
+                        cachedIpcPort = ipcPortFile.readText().trim().toIntOrNull()
+                        lastIpcPortFileTime = lastModified
+                    }
+                }
+                val port = cachedIpcPort ?: return@launch
+                
+                DatagramSocket().use { socket ->
+                    val data = command.toByteArray()
+                    val packet = DatagramPacket(data, data.size, InetAddress.getByName("127.0.0.1"), port)
+                    socket.send(packet)
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    private fun buildAndShowNotification() {
+        // `MediaStyle().setMediaSession(token)` captures the token at build time.
+        // A fresh session per stream means a fresh token, and the START branch
+        // calls `ensureMediaSession()` BEFORE `updatePlaybackState(true)` — that
+        // order is load-bearing; inverting it would bind the notification to a
+        // session that is not the one the panel controls.
+        val sessionToken = mediaSession?.sessionToken ?: return
+        val openIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        val pendingOpenIntent = PendingIntent.getActivity(
+            this, 0, openIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val disconnectIntent = Intent(this, GemaCastService::class.java).apply { action = "USER_DISCONNECT" }
+        val pendingDisconnectIntent = PendingIntent.getService(this, 1, disconnectIntent, PendingIntent.FLAG_IMMUTABLE)
+
+        val playPauseActionText = if (isPlayingState) "Stop" else "Resume"
+        val playPauseIcon = if (isPlayingState) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
+        val playPauseIntent = Intent(this, GemaCastService::class.java).apply { action = if (isPlayingState) "USER_PAUSE" else "USER_RESUME" }
+        val pendingPlayPauseIntent = PendingIntent.getService(this, 4, playPauseIntent, PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle("Gemacast")
+            .setContentText(if (isPlayingState) "Streaming audio from PC…" else "Paused")
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentIntent(pendingOpenIntent)
+            .setOngoing(isPlayingState)
+            .setSilent(true)
+            .addAction(playPauseIcon, playPauseActionText, pendingPlayPauseIntent)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Disconnect", pendingDisconnectIntent)
+            .setStyle(
+                MediaStyle()
+                    .setShowActionsInCompactView(0, 1)
+                    .setMediaSession(sessionToken)
+            )
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .build()
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val foregroundTypes = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK or
+                    if (microphoneCapture?.isRunning == true) {
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+                    } else {
+                        0
+                    }
+                startForeground(NOTIFICATION_ID, notification, foregroundTypes)
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun startMicrophoneCapture(host: String, port: Int, config: MicrophoneConfig) {
+        if (microphoneCapture?.isRunning == true) return
+        microphoneError = "Connecting to PC microphone…"
+        microphonePeakDb = -96f
+        microphoneRmsDb = -96f
+        microphoneNoiseSuppression = false
+        microphoneAgc = false
+        microphoneAec = false
+
+        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle("Gemacast microphone")
+            .setContentText("Sending phone microphone to PC…")
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setOngoing(true)
+            .setSilent(true)
+            .build()
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val types = ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or
+                    if (isRunning) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
+                startForeground(NOTIFICATION_ID, notification, types)
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+        } catch (error: Exception) {
+            microphoneError = error.message ?: "Could not start microphone foreground service"
+            Log.e("GemaCastMic", "Foreground microphone start failed", error)
+            return
+        }
+
+        microphoneCapture = MicrophoneCapture(
+            this,
+            host,
+            port,
+            config,
+            onError = { message ->
+                microphoneError = message
+                microphoneActive = false
+                Log.e("GemaCastMic", message)
+                scope.launch {
+                    stopMicrophoneCapture()
+                    microphoneError = message
+                }
+            },
+            onLevel = { peak, rms ->
+                microphoneActive = true
+                microphonePeakDb = peak
+                microphoneRmsDb = rms
+            },
+            onEffects = { effects ->
+                microphoneNoiseSuppression = effects.noiseSuppression
+                microphoneAgc = effects.agc
+                microphoneAec = effects.aec
+            },
+            onConnectionState = { connected ->
+                microphoneError = if (connected) null else "PC connection unavailable; retrying…"
+            },
+        ).also { capture ->
+            capture.start()
+            microphoneActive = capture.isRunning
+        }
+
+        if (isRunning && microphoneCapture?.isRunning == true) {
+            buildAndShowNotification()
+        }
+    }
+
+    private fun stopMicrophoneCapture() {
+        microphoneCapture?.stop()
+        microphoneCapture = null
+        microphoneActive = false
+        microphoneError = null
+        microphonePeakDb = -96f
+        microphoneRmsDb = -96f
+        microphoneNoiseSuppression = false
+        microphoneAgc = false
+        microphoneAec = false
+        if (isRunning) {
+            buildAndShowNotification()
+        } else {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                } else {
+                    @Suppress("DEPRECATION")
+                    stopForeground(true)
+                }
+            } catch (_: Exception) {}
+            stopSelf()
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            "START_MICROPHONE" -> {
+                val host = intent.getStringExtra("MIC_HOST")
+                val port = intent.getIntExtra("MIC_PORT", 17878)
+                if (!host.isNullOrBlank() && port in 1..65535) {
+                    val config = MicrophoneConfig(
+                        gainDb = intent.getFloatExtra("MIC_GAIN_DB", 0f),
+                        limiter = intent.getBooleanExtra("MIC_LIMITER", true),
+                        noiseSuppression = intent.getBooleanExtra("MIC_NOISE_SUPPRESSION", true),
+                        agc = intent.getBooleanExtra("MIC_AGC", false),
+                        aec = intent.getBooleanExtra("MIC_AEC", false),
+                        inputSource = intent.getStringExtra("MIC_INPUT_SOURCE") ?: "MIC",
+                    )
+                    startMicrophoneCapture(host, port, config)
+                } else {
+                    microphoneError = "Invalid PC address or microphone port"
+                }
+                return START_NOT_STICKY
+            }
+            "STOP_MICROPHONE" -> {
+                stopMicrophoneCapture()
+                return START_NOT_STICKY
+            }
+        }
+
+        val currentState = when {
+            !isRunning -> PlaybackState.STOPPED
+            isPlayingState -> PlaybackState.PLAYING
+            else -> PlaybackState.PAUSED
+        }
+        val transition = PlaybackStateReducer.reduce(currentState, intent?.action)
+
+        transition.command?.let { command ->
+            sendUdpCommand(command)
+            // Rust owns authoritative state. Keep the current MediaSession state
+            // until the frontend acknowledges the command with a SYNC action.
+            return START_NOT_STICKY
+        }
+
+        if (transition.cleanup) {
+            stopStreaming()
+            return START_NOT_STICKY
+        }
+
+        when (transition.state) {
+            PlaybackState.PAUSED -> {
+                releasePlaybackLocks()
+                updatePlaybackState(false)
+            }
+            PlaybackState.PLAYING -> {
+                val isExclusive = intent?.getBooleanExtra("EXCLUSIVE_MODE", false) ?: false
+                isRunning = true
+                // Must precede `updatePlaybackState(true)` below — see the token
+                // note in `buildAndShowNotification()`.
+                ensureMediaSession().isActive = true
+                acquireWakeLock()
+                if (isExclusive) {
+                    requestAudioFocus()
+                } else {
+                    // If Exclusive is OFF, we abandon audio focus so the user can freely use Twitter/TikTok 
+                    // without Android killing the audio stream.
+                    if (audioFocusRequest != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        audioManager.abandonAudioFocusRequest(audioFocusRequest!!)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        audioManager.abandonAudioFocus(audioFocusChangeListener)
+                    }
+                }
+                updatePlaybackState(true)
+            }
+            PlaybackState.STOPPED -> stopStreaming()
+        }
+        return START_NOT_STICKY
+    }
+
+    private fun stopStreaming() {
+        isRunning = false
+        // Post the terminal state first so any attached controller observes
+        // STATE_STOPPED, then drop the session entirely. Deactivating alone is
+        // not enough: an unreleased session stays in MediaSessionManager and OEM
+        // panels keep rendering its last-known metadata.
+        mediaSession?.let { session ->
+            session.isActive = false
+            session.setPlaybackState(
+                PlaybackStateCompat.Builder()
+                    .setState(PlaybackStateCompat.STATE_STOPPED, PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN, 0f)
+                    .build()
+            )
+        }
+        releaseMediaSession()
+        releasePlaybackLocks()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            audioFocusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
+        } else {
+            @Suppress("DEPRECATION")
+            audioManager.abandonAudioFocus(audioFocusChangeListener)
+        }
+        if (microphoneCapture?.isRunning == true) {
+            val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+                .setContentTitle("Gemacast microphone")
+                .setContentText("Sending phone microphone to PC…")
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setOngoing(true)
+                .setSilent(true)
+                .build()
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+                } else {
+                    startForeground(NOTIFICATION_ID, notification)
+                }
+            } catch (error: Exception) {
+                Log.e("GemaCastMic", "Could not retain microphone foreground service", error)
+            }
+            return
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+            } else {
+                @Suppress("DEPRECATION")
+                stopForeground(true)
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        stopSelf()
+    }
+
+    override fun onBind(intent: Intent?): IBinder = binder
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // User swiped app from recents — stop the service cleanly.
+        // Send the UDP command synchronously on a background thread and
+        // block briefly so the packet is actually sent before we tear down.
+        try {
+            val ipcPortFile = java.io.File(cacheDir, ".ipc_port")
+            if (ipcPortFile.exists()) {
+                val port = ipcPortFile.readText().trim().toIntOrNull()
+                if (port != null) {
+                    DatagramSocket().use { socket ->
+                        val data = "DISCONNECT".toByteArray()
+                        val packet = DatagramPacket(data, data.size, InetAddress.getByName("127.0.0.1"), port)
+                        socket.send(packet)
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+        stopMicrophoneCapture()
+        stopStreaming()
+        super.onTaskRemoved(rootIntent)
+    }
+
+    override fun onDestroy() {
+        microphoneCapture?.stop()
+        microphoneCapture = null
+        microphoneActive = false
+        super.onDestroy()
+        isRunning = false
+        releasePlaybackLocks()
         releaseMediaSession()
         scope.cancel()
     }
