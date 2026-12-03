@@ -331,3 +331,85 @@ pub fn get_network_link_pair(state: State<'_, AppState>) -> Option<NetworkLinkPa
         }
     })
 }
+
+
+#[tauri::command]
+pub fn request_microphone_permission(app: tauri::AppHandle) -> Result<String, String> {
+    #[cfg(target_os = "android")]
+    {
+        return crate::services::discovery::native::call_native_string_method(
+            &app,
+            "requestMicrophonePermission",
+            None,
+        );
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        Err("Phone microphone capture is available in the Android app".to_string())
+    }
+}
+
+#[tauri::command]
+pub fn get_microphone_capture_state(app: tauri::AppHandle) -> Result<serde_json::Value, String> {
+    #[cfg(target_os = "android")]
+    {
+        let payload = crate::services::discovery::native::call_native_string_method(
+            &app,
+            "getMicrophoneCaptureState",
+            None,
+        )?;
+        return serde_json::from_str(&payload)
+            .map_err(|error| format!("Invalid Android microphone state: {error}"));
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        Err("Phone microphone capture is available in the Android app".to_string())
+    }
+}
+
+#[tauri::command]
+pub fn start_microphone_capture(
+    app: tauri::AppHandle,
+    host: String,
+    port: Option<u16>,
+) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        let payload = serde_json::json!({
+            "host": host,
+            "port": port.unwrap_or(17878),
+        })
+        .to_string();
+        crate::services::discovery::native::call_native_string_method(
+            &app,
+            "startMicrophoneCapture",
+            Some(payload),
+        )?;
+        return Ok(());
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, host, port);
+        Err("Phone microphone capture is available in the Android app".to_string())
+    }
+}
+
+#[tauri::command]
+pub fn stop_microphone_capture(app: tauri::AppHandle) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        crate::services::discovery::native::call_native_string_method(
+            &app,
+            "stopMicrophoneCapture",
+            None,
+        )?;
+        return Ok(());
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        Err("Phone microphone capture is available in the Android app".to_string())
+    }
+}
