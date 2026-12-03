@@ -9,7 +9,7 @@ use ringbuf::{HeapProd, HeapRb, traits::*};
 
 const SAMPLE_RATE: u32 = 48_000;
 const CHANNELS: u16 = 2;
-const RING_CAPACITY: usize = SAMPLE_RATE as usize * CHANNELS as usize / 5;
+const RING_CAPACITY: usize = SAMPLE_RATE as usize * CHANNELS as usize * 60 / 1_000;
 
 pub struct ReverseMicOutput {
     _stream: cpal::Stream,
@@ -66,17 +66,12 @@ impl ReverseMicOutput {
             cpal::SampleFormat::I16 => device.build_output_stream(
                 &config,
                 move |output: &mut [i16], _| {
-                    let mut written = 0;
                     for sample in output.iter_mut() {
-                        *sample = match consumer.try_pop() {
-                            Some(value) => {
-                                written += 1;
-                                (value.clamp(-1.0, 1.0) * i16::MAX as f32) as i16
-                            }
-                            None => 0,
-                        };
+                        *sample = consumer
+                            .try_pop()
+                            .map(|value| (value.clamp(-1.0, 1.0) * i16::MAX as f32) as i16)
+                            .unwrap_or(0);
                     }
-                    let _ = written;
                 },
                 |error| tracing::warn!("[ReverseMic] CABLE Input stream error: {error}"),
                 None,
