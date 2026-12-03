@@ -130,18 +130,6 @@ pub fn run() {
     let mut pending_installer: Option<PathBuf> = None;
 
     let proxy_for_events = event_loop.create_proxy();
-    let mute_flash_proxy = event_loop.create_proxy();
-    std::thread::spawn(move || {
-        loop {
-            std::thread::sleep(std::time::Duration::from_millis(500));
-            if mute_flash_proxy
-                .send_event(TrayEvent::MuteFlashTick)
-                .is_err()
-            {
-                break;
-            }
-        }
-    });
 
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
@@ -265,8 +253,6 @@ fn handle_tray_event(
             tray.remove_update_up_to_date_item();
             tray.remove_update_checking_item();
         }
-        TrayEvent::OutputMuteChanged { muted } => tray.set_output_muted(muted),
-        TrayEvent::MuteFlashTick => tray.toggle_mute_flash(),
         TrayEvent::DiscoveredDevice {
             device_id,
             name,
