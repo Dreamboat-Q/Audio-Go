@@ -24,7 +24,7 @@ pub fn read_master_volume_state() -> Option<OutputVolumeState> {
         // both S_OK and S_FALSE. Balance that count on every return path. If the
         // thread is already initialized with another apartment model,
         // RPC_E_CHANGED_MODE means COM is already usable and must not be uninitialized here.
-        let com_guard = ComInitializationGuard {
+        let _com_guard = ComInitializationGuard {
             should_uninitialize: CoInitializeEx(None, COINIT_MULTITHREADED).is_ok(),
         };
 
