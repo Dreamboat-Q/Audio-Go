@@ -59,6 +59,24 @@ impl NetworkInterfaces {
         addresses
     }
 
+    /// IPv4 addresses on every non-loopback interface, used to join LAN discovery
+    /// multicast on all active routes instead of only the startup default route.
+    pub fn multicast_ipv4_addresses() -> Vec<Ipv4Addr> {
+        let mut addresses = Vec::new();
+        for interface in Self::all() {
+            for network in interface.ipv4 {
+                let address = network.addr();
+                if !address.is_loopback()
+                    && !address.is_unspecified()
+                    && !addresses.contains(&address)
+                {
+                    addresses.push(address);
+                }
+            }
+        }
+        addresses
+    }
+
     pub fn is_usb_tether_ip(address: &IpAddr) -> bool {
         let IpAddr::V4(address) = address else {
             return false;
