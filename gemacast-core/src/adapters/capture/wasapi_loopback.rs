@@ -603,7 +603,6 @@ unsafe fn drain_capture_packets(
 
 // AudioActivator, activate_process_loopback, and get_default_mix_format
 // are now shared from wasapi_common.rs
-
 unsafe fn get_default_endpoint_volume() -> Option<IAudioEndpointVolume> {
     let enumerator: IMMDeviceEnumerator =
         match unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL) } {
