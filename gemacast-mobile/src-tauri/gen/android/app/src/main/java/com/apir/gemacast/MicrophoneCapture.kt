@@ -30,6 +30,12 @@ internal data class MicrophoneConfig(
     val inputSource: String = "MIC",
 )
 
+internal data class MicrophoneEffectsState(
+    val noiseSuppression: Boolean,
+    val agc: Boolean,
+    val aec: Boolean,
+)
+
 /**
  * Captures the phone microphone as 48 kHz mono PCM16 and sends fixed 20 ms
  * frames to the paired PC. Platform audio effects are optional and device-dependent.
@@ -41,6 +47,7 @@ internal class MicrophoneCapture(
     private val config: MicrophoneConfig,
     private val onError: (String) -> Unit,
     private val onLevel: (Float, Float) -> Unit,
+    private val onEffects: (MicrophoneEffectsState) -> Unit,
 ) {
     companion object {
         private const val TAG = "GemaCastMic"
@@ -120,6 +127,13 @@ internal class MicrophoneCapture(
                     AcousticEchoCanceler.create(audioRecord.audioSessionId)?.also { it.enabled = true }
                 }.onFailure { Log.w(TAG, "Acoustic echo cancellation unavailable", it) }.getOrNull()
             }
+            onEffects(
+                MicrophoneEffectsState(
+                    noiseSuppression = noiseSuppressor != null,
+                    agc = automaticGainControl != null,
+                    aec = echoCanceler != null,
+                )
+            )
 
             val connected = Socket()
             connected.tcpNoDelay = true
