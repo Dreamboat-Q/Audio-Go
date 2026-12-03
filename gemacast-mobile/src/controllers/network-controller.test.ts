@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { setupInvokeMock, makeDeviceInfo, makeDiscoveredStreamer, invokeCalls } from '../__tests__/setup';
+import {
+  setupInvokeMock,
+  makeDeviceInfo,
+  makeDiscoveredStreamer,
+  invokeCalls,
+} from '../__tests__/setup';
 import { ConnectionMode, Status } from '../core/types';
 import { useAppStore } from '../stores/app-store';
 import { NetworkController } from './network-controller';
@@ -32,7 +37,6 @@ beforeEach(() => {
 });
 
 describe('NetworkController', () => {
-
   it('rebinds discovery after a link cycle even when the same network returns', async () => {
     const controller = new NetworkController();
     await controller.refresh();
