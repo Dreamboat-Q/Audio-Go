@@ -9,36 +9,6 @@ function bandColor(ms: number | null, warn: number, lost: number): string {
   return 'text-status-lost';
 }
 
-type MetricProps = {
-  label: string;
-  ms: number | null;
-  tone: string;
-  placeholder?: string;
-};
-
-function Metric({ label, ms, tone, placeholder }: MetricProps) {
-  const unavailable = ms === null && placeholder !== undefined;
-  return (
-    <div className="flex min-w-0 flex-col items-center gap-1 py-0.5">
-      <span
-        className={`flex items-baseline whitespace-nowrap text-[19px] font-semibold leading-none tabular-nums transition-colors duration-300 ${tone}`}
-      >
-        {unavailable ? (
-          <span className="text-[13px] font-medium">{placeholder}</span>
-        ) : (
-          <>
-            {ms === null ? '--' : ms}
-            <span className="ml-px text-[10px] font-medium text-muted-foreground">ms</span>
-          </>
-        )}
-      </span>
-      <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-        {label}
-      </span>
-    </div>
-  );
-}
-
 type ConnectionMetricsViewProps = {
   metrics: Metrics;
   visible: boolean;
@@ -53,24 +23,85 @@ export function ConnectionMetricsView({
   renderHelpButton,
 }: ConnectionMetricsViewProps) {
   if (!visible) return null;
+
+  const knownMinimum =
+    metrics.bufferMs !== null && metrics.outputBufferMs !== null
+      ? Math.round(metrics.bufferMs + metrics.outputBufferMs)
+      : null;
+  const estimatedPath =
+    knownMinimum !== null && metrics.networkRttMs !== null && !loopback
+      ? Math.round(knownMinimum + metrics.networkRttMs / 2)
+      : null;
+  const mainValue =
+    estimatedPath !== null
+      ? `~${estimatedPath}`
+      : knownMinimum !== null
+        ? `≥${knownMinimum}`
+        : '--';
+  const mainTone = bandColor(estimatedPath ?? knownMinimum, 50, 100);
+  const networkOneWay =
+    metrics.networkRttMs === null ? null : Math.round((metrics.networkRttMs / 2) * 10) / 10;
+
   return (
     <div
-      className="mt-2.5 grid w-full grid-cols-[auto_1fr_auto_1fr_auto_1fr_auto] items-stretch animate-[fade-in_200ms_ease-out]"
+      className="mt-2.5 flex w-full flex-col gap-2 animate-[fade-in_200ms_ease-out]"
       role="group"
       aria-label="Connection metrics"
     >
-      <span aria-hidden="true" className={renderHelpButton ? 'w-6' : ''} />
-      <Metric label="Buffer" ms={metrics.bufferMs} tone={bandColor(metrics.bufferMs, 30, 60)} />
-      <span aria-hidden="true" className="readout-divider w-px self-stretch" />
-      <Metric
-        label="RTT"
-        ms={metrics.networkRttMs}
-        tone={bandColor(metrics.networkRttMs, 30, 80)}
-        placeholder={loopback ? 'n/a' : undefined}
-      />
-      <span aria-hidden="true" className="readout-divider w-px self-stretch" />
-      <Metric label="Jitter" ms={metrics.jitterMs} tone={bandColor(metrics.jitterMs, 10, 25)} />
-      <span className="self-center">{renderHelpButton?.('connection-metrics')}</span>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-baseline gap-2">
+          <span className={`text-[25px] font-semibold leading-none tabular-nums ${mainTone}`}>
+            {mainValue}
+            {mainValue !== '--' && (
+              <span className="ml-1 text-[11px] font-medium text-muted-foreground">ms</span>
+            )}
+          </span>
+          <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+            {estimatedPath !== null ? 'Path estimate' : knownMinimum !== null ? 'Known minimum' : 'Latency'}
+          </span>
+        </div>
+        {renderHelpButton?.('connection-metrics')}
+      </div>
+
+      <details className="rounded-md border border-border/50 px-3 py-2">
+        <summary className="cursor-pointer text-[11px] font-medium text-muted-foreground">
+          Latency breakdown
+        </summary>
+        <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+          <div className="flex justify-between gap-2">
+            <span className="text-muted-foreground">Phone buffer</span>
+            <span className="tabular-nums">{metrics.bufferMs === null ? '--' : `${metrics.bufferMs} ms`}</span>
+          </div>
+          <div className="flex justify-between gap-2">
+            <span className="text-muted-foreground">Network one-way</span>
+            <span className="tabular-nums">
+              {loopback ? 'not measured' : networkOneWay === null ? '--' : `~${networkOneWay} ms`}
+            </span>
+          </div>
+          <div className="flex justify-between gap-2">
+            <span className="text-muted-foreground">Android output queue</span>
+            <span className="tabular-nums">
+              {metrics.outputBufferMs === null ? 'unavailable' : `${metrics.outputBufferMs} ms`}
+            </span>
+          </div>
+          <div className="flex justify-between gap-2">
+            <span className="text-muted-foreground">Network RTT</span>
+            <span className="tabular-nums">
+              {metrics.networkRttMs === null ? 'n/a' : `${metrics.networkRttMs} ms`}
+            </span>
+          </div>
+          <div className="flex justify-between gap-2">
+            <span className="text-muted-foreground">Jitter</span>
+            <span className="tabular-nums">{metrics.jitterMs === null ? '--' : `${metrics.jitterMs} ms`}</span>
+          </div>
+        </div>
+        <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
+          The estimate combines phone buffer residence, half the measured round-trip time, and the
+          granted Android output queue. It excludes PC capture/encoding and final DAC or Bluetooth
+          latency, so it is not a calibrated ear-to-ear measurement. A ≥ value is only the sum of
+          known components.
+        </p>
+      </details>
     </div>
   );
 }
