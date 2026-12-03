@@ -426,6 +426,9 @@ impl EngineReady {
 
         let mut set = JoinSet::new();
 
+        #[cfg(target_os = "windows")]
+        crate::tasks::reverse_mic_server::spawn(&mut set);
+
         tracing::info!("Spawning all background tasks...");
 
         let tray_for_errors = self.tray.clone();
