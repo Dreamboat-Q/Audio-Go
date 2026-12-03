@@ -16,14 +16,17 @@ pub fn read_master_volume_state() -> Option<OutputVolumeState> {
         let endpoint: IAudioEndpointVolume = device.Activate(CLSCTX_ALL, None).ok()?;
 
         let level = normalize_level(endpoint.GetMasterVolumeLevelScalar().ok()?)?;
-        let muted = endpoint.GetMute().ok()?.as_bool();
+        let muted = endpoint
+            .GetMute()
+            .map(|value| value.as_bool())
+            .unwrap_or(false);
 
         Some(OutputVolumeState { level, muted })
     }
 }
 
 pub fn read_master_volume_scalar() -> Option<f32> {
-    read_master_volume_state().map(|state| state.level)
+    read_master_volume_state().map(|state| if state.muted { 0.0 } else { state.level })
 }
 
 #[cfg(test)]

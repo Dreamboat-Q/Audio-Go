@@ -49,7 +49,8 @@ impl OutputVolumeStateReader for PlatformOutputVolumeReader {
 #[cfg(not(target_os = "android"))]
 impl OutputVolumeReader for PlatformOutputVolumeReader {
     fn read(&self) -> Option<f32> {
-        self.read_state().map(|state| state.level)
+        self.read_state()
+            .map(|state| if state.muted { 0.0 } else { state.level })
     }
 }
 
