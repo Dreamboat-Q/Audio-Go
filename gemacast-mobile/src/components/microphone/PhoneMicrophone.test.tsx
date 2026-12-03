@@ -37,7 +37,6 @@ describe('PhoneMicrophone', () => {
     expect(screen.queryByLabelText('Phone microphone')).toBeNull();
   });
 
-
   it('shows the reconnecting state while microphone capture stays active', async () => {
     setupInvokeMock({
       get_microphone_capture_state: {
