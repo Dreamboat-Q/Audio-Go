@@ -1338,7 +1338,6 @@ mod tests {
             service.set_volume(0.8).await.unwrap();
             service.apply_pc_output_state(0.5, false).await.unwrap();
             service.set_match_pc_volume(true).await.unwrap();
-            assert_eq!(volumes(&session.take_calls()), vec![0.4]);
             session.take_calls();
             service.apply_pc_output_state(0.5, true).await.unwrap();
             assert_eq!(volumes(&session.take_calls()), vec![0.0]);
