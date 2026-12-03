@@ -292,10 +292,7 @@ impl AudioCaptureInstance {
                             remaining as f64 / (crate::audio::OPUS_SAMPLE_RATE as f64 * crate::audio::OPUS_CHANNELS as f64),
                         );
                         let frame = Arc::new(CapturedFrame {
-                            samples: preserve_audio_or_inject_keepalive(
-                                &sample_buf[..OPUS_FRAME_SAMPLES],
-                                frame_position,
-                            ),
+                            samples: sample_buf[..OPUS_FRAME_SAMPLES].to_vec(),
                             position: frame_position,
                             ready_at: read_at - buffered_time,
                         });
