@@ -308,12 +308,104 @@ class GemaCastService : Service() {
 
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+                val foregroundTypes = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK or
+                    if (microphoneCapture?.isRunning == true) {
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+                    } else {
+                        0
+                    }
+                startForeground(NOTIFICATION_ID, notification, foregroundTypes)
             } else {
                 startForeground(NOTIFICATION_ID, notification)
             }
         } catch (e: Exception) {
             e.printStackTrace()
+        }
+    }
+
+    private fun startMicrophoneCapture(host: String, port: Int, config: MicrophoneConfig) {
+        if (microphoneCapture?.isRunning == true) return
+        microphoneError = null
+        microphonePeakDb = -96f
+        microphoneRmsDb = -96f
+        microphoneNoiseSuppression = false
+        microphoneAgc = false
+        microphoneAec = false
+
+        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle("Gemacast microphone")
+            .setContentText("Sending phone microphone to PC…")
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setOngoing(true)
+            .setSilent(true)
+            .build()
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val types = ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or
+                    if (isRunning) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
+                startForeground(NOTIFICATION_ID, notification, types)
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+        } catch (error: Exception) {
+            microphoneError = error.message ?: "Could not start microphone foreground service"
+            Log.e("GemaCastMic", "Foreground microphone start failed", error)
+            return
+        }
+
+        microphoneCapture = MicrophoneCapture(
+            this,
+            host,
+            port,
+            config,
+            onError = { message ->
+                microphoneError = message
+                microphoneActive = false
+                Log.e("GemaCastMic", message)
+                scope.launch { stopMicrophoneCapture() }
+            },
+            onLevel = { peak, rms ->
+                microphoneActive = true
+                microphonePeakDb = peak
+                microphoneRmsDb = rms
+            },
+            onEffects = { effects ->
+                microphoneNoiseSuppression = effects.noiseSuppression
+                microphoneAgc = effects.agc
+                microphoneAec = effects.aec
+            },
+        ).also { capture ->
+            capture.start()
+            microphoneActive = capture.isRunning
+        }
+
+        if (isRunning && microphoneCapture?.isRunning == true) {
+            buildAndShowNotification()
+        }
+    }
+
+    private fun stopMicrophoneCapture() {
+        microphoneCapture?.stop()
+        microphoneCapture = null
+        microphoneActive = false
+        microphonePeakDb = -96f
+        microphoneRmsDb = -96f
+        microphoneNoiseSuppression = false
+        microphoneAgc = false
+        microphoneAec = false
+        if (isRunning) {
+            buildAndShowNotification()
+        } else {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                } else {
+                    @Suppress("DEPRECATION")
+                    stopForeground(true)
+                }
+            } catch (_: Exception) {}
+            stopSelf()
         }
     }
 
