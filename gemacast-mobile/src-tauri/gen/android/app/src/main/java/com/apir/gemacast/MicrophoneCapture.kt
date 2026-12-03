@@ -174,7 +174,11 @@ internal class MicrophoneCapture(
                         onConnectionState(false)
                         Log.w(TAG, "Microphone transport disconnected; retrying", error)
                     }
-                    try { connected.close() } catch (_: Exception) {}
+                    try {
+                        connected.close()
+                    } catch (_: Exception) {
+                        // The connection may already have been closed by stop().
+                    }
                     if (socket === connected) socket = null
                     output = null
                     if (running.get()) Thread.sleep(1_000)
@@ -183,7 +187,12 @@ internal class MicrophoneCapture(
 
                 var filled = 0
                 while (running.get() && !connected.isClosed) {
-                    val read = audioRecord.read(frame, filled, FRAME_SAMPLES - filled, AudioRecord.READ_BLOCKING)
+                    val read = audioRecord.read(
+                        frame,
+                        filled,
+                        FRAME_SAMPLES - filled,
+                        AudioRecord.READ_BLOCKING,
+                    )
                     if (read < 0) {
                         if (running.get()) throw IllegalStateException("AudioRecord.read failed: $read")
                         break
@@ -235,7 +244,11 @@ internal class MicrophoneCapture(
 
                 output = null
                 if (socket === connected) socket = null
-                try { connected.close() } catch (_: Exception) {}
+                try {
+                    connected.close()
+                } catch (_: Exception) {
+                    // The peer may have already closed the connection.
+                }
                 if (running.get()) Thread.sleep(1_000)
             }
         } catch (error: Exception) {
