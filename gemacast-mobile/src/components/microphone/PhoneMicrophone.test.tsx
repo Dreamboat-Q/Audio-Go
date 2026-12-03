@@ -38,6 +38,27 @@ describe('PhoneMicrophone', () => {
   });
 
 
+
+  it('shows the reconnecting state while microphone capture stays active', async () => {
+    setupInvokeMock({
+      get_microphone_capture_state: {
+        permission: 'GRANTED',
+        active: true,
+        peakDb: -12,
+        rmsDb: -24,
+        error: 'PC connection unavailable; retrying…',
+        noiseSuppression: true,
+        agc: false,
+        aec: false,
+      },
+    });
+    useAppStore.getState().setConnectedStreamer(makeDiscoveredStreamer());
+    useAppStore.getState().setStatus(Status.Connected);
+    render(<PhoneMicrophone />);
+
+    expect(await screen.findByText('PC connection unavailable; retrying…')).toBeTruthy();
+  });
+
   it('warns when the raw microphone peak approaches full scale', async () => {
     setupInvokeMock({
       get_microphone_capture_state: {
