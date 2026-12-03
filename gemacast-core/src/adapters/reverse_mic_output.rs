@@ -92,9 +92,7 @@ impl ReverseMicOutput {
                 None,
             ),
             format => {
-                return Err(format!(
-                    "Unsupported CABLE Input sample format: {format:?}"
-                ));
+                return Err(format!("Unsupported CABLE Input sample format: {format:?}"));
             }
         }
         .map_err(|error| format!("Could not open CABLE Input render stream: {error}"))?;
