@@ -10,7 +10,7 @@ class MicrophoneDspTest {
     fun appliesPositiveInputGain() {
         val frame = ShortArray(960) { 4_000 }
         MicrophoneDsp.processFrame(frame, 6f, false, 1.0)
-        assertTrue(frame.all { it in 7_900..8_100 })
+        assertTrue(frame.all { it.toInt() in 7_900..8_100 })
     }
 
     @Test
@@ -32,6 +32,6 @@ class MicrophoneDspTest {
     fun gainIsClampedToSupportedRange() {
         val frame = ShortArray(960) { 1_000 }
         MicrophoneDsp.processFrame(frame, 30f, false, 1.0)
-        assertTrue(frame.all { it in 3_900..4_100 })
+        assertTrue(frame.all { it.toInt() in 3_900..4_100 })
     }
 }
