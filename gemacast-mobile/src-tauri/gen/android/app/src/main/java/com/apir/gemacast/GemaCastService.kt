@@ -45,6 +45,12 @@ class GemaCastService : Service() {
             private set
         @Volatile var microphoneError: String? = null
             private set
+        @Volatile var microphoneNoiseSuppression = false
+            private set
+        @Volatile var microphoneAgc = false
+            private set
+        @Volatile var microphoneAec = false
+            private set
     }
 
     inner class LocalBinder : Binder() {
