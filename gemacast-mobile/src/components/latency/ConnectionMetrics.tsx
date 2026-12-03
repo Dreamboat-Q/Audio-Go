@@ -40,7 +40,7 @@ export function ConnectionMetricsView({
   const validHistory = history.filter((value) => validLatencyMs(value) !== null);
   const knownMinimum = knownMinimumLatencyMs(metrics.bufferMs, metrics.outputBufferMs);
   const estimatedPath =
-    networkRttMs !== null
+    networkRttMs !== null && !loopback
       ? calculatePathLatencyMs(metrics.bufferMs, metrics.outputBufferMs, networkRttMs, loopback)
       : null;
   const mainValue =
