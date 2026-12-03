@@ -5,8 +5,8 @@ import { Status } from '../../core/types';
 import {
   ConnectionMetrics,
   ConnectionMetricsView,
-  latencyPolylinePoints,
 } from './ConnectionMetrics';
+import { latencyPolylinePoints } from './latency-utils';
 
 beforeEach(() => {
   cleanup();
