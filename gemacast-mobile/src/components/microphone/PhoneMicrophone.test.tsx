@@ -1,0 +1,44 @@
+import { beforeEach, describe, expect, it } from 'bun:test';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { setupInvokeMock, makeDeviceInfo, makeDiscoveredStreamer, invokeCalls } from '../../__tests__/setup';
+import { Status } from '../../core/types';
+import { useAppStore } from '../../stores/app-store';
+import { PhoneMicrophone } from './PhoneMicrophone';
+
+beforeEach(() => {
+  cleanup();
+  localStorage.clear();
+  setupInvokeMock({
+    get_microphone_capture_state: {
+      permission: 'GRANTED',
+      active: false,
+      peakDb: -96,
+      rmsDb: -96,
+      error: null,
+    },
+    start_microphone_capture: undefined,
+  });
+  useAppStore.getState().init(makeDeviceInfo());
+});
+
+describe('PhoneMicrophone', () => {
+  it('stays hidden without a live PC connection', () => {
+    useAppStore.getState().setStatus(Status.Idle);
+    render(<PhoneMicrophone />);
+    expect(screen.queryByLabelText('Phone microphone')).toBeNull();
+  });
+
+  it('starts capture against the connected PC after permission is granted', async () => {
+    useAppStore.getState().setConnectedStreamer(makeDiscoveredStreamer());
+    useAppStore.getState().setStatus(Status.Connected);
+    render(<PhoneMicrophone />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Start mic' }));
+
+    await waitFor(() => {
+      expect(invokeCalls.some((call) => call.cmd === 'start_microphone_capture')).toBe(true);
+    });
+    const startCall = invokeCalls.find((call) => call.cmd === 'start_microphone_capture');
+    expect(startCall?.args).toEqual({ host: '192.168.1.10', port: 17878 });
+  });
+});
