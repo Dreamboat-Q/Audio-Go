@@ -1,0 +1,59 @@
+import { beforeEach, describe, expect, it } from 'bun:test';
+import { setupInvokeMock, makeDeviceInfo, makeDiscoveredStreamer } from '../__tests__/setup';
+import { ConnectionMode, Status } from '../core/types';
+import { useAppStore } from '../stores/app-store';
+import { NetworkController } from './network-controller';
+
+let wifiAvailable = true;
+
+beforeEach(() => {
+  wifiAvailable = true;
+  const deviceInfo = makeDeviceInfo();
+  setupInvokeMock({
+    get_network_state: () => ({
+      localIp: deviceInfo.ip,
+      networkId: 'wifi-test-network',
+      modes: { wifi: wifiAvailable, usb: false, adb: false },
+    }),
+    start_listening_for_streamers: undefined,
+    stop_listening_for_streamers: undefined,
+    disconnect_from_streamer: undefined,
+    kill_playback: undefined,
+    notify_streaming_stopped: undefined,
+  });
+  useAppStore.getState().init(deviceInfo);
+  useAppStore.getState().patch({
+    settings: {
+      ...useAppStore.getState().settings,
+      mode: ConnectionMode.Wifi,
+      autoReconnect: true,
+    },
+  });
+});
+
+describe('NetworkController', () => {
+  it('retains the last PC as an auto-reconnect target when the selected transport disappears', async () => {
+    const controller = new NetworkController();
+    await controller.refresh();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const streamer = makeDiscoveredStreamer();
+    useAppStore.getState().patch({
+      status: Status.Connected,
+      connectedStreamer: streamer,
+      lastConnectedStreamer: streamer,
+      lastConnectedMode: ConnectionMode.Wifi,
+      isSuspended: false,
+    });
+
+    wifiAvailable = false;
+    await controller.refresh();
+
+    const state = useAppStore.getState();
+    expect(state.status).toBe(Status.Listening);
+    expect(state.connectedStreamer).toBeNull();
+    expect(state.lastConnectedStreamer?.deviceId).toBe(streamer.deviceId);
+    expect(state.isSuspended).toBe(false);
+    expect(state.updateDiscoveredStreamer(streamer)?.deviceId).toBe(streamer.deviceId);
+  });
+});
