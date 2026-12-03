@@ -37,6 +37,27 @@ describe('PhoneMicrophone', () => {
     expect(screen.queryByLabelText('Phone microphone')).toBeNull();
   });
 
+
+  it('warns when the raw microphone peak approaches full scale', async () => {
+    setupInvokeMock({
+      get_microphone_capture_state: {
+        permission: 'GRANTED',
+        active: true,
+        peakDb: -0.2,
+        rmsDb: -18,
+        error: null,
+        noiseSuppression: true,
+        agc: false,
+        aec: false,
+      },
+    });
+    useAppStore.getState().setConnectedStreamer(makeDiscoveredStreamer());
+    useAppStore.getState().setStatus(Status.Connected);
+    render(<PhoneMicrophone />);
+
+    expect(await screen.findByText(/Near clipping/)).toBeTruthy();
+  });
+
   it('starts capture against the connected PC after permission is granted', async () => {
     useAppStore.getState().setConnectedStreamer(makeDiscoveredStreamer());
     useAppStore.getState().setStatus(Status.Connected);
