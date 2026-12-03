@@ -30,6 +30,12 @@ export function PhoneMicrophone() {
   const [mic, setMic] = useState(INITIAL_STATE);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [gainDb, setGainDb] = useState(0);
+  const [limiter, setLimiter] = useState(true);
+  const [noiseSuppression, setNoiseSuppression] = useState(true);
+  const [agc, setAgc] = useState(false);
+  const [aec, setAec] = useState(false);
+  const [inputSource, setInputSource] = useState('MIC');
 
   const host = useMemo(() => {
     if (!streamer?.addr) return null;
@@ -97,7 +103,16 @@ export function PhoneMicrophone() {
         );
       }
 
-      await tauriBridge.startMicrophoneCapture({ host, port: 17878 });
+      await tauriBridge.startMicrophoneCapture({
+        host,
+        port: 17878,
+        gainDb,
+        limiter,
+        noiseSuppression,
+        agc,
+        aec,
+        inputSource,
+      });
       setMessage('Connecting to PC microphone input…');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error));
@@ -151,6 +166,64 @@ export function PhoneMicrophone() {
           </div>
         </div>
       )}
+
+      <details className="rounded-md border border-border/60 px-3 py-2">
+        <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
+          Microphone processing
+        </summary>
+        <div className="mt-3 flex flex-col gap-3">
+          <label className="flex items-center justify-between gap-3 text-xs">
+            <span>Input gain</span>
+            <span className="tabular-nums">{gainDb > 0 ? '+' : ''}{gainDb} dB</span>
+          </label>
+          <input
+            aria-label="Microphone input gain"
+            type="range"
+            min={-24}
+            max={12}
+            step={1}
+            value={gainDb}
+            disabled={active || busy}
+            onChange={(event) => setGainDb(Number(event.currentTarget.value))}
+            className="w-full accent-primary disabled:opacity-50"
+          />
+          <label className="flex items-center justify-between gap-3 text-xs">
+            <span>Limiter</span>
+            <input type="checkbox" checked={limiter} disabled={active || busy} onChange={(event) => setLimiter(event.currentTarget.checked)} />
+          </label>
+          <label className="flex items-center justify-between gap-3 text-xs">
+            <span>Noise suppression (Android effect)</span>
+            <input type="checkbox" checked={noiseSuppression} disabled={active || busy} onChange={(event) => setNoiseSuppression(event.currentTarget.checked)} />
+          </label>
+          <label className="flex items-center justify-between gap-3 text-xs">
+            <span>Automatic gain control (Android effect)</span>
+            <input type="checkbox" checked={agc} disabled={active || busy} onChange={(event) => setAgc(event.currentTarget.checked)} />
+          </label>
+          <label className="flex items-center justify-between gap-3 text-xs">
+            <span>Echo cancellation (Android effect)</span>
+            <input type="checkbox" checked={aec} disabled={active || busy} onChange={(event) => setAec(event.currentTarget.checked)} />
+          </label>
+          <label className="flex items-center justify-between gap-3 text-xs">
+            <span>Input source</span>
+            <select
+              aria-label="Microphone input source"
+              value={inputSource}
+              disabled={active || busy}
+              onChange={(event) => setInputSource(event.currentTarget.value)}
+              className="rounded border border-border bg-background px-2 py-1"
+            >
+              <option value="MIC">Standard microphone</option>
+              <option value="VOICE_COMMUNICATION">Voice communication</option>
+              <option value="VOICE_RECOGNITION">Voice recognition</option>
+              <option value="CAMCORDER">Camcorder</option>
+              <option value="UNPROCESSED">Unprocessed</option>
+            </select>
+          </label>
+          <p className="text-[11px] text-muted-foreground">
+            Android noise suppression, AGC and AEC are device-dependent. Unsupported effects are skipped.
+          </p>
+        </div>
+      </details>
 
       {(message || mic.error) && (
         <p role="status" className="text-xs text-status-warn">
