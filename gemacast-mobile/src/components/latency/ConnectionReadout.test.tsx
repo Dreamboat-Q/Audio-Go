@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, mock } from 'bun:test';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import { useAppStore } from '../../stores/app-store';
 import { Status } from '../../core/types';
 import { ConnectionReadout } from './ConnectionReadout';
@@ -114,11 +114,13 @@ describe('ConnectionReadout', () => {
     // Closed by default — the card must not open with a modal already up.
     expect(screen.queryByText('Connection Metrics')).toBeNull();
 
-    fireEvent.click(screen.getByLabelText('Help'));
-    expect(await screen.findByText('Connection Metrics')).toBeTruthy();
+    act(() => {
+      fireEvent.click(screen.getByLabelText('Help'));
+    });
+    expect(screen.getByText('Connection Metrics')).toBeTruthy();
     // Asserting on a phrase from the body proves the right entry was opened,
     // not merely that some dialog rendered.
-    expect(await screen.findByText(/Shows n\/a on ADB/)).toBeTruthy();
+    expect(screen.getByText(/Shows n\/a on ADB/)).toBeTruthy();
   });
 
   it('withdraws the help button along with the metrics it explains', () => {
