@@ -17,8 +17,6 @@ import java.net.Socket
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 import kotlin.math.log10
-import kotlin.math.pow
-import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 internal data class MicrophoneConfig(
@@ -54,7 +52,6 @@ internal class MicrophoneCapture(
         private const val SAMPLE_RATE = 48_000
         private const val FRAME_SAMPLES = 960
         private const val FRAME_BYTES = FRAME_SAMPLES * 2
-        private const val LIMITER_CEILING = 0.98
     }
 
     private val running = AtomicBoolean(false)
