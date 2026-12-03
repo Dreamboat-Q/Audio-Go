@@ -280,8 +280,9 @@ impl AudioCaptureInstance {
         // AudioRelay exposes the same "regularly play an inaudible tone" workaround
         // for receivers that suspend playback after prolonged digital silence.
         // The low-level 20 Hz pilot tone is injected only into idle frames; real PC
-        // audio is passed through unchanged. 22ms keeps the existing idle-frame cadence.
-        let mut silence_interval = tokio::time::interval(tokio::time::Duration::from_millis(22));
+        // audio is passed through unchanged. Match the 10ms PCM frame cadence so
+        // the receiver gets a continuous stream rather than periodic gaps.
+        let mut silence_interval = tokio::time::interval(CapturedFrame::DURATION);
         silence_interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
 
         // The capture counters are reported from here and never from the capture
@@ -346,7 +347,7 @@ impl AudioCaptureInstance {
                     }
                 },
                 _ = silence_interval.tick() => {
-                    // No real audio received for 22ms. Send a very low-level pilot
+                    // No real audio received for one frame interval. Send a very low-level pilot
                     // tone instead of pure digital zero so Android does not suspend
                     // its output path after prolonged silence.
                     let has_pcm_listeners = pcm_broadcast_tx.receiver_count() > 0;
