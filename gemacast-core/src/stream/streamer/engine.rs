@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc;
 
@@ -16,13 +17,17 @@ use super::stream_session::StreamSession;
 struct CaptureRecoveryState {
     attempts: u32,
     next_retry_at: Instant,
+    tcp_channels: HashMap<DeviceId, tokio::sync::broadcast::Sender<Arc<Vec<u8>>>>,
 }
 
 impl CaptureRecoveryState {
-    fn new() -> Self {
+    fn new(
+        tcp_channels: HashMap<DeviceId, tokio::sync::broadcast::Sender<Arc<Vec<u8>>>>,
+    ) -> Self {
         Self {
             attempts: 0,
             next_retry_at: Instant::now() + capture_recovery_delay(0),
+            tcp_channels,
         }
     }
 }
@@ -387,21 +392,33 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
                 generation,
                 message,
             } => {
-                if !self.pool.evict_failed_source(&source, generation).await {
-                    return;
-                }
                 let affected: Vec<_> = self
                     .active_player_sessions
                     .iter()
                     .filter(|(_, session)| session.source == source)
-                    .map(|(device_id, _)| device_id.clone())
+                    .map(|(device_id, session)| (device_id.clone(), session.clone()))
                     .collect();
+                let tcp_channels: HashMap<_, _> = affected
+                    .iter()
+                    .filter(|(_, session)| session.target_addr.is_none())
+                    .filter_map(|(device_id, _)| {
+                        self.pool
+                            .tcp_broadcaster(&source, device_id)
+                            .map(|channel| (device_id.clone(), channel))
+                    })
+                    .collect();
+                if !self.pool.evict_failed_source(&source, generation).await {
+                    return;
+                }
                 if source == AudioSource::Desktop && !affected.is_empty() {
                     // Desktop loopback can be invalidated when the default output
                     // endpoint is removed or switched. Keep player sessions alive and
-                    // retry capture silently; do not force every phone to reconnect.
-                    self.pending_capture_recovery
-                        .insert(source.clone(), CaptureRecoveryState::new());
+                    // retry capture silently; reuse existing TCP broadcast channels so
+                    // ADB/USB consumers do not need a new connection either.
+                    self.pending_capture_recovery.insert(
+                        source.clone(),
+                        CaptureRecoveryState::new(tcp_channels),
+                    );
                     tracing::warn!(
                         affected_players = affected.len(),
                         %message,
@@ -409,7 +426,7 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
                     );
                     return;
                 }
-                for device_id in affected {
+                for (device_id, _) in affected {
                     let generation = self.session_generations.remove(&device_id);
                     self.active_player_sessions.remove(&device_id);
                     self.error_notifier
@@ -486,9 +503,13 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
             let mut retry_error = None;
             for (device_id, session) in &sessions {
                 let target = session.target(device_id);
+                let reusable_channel = self
+                    .pending_capture_recovery
+                    .get(&source)
+                    .and_then(|state| state.tcp_channels.get(device_id).cloned());
                 if let Err(error) = self
                     .pool
-                    .subscribe(source.clone(), target, session.bitrate)
+                    .subscribe_with_channel(source.clone(), target, session.bitrate, reusable_channel)
                     .await
                 {
                     retry_error = Some(error.to_string());

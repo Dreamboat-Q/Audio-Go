@@ -46,7 +46,7 @@ impl<F: CaptureFactory> CapturePool<F> {
             .await
     }
 
-    async fn subscribe_with_channel(
+    pub(crate) async fn subscribe_with_channel(
         &mut self,
         source: AudioSource,
         target: TargetId,
