@@ -99,6 +99,7 @@ describe('ConnectionMetrics', () => {
     });
     useAppStore.getState().updateMetrics({
       bufferMs: 8,
+      networkRttMs: 50,
       outputBufferMs: 4,
       jitterMs: 1,
     });
