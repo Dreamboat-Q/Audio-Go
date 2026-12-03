@@ -1,6 +1,9 @@
 #[cfg(target_os = "windows")]
 pub mod wasapi_endpoint;
 
+#[cfg(target_os = "windows")]
+pub mod session_keepalive;
+
 #[cfg(target_os = "linux")]
 pub mod wpctl;
 
