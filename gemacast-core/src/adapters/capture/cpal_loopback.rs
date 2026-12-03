@@ -164,7 +164,10 @@ pub fn create_cpal_loopback()
     // manufacturer, driver and interface type too, but only the name is logged. The rest
     // is worth adding the day a field report turns out to hinge on which driver was in
     // play; it is noise until then.
-    let initial_device_name = device.description().ok().map(|description| description.name().to_owned());
+    let initial_device_name = device
+        .description()
+        .ok()
+        .map(|description| description.name().to_owned());
     let device_name = initial_device_name
         .clone()
         .unwrap_or_else(|| "<unnamed>".to_owned());
@@ -211,7 +214,10 @@ pub fn create_cpal_loopback()
                     }
 
                     let current_name = host.default_output_device().and_then(|current| {
-                        current.description().ok().map(|description| description.name().to_owned())
+                        current
+                            .description()
+                            .ok()
+                            .map(|description| description.name().to_owned())
                     });
                     if default_output_changed(&initial_name, current_name.as_deref()) {
                         tracing::info!(
