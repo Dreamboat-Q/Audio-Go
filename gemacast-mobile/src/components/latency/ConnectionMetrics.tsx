@@ -1,20 +1,13 @@
 import { useEffect, useState } from 'react';
-import { latencyPolylinePoints, validLatencyMs } from './latency-utils';
+import {
+  calculatePathLatencyMs,
+  latencyPolylinePoints,
+  knownMinimumLatencyMs,
+  validLatencyMs,
+} from './latency-utils';
 import type { Metrics } from '../../core/types';
 import { Status } from '../../core/types';
 import { useAppStore } from '../../stores/app-store';
-
-function pathLatencyMs(metrics: Metrics, loopback: boolean): number | null {
-  const phoneBufferMs = validLatencyMs(metrics.bufferMs);
-  const outputBufferMs = validLatencyMs(metrics.outputBufferMs);
-  if (phoneBufferMs === null || outputBufferMs === null) return null;
-
-  const knownMinimum = phoneBufferMs + outputBufferMs;
-  const networkRttMs = validLatencyMs(metrics.networkRttMs);
-  return networkRttMs !== null && !loopback
-    ? Math.round(knownMinimum + networkRttMs / 2)
-    : Math.round(knownMinimum);
-}
 
 function bandColor(ms: number | null, warn: number, lost: number): string {
   if (ms === null) return 'text-muted-foreground/50';
@@ -45,13 +38,10 @@ export function ConnectionMetricsView({
   const networkRttMs = validLatencyMs(metrics.networkRttMs);
   const jitterMs = validLatencyMs(metrics.jitterMs);
   const validHistory = history.filter((value) => validLatencyMs(value) !== null);
-  const knownMinimum =
-    phoneBufferMs !== null && outputBufferMs !== null
-      ? Math.round(phoneBufferMs + outputBufferMs)
-      : null;
+  const knownMinimum = knownMinimumLatencyMs(metrics.bufferMs, metrics.outputBufferMs);
   const estimatedPath =
-    knownMinimum !== null && networkRttMs !== null && !loopback
-      ? Math.round(knownMinimum + networkRttMs / 2)
+    networkRttMs !== null
+      ? calculatePathLatencyMs(metrics.bufferMs, metrics.outputBufferMs, networkRttMs, loopback)
       : null;
   const mainValue =
     estimatedPath !== null
@@ -190,14 +180,24 @@ function VisibleConnectionMetrics({
 }) {
   const [history, setHistory] = useState<number[]>(() => {
     const state = useAppStore.getState();
-    const initial = pathLatencyMs(state.metrics, state.networkLinkPair?.effective === 'adb');
+    const initial = calculatePathLatencyMs(
+      state.metrics.bufferMs,
+      state.metrics.outputBufferMs,
+      state.metrics.networkRttMs,
+      state.networkLinkPair?.effective === 'adb',
+    );
     return initial === null ? [] : [initial];
   });
 
   useEffect(() => {
     const sample = () => {
       const state = useAppStore.getState();
-      const value = pathLatencyMs(state.metrics, state.networkLinkPair?.effective === 'adb');
+      const value = calculatePathLatencyMs(
+        state.metrics.bufferMs,
+        state.metrics.outputBufferMs,
+        state.metrics.networkRttMs,
+        state.networkLinkPair?.effective === 'adb',
+      );
       if (value !== null) {
         setHistory((previous) => [...previous.slice(-59), value]);
       }
