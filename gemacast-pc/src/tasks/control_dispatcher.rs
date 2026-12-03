@@ -531,7 +531,9 @@ fn read_pc_output_state() -> Option<gemacast_core::ports::output_volume::OutputV
         gemacast_core::adapters::output_volume::PlatformOutputVolumeReader::new().read_state()
     }
     #[cfg(target_os = "android")]
-    { None }
+    {
+        None
+    }
 }
 
 fn platform_supports_process_capture() -> bool {

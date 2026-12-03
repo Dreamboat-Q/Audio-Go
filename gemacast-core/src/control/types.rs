@@ -144,7 +144,7 @@ pub enum WsEvent {
         level: f32,
         #[serde(default)]
         muted: bool,
-    }
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
