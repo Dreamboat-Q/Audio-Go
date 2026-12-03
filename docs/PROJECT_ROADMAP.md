@@ -31,12 +31,12 @@ Status meanings:
 |---|---|---|---|
 | 8 | Phone microphone enable/disable | Partial | Android runtime permission, foreground-service capture, and a connection-screen start/stop control are implemented; verify on a real Android device and test stop/restart edge cases. |
 | 9 | Microphone audio routing and focus arbitration | Partial | Microphone foreground-service lifecycle coexists with PC playback and releases on stop/task removal; explicit focus arbitration and input-route-change recovery remain. |
-| 10 | Microphone gain | Not started | Adjustable input gain with safe clipping headroom. |
-| 11 | Limiter | Not started | Peaks are bounded without introducing avoidable pumping or latency. |
-| 12 | Noise reduction | Not started | Selectable noise suppression with a bypass and measurable CPU/latency cost. |
-| 13 | Automatic gain control (AGC) | Not started | Optional level normalization that does not fight manual gain or limiter. |
-| 14 | Acoustic echo cancellation (AEC) | Not started | Echo cancellation is evaluated for the actual phone/PC routing topology; no claim of AEC where reference audio is unavailable. |
-| 15 | Microphone input mode selection | Not started | Expose supported Android input sources/modes and handle unsupported modes safely. |
+| 10 | Microphone gain | Partial | Android input gain is adjustable from -24 to +12 dB and is applied before transport; validate gain calibration and headroom on devices. |
+| 11 | Limiter | Partial | A frame-peak limiter with a smoothed release bounds PCM16 output; tune attack/release and verify distortion/pumping on real speech. |
+| 12 | Noise reduction | Partial | Selectable Android NoiseSuppressor effect with bypass and runtime active-state reporting; device coverage and CPU/latency cost remain to be measured. |
+| 13 | Automatic gain control (AGC) | Partial | Selectable Android AutomaticGainControl effect with bypass and runtime active-state reporting; interaction with manual gain/limiter needs device testing. |
+| 14 | Acoustic echo cancellation (AEC) | Partial | Selectable Android AcousticEchoCanceler effect with runtime active-state reporting; effectiveness depends on the Android audio route and available reference signal. |
+| 15 | Microphone input mode selection | Partial | Exposes MIC, VOICE_COMMUNICATION, VOICE_RECOGNITION, CAMCORDER, and UNPROCESSED sources; verify actual routing/support on each Android device. |
 | 16 | Input meters and clipping diagnostics | Partial | Android reports peak/RMS levels and displays live meters; clipping threshold/hold indicators and device validation remain. |
 | 17 | Windows virtual microphone output | Partial | Reverse PCM is rendered to VB-Audio Virtual Cable CABLE Input so Windows apps can select CABLE Output; the third-party driver is not bundled and real-device validation remains. |
 
@@ -72,7 +72,7 @@ Compare LAN Audio, Audio Share, Audio Relay, and Gemacast feature-by-feature. Re
 ## Microphone implementation snapshot
 
 - Draft PR: [#2 — Android phone microphone input to Windows](https://github.com/Dreamboat-Q/Audio-Go/pull/2).
-- Android capture: 48 kHz mono PCM16, 20 ms frames, runtime RECORD_AUDIO permission, microphone foreground-service type, peak/RMS readout.
+- Android capture: 48 kHz mono PCM16, 20 ms frames, runtime RECORD_AUDIO permission, microphone foreground-service type, peak/RMS readout, -24 to +12 dB input gain, frame limiter, selectable Android NS/AGC/AEC effects, and input-source selection.
 - Windows receive: TCP 17878, TCP_NODELAY, fixed-size frames, bounded 60 ms ring buffer, CPAL output to VB-Audio Virtual Cable CABLE Input.
 - Setup requirement: install VB-Audio Virtual Cable separately and set CABLE Input to 48 kHz stereo. Audio-Go does not bundle or install the driver.
-- Not yet implemented in this slice: software gain, limiter, noise suppression, AGC, AEC, input source selection, authentication, and reconnect policy.
+- Still pending: calibration and real-device validation for gain/limiter/effects, audio-focus arbitration, effect latency/CPU measurements, authentication, and reconnect policy.
