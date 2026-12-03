@@ -12,7 +12,6 @@ use super::command::{AudioStreamCommand, StreamSessionFailure, TcpBroadcastLease
 use super::failure::StreamTaskFailure;
 use super::stream_session::StreamSession;
 
-
 #[derive(Debug)]
 struct CaptureRecoveryState {
     attempts: u32,
@@ -462,7 +461,6 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
         }
     }
 
-
     async fn retry_pending_capture_recoveries(&mut self) {
         let now = Instant::now();
         let due_sources: Vec<_> = self
@@ -595,7 +593,6 @@ mod tests {
         }
     }
 
-
     #[test]
     fn desktop_capture_recovery_backoff_grows_then_caps() {
         assert_eq!(capture_recovery_delay(0), Duration::from_millis(500));
@@ -633,9 +630,11 @@ mod tests {
             })
             .await;
 
-        assert!(engine.active_player_sessions.contains_key(&DeviceId(
-            "desktop-recovery-device".to_string()
-        )));
+        assert!(
+            engine
+                .active_player_sessions
+                .contains_key(&DeviceId("desktop-recovery-device".to_string()))
+        );
         assert!(engine.pending_capture_recovery.contains_key(&source));
         assert!(!engine.pool.instances.contains_key(&source));
 
