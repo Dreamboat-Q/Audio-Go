@@ -143,8 +143,16 @@ export const tauriBridge = {
       error: string | null;
     }>('get_microphone_capture_state'),
 
-  startMicrophoneCapture: (args: { host: string; port?: number }) =>
-    invoke('start_microphone_capture', args),
+  startMicrophoneCapture: (args: {
+    host: string;
+    port?: number;
+    gainDb?: number;
+    limiter?: boolean;
+    noiseSuppression?: boolean;
+    agc?: boolean;
+    aec?: boolean;
+    inputSource?: string;
+  }) => invoke('start_microphone_capture', args),
 
   stopMicrophoneCapture: () => invoke('stop_microphone_capture'),
 };
