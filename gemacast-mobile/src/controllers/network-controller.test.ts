@@ -60,6 +60,7 @@ describe('NetworkController', () => {
     expect(commands).toContain('start_listening_for_streamers');
     expect(useAppStore.getState().lastConnectedStreamer?.deviceId).toBe(streamer.deviceId);
     expect(useAppStore.getState().status).toBe(Status.Listening);
+    expect(useAppStore.getState().isSuspended).toBe(false);
   });
 
   it('preserves the auto-reconnect target after temporary Wi-Fi loss', async () => {

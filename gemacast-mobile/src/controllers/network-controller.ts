@@ -109,6 +109,7 @@ export class NetworkController {
       connectedStreamer: null,
       lastConnectedStreamer: state.lastConnectedStreamer ?? state.connectedStreamer,
       status: Status.Listening,
+      isSuspended: false,
     });
     await discoveryController.stop();
     void discoveryController.start(state.settings.mode);
@@ -153,6 +154,9 @@ export class NetworkController {
       isNetworkAvailable: false,
       connectionHealth: 'lost',
       discoveredStreamers: [],
+      // Prevent a late WebSocket close from treating a transient network loss
+      // as an intentional disconnect and forgetting the auto-reconnect target.
+      isSuspended: true,
     });
     if (
       state.connectedStreamer ||
