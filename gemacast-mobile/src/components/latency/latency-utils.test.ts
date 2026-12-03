@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { latencyPolylinePoints, validLatencyMs } from './latency-utils';
+import {
+  calculatePathLatencyMs,
+  knownMinimumLatencyMs,
+  latencyPolylinePoints,
+  validLatencyMs,
+} from './latency-utils';
 
 describe('validLatencyMs', () => {
   it('accepts finite non-negative latency readings, including zero', () => {
@@ -28,5 +33,26 @@ describe('latencyPolylinePoints', () => {
 
   it('keeps a flat series inside the chart bounds', () => {
     expect(latencyPolylinePoints([20, 20])).toBe('0.0,26.0 120.0,26.0');
+  });
+});
+
+describe('latency calculations', () => {
+  it('uses the same unrounded components for the estimate and known minimum', () => {
+    expect(knownMinimumLatencyMs(20.4, 8.4)).toBe(29);
+    expect(calculatePathLatencyMs(20.4, 8.4, 9, false)).toBe(33);
+  });
+
+  it('does not add network RTT for loopback connections', () => {
+    expect(calculatePathLatencyMs(20.4, 8.4, 100, true)).toBe(29);
+  });
+
+  it('falls back to the known minimum when RTT is unavailable or invalid', () => {
+    expect(calculatePathLatencyMs(20, 8, null, false)).toBe(28);
+    expect(calculatePathLatencyMs(20, 8, Number.NaN, false)).toBe(28);
+  });
+
+  it('returns no estimate when either required buffer measurement is invalid', () => {
+    expect(calculatePathLatencyMs(Number.NaN, 8, 10, false)).toBeNull();
+    expect(calculatePathLatencyMs(20, -1, 10, false)).toBeNull();
   });
 });
