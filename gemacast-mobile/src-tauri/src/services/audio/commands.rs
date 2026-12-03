@@ -374,12 +374,24 @@ pub fn start_microphone_capture(
     app: tauri::AppHandle,
     host: String,
     port: Option<u16>,
+    gain_db: Option<f32>,
+    limiter: Option<bool>,
+    noise_suppression: Option<bool>,
+    agc: Option<bool>,
+    aec: Option<bool>,
+    input_source: Option<String>,
 ) -> Result<(), String> {
     #[cfg(target_os = "android")]
     {
         let payload = serde_json::json!({
             "host": host,
             "port": port.unwrap_or(17878),
+            "gainDb": gain_db.unwrap_or(0.0).clamp(-24.0, 12.0),
+            "limiter": limiter.unwrap_or(true),
+            "noiseSuppression": noise_suppression.unwrap_or(true),
+            "agc": agc.unwrap_or(false),
+            "aec": aec.unwrap_or(false),
+            "inputSource": input_source.unwrap_or_else(|| "MIC".to_string()),
         })
         .to_string();
         crate::services::discovery::native::call_native_string_method(
@@ -391,7 +403,7 @@ pub fn start_microphone_capture(
     }
     #[cfg(not(target_os = "android"))]
     {
-        let _ = (app, host, port);
+        let _ = (app, host, port, gain_db, limiter, noise_suppression, agc, aec, input_source);
         Err("Phone microphone capture is available in the Android app".to_string())
     }
 }
