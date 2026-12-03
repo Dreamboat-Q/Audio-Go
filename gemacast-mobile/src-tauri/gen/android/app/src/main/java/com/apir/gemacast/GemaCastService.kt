@@ -317,7 +317,15 @@ class GemaCastService : Service() {
                 val host = intent.getStringExtra("MIC_HOST")
                 val port = intent.getIntExtra("MIC_PORT", 17878)
                 if (!host.isNullOrBlank() && port in 1..65535) {
-                    startMicrophoneCapture(host, port)
+                    val config = MicrophoneConfig(
+                        gainDb = intent.getFloatExtra("MIC_GAIN_DB", 0f),
+                        limiter = intent.getBooleanExtra("MIC_LIMITER", true),
+                        noiseSuppression = intent.getBooleanExtra("MIC_NOISE_SUPPRESSION", true),
+                        agc = intent.getBooleanExtra("MIC_AGC", false),
+                        aec = intent.getBooleanExtra("MIC_AEC", false),
+                        inputSource = intent.getStringExtra("MIC_INPUT_SOURCE") ?: "MIC",
+                    )
+                    startMicrophoneCapture(host, port, config)
                 } else {
                     microphoneError = "Invalid PC address or microphone port"
                 }
