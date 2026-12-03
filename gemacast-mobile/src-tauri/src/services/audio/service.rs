@@ -395,10 +395,6 @@ impl AudioService {
         Ok(())
     }
 
-    pub async fn apply_pc_output_volume(&self, level: f32) -> Result<(), String> {
-        self.apply_pc_output_state(level, false).await
-    }
-
     pub async fn apply_pc_output_state(&self, level: f32, muted: bool) -> Result<(), String> {
         VolumeController::apply_pc_state(&self.volume_mix, self.session.as_ref(), level, muted)
             .await;

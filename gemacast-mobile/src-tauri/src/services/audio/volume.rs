@@ -55,13 +55,6 @@ impl VolumeController {
         }
     }
 
-    pub async fn apply_pc_level(
-        volume_mix: &std::sync::Mutex<VolumeMix>,
-        session: &dyn SessionManager,
-        level: f32,
-    ) {
-        Self::apply_pc_state(volume_mix, session, level, false).await;
-    }
 }
 
 #[cfg(test)]
