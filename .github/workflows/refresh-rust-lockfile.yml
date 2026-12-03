@@ -1,0 +1,51 @@
+name: Refresh Patched Rust Dependencies
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-lockfile:
+    if: ${{ contains(github.event.head_commit.message, '[lock-refresh]') }}
+    name: Update patched Rust dependencies
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: true
+      - name: Resolve pinned Rust version
+        id: rust
+        shell: bash
+        run: sed -n 's/^channel = "\\(.*\\)"/version=\\1/p' rust-toolchain.toml >> "$GITHUB_OUTPUT"
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ steps.rust.outputs.version }}
+      - name: Update dependencies to patched releases
+        run: |
+          set -euo pipefail
+          cargo update -p cookie --precise 0.18.3
+          cargo update -p quinn-proto --precise 0.11.19
+          cargo update -p quinn-udp --precise 0.5.16
+          cargo update -p rustls --precise 0.23.46
+          cargo update -p rustls-webpki --precise 0.103.16
+          cargo update -p url --precise 2.5.9
+          cargo update -p webpki-roots --precise 1.0.10
+          cargo update -p rustix --precise 1.1.6
+          cargo update -p tokio --precise 1.53.3
+      - name: Commit updated lockfile
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Cargo.lock
+          if git diff --cached --quiet; then
+            echo "Cargo.lock already contains the patched dependency versions."
+            exit 0
+          fi
+          git commit -m "fix(deps): update patched Rust security dependencies"
+          git push origin HEAD:main
