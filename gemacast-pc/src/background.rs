@@ -413,10 +413,13 @@ impl EngineReady {
     async fn spawn_tasks_and_run(self) {
         #[cfg(target_os = "windows")]
         let _audio_session_keepalive =
-            match gemacast_core::adapters::output_volume::session_keepalive::SessionKeepalive::start() {
+            match gemacast_core::adapters::output_volume::session_keepalive::SessionKeepalive::start(
+            ) {
                 Ok(keepalive) => Some(keepalive),
                 Err(error) => {
-                    tracing::warn!("[AudioSession] Could not start render-session keepalive: {error}");
+                    tracing::warn!(
+                        "[AudioSession] Could not start render-session keepalive: {error}"
+                    );
                     None
                 }
             };
