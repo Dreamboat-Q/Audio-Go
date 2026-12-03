@@ -65,7 +65,9 @@ impl SessionKeepalive {
                 )
             }
             format => {
-                return Err(format!("Unsupported default render sample format: {format:?}"));
+                return Err(format!(
+                    "Unsupported default render sample format: {format:?}"
+                ));
             }
         }
         .map_err(|error| format!("Could not create Audio-Go render session: {error}"))?;
@@ -157,8 +159,7 @@ mod tests {
         let mut phase = 0.0;
         let mut samples = vec![0.0; 96_000];
         fill_tone(&mut samples, 2, 48_000.0, &mut phase);
-        let mean = samples.iter().map(|sample| *sample as f64).sum::<f64>()
-            / samples.len() as f64;
+        let mean = samples.iter().map(|sample| *sample as f64).sum::<f64>() / samples.len() as f64;
         assert!(mean.abs() < 1e-6);
     }
 }
