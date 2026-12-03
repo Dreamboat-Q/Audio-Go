@@ -110,6 +110,7 @@ internal class MicrophoneCapture(
             )
             localRecorder = audioRecord
             recorder = audioRecord
+            if (!running.get()) return
             check(audioRecord.state == AudioRecord.STATE_INITIALIZED) {
                 "Android could not initialize the microphone recorder"
             }
@@ -137,14 +138,7 @@ internal class MicrophoneCapture(
                 )
             )
 
-            val connected = Socket()
-            connected.tcpNoDelay = true
-            connected.keepAlive = true
-            // Publish before connect so stop() can close the socket during the timeout.
-            socket = connected
-            connected.connect(InetSocketAddress(host, port), 5_000)
             if (!running.get()) return
-            output = connected.getOutputStream()
 
             audioRecord.startRecording()
             val frame = ShortArray(FRAME_SAMPLES)
@@ -153,38 +147,77 @@ internal class MicrophoneCapture(
             var limiterGain = 1.0
 
             while (running.get()) {
-                val read = audioRecord.read(frame, filled, FRAME_SAMPLES - filled, AudioRecord.READ_BLOCKING)
-                if (read < 0) throw IllegalStateException("AudioRecord.read failed: $read")
-                if (read == 0) continue
-                filled += read
-                if (filled < FRAME_SAMPLES) continue
+                val connected = Socket()
+                socket = connected
+                try {
+                    connected.tcpNoDelay = true
+                    connected.keepAlive = true
+                    // Publish before connect so stop() can close the socket during the timeout.
+                    connected.connect(InetSocketAddress(host, port), 5_000)
+                    if (!running.get()) break
+                    output = connected.getOutputStream()
+                } catch (error: java.io.IOException) {
+                    if (running.get()) {
+                        Log.w(TAG, "Microphone transport disconnected; retrying", error)
+                    }
+                    try { connected.close() } catch (_: Exception) {}
+                    if (socket === connected) socket = null
+                    output = null
+                    if (running.get()) Thread.sleep(1_000)
+                    continue
+                }
 
-                limiterGain = MicrophoneDsp.processFrame(
+                var filled = 0
+                while (running.get() && !connected.isClosed) {
+                    val read = audioRecord.read(frame, filled, FRAME_SAMPLES - filled, AudioRecord.READ_BLOCKING)
+                    if (read < 0) {
+                        if (running.get()) throw IllegalStateException("AudioRecord.read failed: $read")
+                        break
+                    }
+                    if (read == 0) continue
+                    filled += read
+                    if (filled < FRAME_SAMPLES) continue
+
+                    var inputPeak = 0.0
+                    for (sample in frame) {
+                        inputPeak = maxOf(inputPeak, abs(sample.toDouble()) / 32768.0)
+                    }
+
+                    limiterGain = MicrophoneDsp.processFrame(
                     frame,
                     config.gainDb,
                     config.limiter,
                     limiterGain,
                 )
 
-                var peak = 0.0
-                var sumSquares = 0.0
-                for (index in frame.indices) {
-                    val processed = frame[index].toInt()
-                    val magnitude = abs(processed.toDouble()) / 32768.0
-                    peak = maxOf(peak, magnitude)
-                    sumSquares += magnitude * magnitude
-                    bytes[index * 2] = (processed and 0xff).toByte()
-                    bytes[index * 2 + 1] = ((processed ushr 8) and 0xff).toByte()
+                    var sumSquares = 0.0
+                    for (index in frame.indices) {
+                        val processed = frame[index].toInt()
+                        val magnitude = abs(processed.toDouble()) / 32768.0
+                        sumSquares += magnitude * magnitude
+                        bytes[index * 2] = (processed and 0xff).toByte()
+                        bytes[index * 2 + 1] = ((processed ushr 8) and 0xff).toByte()
+                    }
+
+                    val rms = sqrt(sumSquares / FRAME_SAMPLES)
+                    val peakDb = if (inputPeak > 0.0) (20.0 * log10(inputPeak)).toFloat() else -96f
+                    val rmsDb = if (rms > 0.0) (20.0 * log10(rms)).toFloat() else -96f
+                    onLevel(peakDb, rmsDb)
+
+                    try {
+                        output?.write(bytes)
+                        output?.flush()
+                    } catch (error: java.io.IOException) {
+                        Log.w(TAG, "Microphone transport write failed; reconnecting", error)
+                        break
+                    }
+                    filled = 0
                 }
 
-                val rms = sqrt(sumSquares / FRAME_SAMPLES)
-                val peakDb = if (peak > 0.0) (20.0 * log10(peak)).toFloat() else -96f
-                val rmsDb = if (rms > 0.0) (20.0 * log10(rms)).toFloat() else -96f
-                onLevel(peakDb, rmsDb)
-
-                output?.write(bytes)
-                output?.flush()
-                filled = 0
+                output = null
+                if (socket === connected) socket = null
+                try { connected.close() } catch (_: Exception) {}
+                if (running.get()) Thread.sleep(1_000)
             }
         } catch (error: Exception) {
             if (running.get()) {
