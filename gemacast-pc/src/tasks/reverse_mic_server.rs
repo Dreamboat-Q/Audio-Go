@@ -18,9 +18,9 @@ pub fn spawn(set: &mut JoinSet<()>) {
 }
 
 async fn run() -> Result<(), String> {
-    let listener = TcpListener::bind(LISTEN_ADDR)
-        .await
-        .map_err(|error| format!("Could not bind reverse microphone port {LISTEN_ADDR}: {error}"))?;
+    let listener = TcpListener::bind(LISTEN_ADDR).await.map_err(|error| {
+        format!("Could not bind reverse microphone port {LISTEN_ADDR}: {error}")
+    })?;
     tracing::info!("[ReverseMic] Listening on {LISTEN_ADDR}");
 
     loop {
@@ -68,7 +68,6 @@ async fn run() -> Result<(), String> {
         }
     }
 }
-
 
 fn decode_pcm16_le(bytes: &[u8], samples: &mut [i16]) -> bool {
     if bytes.len() != samples.len() * 2 {
