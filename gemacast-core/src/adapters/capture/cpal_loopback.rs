@@ -102,10 +102,10 @@ impl Drop for CpalLoopbackCapture {
         if let Some(stop) = self.device_monitor_stop.take() {
             let _ = stop.send(());
         }
-        if let Some(monitor) = self.device_monitor.take() {
-            if monitor.join().is_err() {
-                tracing::debug!("CPAL output-device monitor panicked");
-            }
+        if let Some(monitor) = self.device_monitor.take()
+            && monitor.join().is_err()
+        {
+            tracing::debug!("CPAL output-device monitor panicked");
         }
     }
 }
