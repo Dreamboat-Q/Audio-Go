@@ -21,9 +21,7 @@ struct CaptureRecoveryState {
 }
 
 impl CaptureRecoveryState {
-    fn new(
-        tcp_channels: HashMap<DeviceId, tokio::sync::broadcast::Sender<Arc<Vec<u8>>>>,
-    ) -> Self {
+    fn new(tcp_channels: HashMap<DeviceId, tokio::sync::broadcast::Sender<Arc<Vec<u8>>>>) -> Self {
         Self {
             attempts: 0,
             next_retry_at: Instant::now() + capture_recovery_delay(0),
@@ -415,10 +413,8 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
                     // endpoint is removed or switched. Keep player sessions alive and
                     // retry capture silently; reuse existing TCP broadcast channels so
                     // ADB/USB consumers do not need a new connection either.
-                    self.pending_capture_recovery.insert(
-                        source.clone(),
-                        CaptureRecoveryState::new(tcp_channels),
-                    );
+                    self.pending_capture_recovery
+                        .insert(source.clone(), CaptureRecoveryState::new(tcp_channels));
                     tracing::warn!(
                         affected_players = affected.len(),
                         %message,
@@ -509,7 +505,12 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
                     .and_then(|state| state.tcp_channels.get(device_id).cloned());
                 if let Err(error) = self
                     .pool
-                    .subscribe_with_channel(source.clone(), target, session.bitrate, reusable_channel)
+                    .subscribe_with_channel(
+                        source.clone(),
+                        target,
+                        session.bitrate,
+                        reusable_channel,
+                    )
                     .await
                 {
                     retry_error = Some(error.to_string());
