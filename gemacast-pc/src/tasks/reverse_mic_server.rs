@@ -30,41 +30,26 @@ async fn run() -> Result<(), String> {
     let mut active_client: Option<(oneshot::Sender<()>, JoinHandle<()>)> = None;
 
     loop {
-        tokio::select! {
-            accepted = listener.accept() => {
-                let (socket, peer) = accepted.map_err(|error| {
-                    format!("Reverse microphone accept failed: {error}")
-                })?;
-                socket.set_nodelay(true).map_err(|error| {
-                    format!("Could not enable TCP_NODELAY: {error}")
-                })?;
+        let (socket, peer) = listener.accept().await.map_err(|error| {
+            format!("Reverse microphone accept failed: {error}")
+        })?;
+        socket.set_nodelay(true).map_err(|error| {
+            format!("Could not enable TCP_NODELAY: {error}")
+        })?;
 
-                if let Some((cancel, mut task)) = active_client.take() {
-                    let _ = cancel.send(());
-                    let _ = (&mut task).await;
-                }
-
-                tracing::info!("[ReverseMic] Android microphone connected: {peer}");
-                let (cancel_tx, cancel_rx) = oneshot::channel();
-                active_client = Some((
-                    cancel_tx,
-                    tokio::spawn(async move {
-                        handle_client(socket, peer, cancel_rx).await;
-                    }),
-                ));
-            }
-            completed = async {
-                match active_client.as_mut() {
-                    Some((_, task)) => Some(task.await),
-                    None => std::future::pending::<Option<Result<(), tokio::task::JoinError>>>().await,
-                }
-            } => {
-                active_client = None;
-                if let Some(Err(error)) = completed {
-                    tracing::warn!("[ReverseMic] Client task failed: {error}");
-                }
-            }
+        if let Some((cancel, mut task)) = active_client.take() {
+            let _ = cancel.send(());
+            let _ = (&mut task).await;
         }
+
+        tracing::info!("[ReverseMic] Android microphone connected: {peer}");
+        let (cancel_tx, cancel_rx) = oneshot::channel();
+        active_client = Some((
+            cancel_tx,
+            tokio::spawn(async move {
+                handle_client(socket, peer, cancel_rx).await;
+            }),
+        ));
     }
 }
 
