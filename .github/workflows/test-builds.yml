@@ -21,12 +21,9 @@ jobs:
         with:
           ref: ${{ github.ref }}
           fetch-depth: 0
-      - name: Resolve pinned Rust version
-        id: rust
-        run: sed -n 's/^channel = "\\(.*\\)"/version=\\1/p' rust-toolchain.toml >> "$GITHUB_OUTPUT"
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: ${{ steps.rust.outputs.version }}
+          toolchain: 1.97.1
           components: rustfmt
       - uses: oven-sh/setup-bun@v2
         with:
