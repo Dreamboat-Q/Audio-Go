@@ -1,6 +1,5 @@
-//! Network utilities, port definitions, and ADB transport support.
+//! Network utilities and port definitions.
 
-pub mod adb;
 mod classification;
 mod interfaces;
 mod link;
