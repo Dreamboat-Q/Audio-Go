@@ -9,7 +9,6 @@ use crate::{
 use cpal::StreamError;
 #[cfg(not(target_os = "android"))]
 use cpal::traits::*;
-use tokio::sync::mpsc;
 #[cfg(target_os = "android")]
 use oboe::{
     AudioOutputCallback, AudioOutputStreamSafe, AudioStream, AudioStreamBase, AudioStreamBuilder,
@@ -20,7 +19,6 @@ use std::sync::{
     Arc,
     atomic::{AtomicBool, AtomicU32, Ordering},
 };
-#[cfg(not(target_os = "android"))]
 use tokio::sync::mpsc;
 
 #[cfg(not(target_os = "android"))]
@@ -103,7 +101,9 @@ impl AudioOutputCallback for OboeCallback {
         error: oboe::Error,
     ) {
         tracing::warn!(%error, "[Oboe] Playback route disconnected; reporting stream failure");
-        let _ = self.stream_error_tx.try_send(StreamError::DeviceNotAvailable);
+        let _ = self
+            .stream_error_tx
+            .try_send(StreamError::DeviceNotAvailable);
     }
 }
 
