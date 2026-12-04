@@ -1652,10 +1652,7 @@ mod rebuffer_resume {
     fn a_low_latency_link_profile_should_resume_at_the_same_depth_as_before() {
         const REMOVED_CAP_MS: u32 = 150;
 
-        for link in [
-            NetworkLink::Ethernet,
-            NetworkLink::Wifi5Ghz,
-        ] {
+        for link in [NetworkLink::Ethernet, NetworkLink::Wifi5Ghz] {
             let config = JitterConfig::for_link_pair(LinkPair {
                 phone: link,
                 pc: link,
