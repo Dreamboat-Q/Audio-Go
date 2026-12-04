@@ -5,7 +5,7 @@ pub mod mocks {
     use async_trait::async_trait;
     use gemacast_core::control::types::{ConnectReq, PresenceResponse};
     use gemacast_core::domain::types::{
-        AudioSource, ConnectionMode, DeviceId, DiscoveredDevice, JitterConfig, ProcessInfo,
+        AudioSource, DeviceId, DiscoveredDevice, JitterConfig, ProcessInfo,
         StreamerCapabilities,
     };
 
@@ -171,9 +171,7 @@ pub mod mocks {
     #[derive(Debug, Clone)]
     pub enum SessionCall {
         StartSession {
-            mode: ConnectionMode,
             exclusive_mode: bool,
-            is_tcp: bool,
             initial_volume: f32,
         },
         StopSession,
@@ -230,9 +228,7 @@ pub mod mocks {
     impl SessionManager for MockSessionManager {
         async fn start_session(&self, params: SessionParams) -> Result<(), String> {
             self.calls.lock().unwrap().push(SessionCall::StartSession {
-                mode: params.mode,
                 exclusive_mode: params.exclusive_mode,
-                is_tcp: params.is_tcp,
                 initial_volume: params.initial_volume,
             });
             self.start_result.lock().unwrap().clone()

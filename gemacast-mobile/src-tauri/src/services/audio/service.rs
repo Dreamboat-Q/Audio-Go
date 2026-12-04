@@ -733,7 +733,6 @@ mod tests {
         let session = Arc::new(MockSessionManager::new().with_session_info(SessionInfo {
             exclusive_mode: false,
             exclusive_granted: false,
-            mode: ConnectionMode::Wifi,
             bitrate: Some(128000),
             jitter_config: JitterConfig::default(),
             target_ip: Some("192.168.1.5".parse().unwrap()),

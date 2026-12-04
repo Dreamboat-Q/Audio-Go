@@ -284,7 +284,6 @@ impl EngineWithAdapters {
             inbound_control_tx: self.inbound_control_tx,
             inbound_control_rx: self.inbound_control_rx,
             control_command_rx: self.control_command_rx,
-            audio_command_tx: self.audio_command_tx,
             audio_command_rx: self.audio_command_rx,
             tray: self.tray,
             audio: self.audio,
@@ -314,7 +313,6 @@ struct EngineReady {
     inbound_control_tx: mpsc::Sender<(ControlMessage, SocketAddr)>,
     inbound_control_rx: mpsc::Receiver<(ControlMessage, SocketAddr)>,
     control_command_rx: mpsc::Receiver<ControlCommand>,
-    audio_command_tx: mpsc::Sender<gemacast_core::stream::streamer::AudioStreamCommand>,
     audio_command_rx: mpsc::Receiver<gemacast_core::stream::streamer::AudioStreamCommand>,
 
     tray: Arc<dyn crate::traits::TrayNotifier>,
