@@ -157,7 +157,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
       state.settings.autoReconnect &&
       state.status === Status.Listening &&
       state.lastConnectedStreamer?.deviceId === streamer.deviceId &&
-
       !state.isSuspended
     ) {
       return streamer;

@@ -271,12 +271,18 @@ export class ConnectionController {
   async reconnectOnAppOpen() {
     const state = store.getState();
     if (!state.settings.autoReconnect) return;
-    if (state.status !== Status.Listening && state.status !== Status.Idle) return;
+    if (
+      state.status !== Status.Listening &&
+      state.status !== Status.Idle
+    )
+      return;
 
     const streamer = loadLastStreamer();
     if (!streamer) return;
 
-    const wifiAvailable = await tauriBridge.getConnectionStatus().catch(() => state.wifiAvailable);
+    const wifiAvailable = await tauriBridge
+      .getConnectionStatus()
+      .catch(() => state.wifiAvailable);
     if (!wifiAvailable) return;
 
     store.getState().patch({
@@ -284,7 +290,9 @@ export class ConnectionController {
       isSuspended: false,
     });
 
-    const onList = state.discoveredStreamers.find((s) => s.deviceId === streamer.deviceId);
+    const onList = state.discoveredStreamers.find(
+      (s) => s.deviceId === streamer.deviceId,
+    );
     if (onList) await this.connect(onList);
   }
 
