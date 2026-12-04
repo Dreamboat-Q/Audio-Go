@@ -18,8 +18,8 @@ mod platform {
     const VALUE_NAME: &str = "Gemacast";
 
     pub fn set_autostart(enabled: bool) -> io::Result<()> {
-        use winreg::enums::*;
         use winreg::RegKey;
+        use winreg::enums::*;
 
         let hkcu = RegKey::predef(HKEY_CURRENT_USER);
         let (key, _) = hkcu.create_subkey(RUN_KEY).map_err(io::Error::other)?;
@@ -27,7 +27,8 @@ mod platform {
         if enabled {
             let exe = std::env::current_exe()?;
             let value = format!("\"{}\"", exe.display());
-            key.set_value(VALUE_NAME, &value).map_err(io::Error::other)?;
+            key.set_value(VALUE_NAME, &value)
+                .map_err(io::Error::other)?;
         } else {
             let _ = key.delete_value(VALUE_NAME);
         }

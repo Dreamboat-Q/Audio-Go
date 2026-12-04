@@ -206,7 +206,6 @@ pub enum AudioError {
 
     #[error("playback control failed: {0}")]
     PlaybackControlFailed(String),
-
 }
 
 impl AudioError {

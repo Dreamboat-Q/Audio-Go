@@ -1,7 +1,7 @@
 #[cfg(target_os = "windows")]
-pub mod wasapi_endpoint;
-#[cfg(target_os = "windows")]
 pub mod session_keepalive;
+#[cfg(target_os = "windows")]
+pub mod wasapi_endpoint;
 
 pub use crate::ports::output_volume::{
     OutputVolumeReader, OutputVolumeState, OutputVolumeStateReader,

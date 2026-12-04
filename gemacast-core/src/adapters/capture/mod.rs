@@ -1,5 +1,5 @@
 //! Windows audio capture backends and factory.
- 
+
 use crate::domain::error::GemaCastError;
 
 pub mod cpal_loopback;
@@ -42,7 +42,9 @@ impl CaptureFactory for DefaultCaptureFactory {
 
     fn create_desktop_capture(&self) -> Result<CaptureHandle<Self::Backend>, GemaCastError> {
         wasapi_desktop::create_wasapi_desktop_loopback().or_else(|error| {
-            tracing::warn!("WASAPI desktop capture failed ({error}), falling back to CPAL loopback");
+            tracing::warn!(
+                "WASAPI desktop capture failed ({error}), falling back to CPAL loopback"
+            );
             cpal_loopback::create_cpal_loopback()
         })
     }

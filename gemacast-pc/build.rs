@@ -34,10 +34,18 @@ fn main() {
         .args(["-L", "-o", archive.to_str().unwrap(), url])
         .status()
         .expect("failed to execute curl");
-    assert!(status.success(), "failed to download Windows platform-tools");
+    assert!(
+        status.success(),
+        "failed to download Windows platform-tools"
+    );
 
     let status = Command::new("tar")
-        .args(["-xf", archive.to_str().unwrap(), "-C", out_path.to_str().unwrap()])
+        .args([
+            "-xf",
+            archive.to_str().unwrap(),
+            "-C",
+            out_path.to_str().unwrap(),
+        ])
         .status()
         .expect("failed to extract Windows platform-tools");
     assert!(status.success(), "failed to extract Windows platform-tools");
