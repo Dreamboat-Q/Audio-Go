@@ -90,6 +90,7 @@ impl AudioStreamPlayer {
                 latency_metric.clone(),
                 jitter_metric.clone(),
                 _exclusive_mode,
+                _stream_error_tx.clone(),
             ) {
                 Ok((stream, granted)) => (packet_producer, stream, granted),
                 Err(oboe_err) => {
@@ -106,6 +107,7 @@ impl AudioStreamPlayer {
                         volume,
                         latency_metric.clone(),
                         jitter_metric.clone(),
+                        _stream_error_tx,
                     )?;
                     (fb_producer, stream, false)
                 }
