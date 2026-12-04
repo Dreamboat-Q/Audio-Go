@@ -329,6 +329,7 @@ impl AudioService {
         };
 
         let is_tcp = info.mode == ConnectionMode::Adb;
+        let initial_volume = self.volume_mix.lock().unwrap().effective();
 
         tracing::info!(
             "[AudioService] Restart session: exclusive_mode={} (was {})",
@@ -341,6 +342,7 @@ impl AudioService {
                 jitter_config,
                 is_tcp,
                 exclusive_mode,
+                initial_volume,
                 target_ip: info.target_ip,
                 mode: info.mode,
                 device_id: info.device_id,
