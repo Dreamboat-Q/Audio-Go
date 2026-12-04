@@ -466,17 +466,15 @@ pub async fn register_device(
         audio_addr
     );
 
-    let effective_addr = if remote_addr.ip().is_loopback() {
-        None
-    } else {
-        Some(audio_addr)
-    };
+    if remote_addr.ip().is_loopback() {
+        return Err("Wi-Fi/LAN connections require a non-loopback peer address".into());
+    }
 
     if let Err(error) = audio
         .subscribe(
             device_id.clone(),
             generation,
-            effective_addr,
+            audio_addr,
             source,
             bitrate,
         )
@@ -595,7 +593,7 @@ mod tests {
         let tray = MockTrayNotifier::new();
         let audio = MockAudioController::new();
 
-        let _ = register_device(
+        let result = register_device(
             &registry,
             &tray,
             &audio,
@@ -662,7 +660,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn register_should_use_none_addr_for_loopback() {
+    async fn register_should_reject_loopback_peers() {
         let registry = MockDeviceRegistry::new();
         let tray = MockTrayNotifier::new();
         let audio = MockAudioController::new();
@@ -682,15 +680,8 @@ mod tests {
         )
         .await;
 
-        let audio_calls = audio.take_calls();
-        assert_eq!(audio_calls.len(), 1);
-        assert!(matches!(
-            &audio_calls[0],
-            AudioCall::Subscribe {
-                target_addr: None,
-                ..
-            }
-        ));
+        assert!(result.is_err());
+        assert!(audio.take_calls().is_empty());
     }
 
     #[tokio::test]

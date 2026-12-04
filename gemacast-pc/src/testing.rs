@@ -158,7 +158,7 @@ pub mod mocks {
     pub enum AudioCall {
         Subscribe {
             device_id: DeviceId,
-            target_addr: Option<SocketAddr>,
+            target_addr: SocketAddr,
             source: Option<AudioSource>,
             bitrate: Option<i32>,
         },
@@ -200,7 +200,7 @@ pub mod mocks {
             &self,
             device_id: DeviceId,
             _generation: u64,
-            target_addr: Option<SocketAddr>,
+            target_addr: SocketAddr,
             source: Option<AudioSource>,
             bitrate: Option<i32>,
         ) -> Result<(), String> {
