@@ -231,7 +231,10 @@ impl AudioError {
     /// backends it is the corresponding device-unavailable stream error. The
     /// mobile session layer uses this to rebuild playback on the newly routed device.
     pub fn is_device_unavailable_stream_error(&self) -> bool {
-        matches!(self, Self::StreamError(cpal::StreamError::DeviceNotAvailable))
+        matches!(
+            self,
+            Self::StreamError(cpal::StreamError::DeviceNotAvailable)
+        )
     }
 }
 
@@ -613,7 +616,6 @@ mod tests {
         }
     }
 }
-
 
 #[cfg(test)]
 mod stream_error_classification_tests {
