@@ -355,15 +355,6 @@ impl EngineReady {
 
         tracing::info!("Spawning all background tasks...");
 
-        let tray_for_errors = self.tray.clone();
-        let mut fatal_error_rx = self.fatal_error_rx;
-        set.spawn(async move {
-            while let Some(msg) = fatal_error_rx.recv().await {
-                tracing::error!("Fatal background error received: {}", msg);
-                tray_for_errors.notify_fatal_error(msg);
-            }
-        });
-
         let (control_shutdown_tx, control_shutdown_rx) = tokio::sync::oneshot::channel::<()>();
         let tray_for_control = self.tray.clone();
         let control_state = self.control_state;
