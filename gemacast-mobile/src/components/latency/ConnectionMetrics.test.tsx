@@ -48,7 +48,6 @@ describe('ConnectionMetrics', () => {
       <ConnectionMetricsView
         metrics={{ bufferMs: 20, networkRttMs: 10, jitterMs: 2, outputBufferMs: 5 }}
         visible
-        loopback={false}
         history={[30, 35, 32]}
       />,
     );
