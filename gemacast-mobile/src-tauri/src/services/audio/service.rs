@@ -144,12 +144,6 @@ impl AudioService {
         };
         *self.cached_link_pair.lock().unwrap() = Some(link_pair);
 
-        if let Some(level) = response.pc_output_volume {
-            let muted = response.pc_output_muted.unwrap_or(false);
-            self.apply_pc_output_state(level, muted).await?;
-            self.notifier.emit_pc_volume_changed(level, muted);
-        }
-
         tracing::info!(
             "Network link pair: phone={:?}, pc={:?}, effective={:?}",
             link_pair.phone,
@@ -184,6 +178,12 @@ impl AudioService {
             let _ = client.disconnect(params.device_id.clone()).await;
             *self.cached_link_pair.lock().unwrap() = None;
             return Err(error);
+        }
+
+        if let Some(level) = response.pc_output_volume {
+            let muted = response.pc_output_muted.unwrap_or(false);
+            self.apply_pc_output_state(level, muted).await?;
+            self.notifier.emit_pc_volume_changed(level, muted);
         }
 
         self.is_streaming.store(true, Ordering::Relaxed);
@@ -1367,7 +1367,7 @@ mod tests {
         }
 
         #[tokio::test]
-        async fn the_handshake_seeds_the_pc_level_and_announces_it_to_the_frontend() {
+        async fn the_handshake_seeds_and_applies_pc_volume_after_session_start() {
             let session = Arc::new(MockSessionManager::new());
             let client = Arc::new(
                 MockStreamerControlClient::new()
@@ -1376,10 +1376,27 @@ mod tests {
             );
             let platform = Arc::new(MockPlatformService::new());
             let notifier = Arc::new(MockFrontendNotifier::new());
-            let service = make_service_with_notifier(session, client, platform, notifier.clone());
+            let service = make_service_with_notifier(
+                session.clone(),
+                client,
+                platform,
+                notifier.clone(),
+            );
+            service.set_match_pc_volume(true).await.unwrap();
+            session.take_calls();
 
             connect(&service).await;
 
+            let session_calls = session.take_calls();
+            let start_index = session_calls
+                .iter()
+                .position(|call| matches!(call, SessionCall::StartSession { .. }))
+                .expect("session should start");
+            let volume_index = session_calls
+                .iter()
+                .position(|call| matches!(call, SessionCall::SetVolume { linear: 0.0 }))
+                .expect("initial PC mute should be applied to the active session");
+            assert!(start_index < volume_index);
             assert_eq!(service.volume_mix().pc_level, Some(0.35));
             assert!(service.volume_mix().pc_muted);
             assert!(
