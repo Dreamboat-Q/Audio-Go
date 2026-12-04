@@ -116,3 +116,10 @@ Continue non-microphone work. Verify Wi-Fi/AP/hotspot/cellular transitions on a 
 - Confirmed mute is distinct from zero volume and has automated transition tests.
 - Confirmed `session_keepalive.rs` fills F32/I16 buffers with zeros and U16 buffers with midpoint values. It emits digital silence; the roadmap's old 20Hz tone description was stale and has been corrected.
 - Marked #2/#3/#4/#5 as source-implemented with physical acceptance pending; #1 remains partial until CPAL fallback double-application and Windows hardware behavior are verified.
+
+## 2026-12-04 — Latency metrics audit
+
+- Reviewed `ConnectionMetrics`, `latency-utils`, and their UI tests.
+- Confirmed the main value is explicitly a path estimate from phone buffer residence + RTT/2 + Android output queue, with a rolling 60-sample sparkline; when network data is unavailable it shows a known lower bound.
+- Confirmed the expandable breakdown labels estimated network one-way separately from measured RTT and Android output queue, and states that the result is not calibrated ear-to-ear latency.
+- Marked #6/#7 implemented in source and UI-tested. PC capture/encode, decoder, final DAC, and Bluetooth timings remain unavailable; physical calibration remains pending.

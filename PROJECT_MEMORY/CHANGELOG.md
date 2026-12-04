@@ -66,3 +66,9 @@
 - Audited Windows endpoint dB + Audio-Go process-session gain capture, 250ms volume watcher/resync, Android `VolumeMix` application, mute/zero-volume distinction, and Match Volume With PC capability gating.
 - Confirmed keepalive emits digital silence only (F32/I16 zeros; U16 midpoint), not the legacy 20Hz pilot tone. Updated stale roadmap text that incorrectly described a tone.
 - Updated #1–#5 implementation status; Windows/Android physical acceptance remains outstanding, especially CPAL fallback gain behavior and actual Mixer session persistence.
+
+## 2026-12-04 — Latency UI and diagnostic audit
+
+- Confirmed the primary path estimate combines phone-buffer residence + RTT/2 + granted Android output queue and maintains a rolling 60-sample sparkline.
+- Confirmed the expandable breakdown separates phone buffer, estimated one-way network, RTT, jitter, and Android output queue, and explicitly disclaims calibrated ear-to-ear latency.
+- PC capture/encode, decoder, DAC, and Bluetooth latency are not measured. Marked #6/#7 implemented in source with field calibration/measurement gaps documented.

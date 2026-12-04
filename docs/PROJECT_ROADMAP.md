@@ -30,8 +30,8 @@ Status meanings:
 
 | # | Work item | Current assessment | Acceptance criteria |
 |---|---|---|---|
-| 6 | Main end-to-end latency number and graph | Partial | Main UI shows one path estimate from measured phone-buffer residence, RTT/2, and the granted Oboe output queue, with a compact rolling 60-reading sparkline. It is explicitly not labelled true ear-to-ear latency: PC capture/encoding and final DAC/Bluetooth delay are not yet measured. |
-| 7 | Expandable latency diagnostics | Partial | An expandable breakdown now separates phone buffer, estimated one-way network delay, RTT, jitter, and granted Android output queue. PC capture/encode and decode-stage timings remain unavailable; measured values and RTT-derived estimates are labelled separately. |
+| 6 | Main end-to-end latency number and graph | Implemented in source; field calibration pending | Main UI shows one path estimate from measured phone-buffer residence, RTT/2, and the granted Android output queue, with a rolling 60-reading sparkline. It is explicitly not labelled true ear-to-ear latency: PC capture/encoding and final DAC/Bluetooth delay are not yet measured. UI tests cover the estimate and history; validate against physical loopback/recording. |
+| 7 | Expandable latency diagnostics | Implemented in source; field acceptance pending | The expandable breakdown separates phone buffer, estimated one-way network delay, RTT, jitter, and granted Android output queue. PC capture/encode, decode-stage, final DAC, and Bluetooth delay remain unavailable; measured values and RTT-derived estimates are labelled separately. UI tests cover expansion and the estimate disclaimer. |
 
 ## 3. Transport and playback reliability
 
