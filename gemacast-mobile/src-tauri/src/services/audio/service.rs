@@ -569,6 +569,16 @@ mod tests {
     use crate::testing::mocks::*;
     use crate::traits::SessionInfo;
 
+    async fn apply_pc_state(service: &AudioService, level: f32, muted: bool) {
+        VolumeController::apply_pc_state(
+            &service.volume_mix,
+            service.session.as_ref(),
+            level,
+            muted,
+        )
+        .await;
+    }
+
     fn make_service(
         session: Arc<MockSessionManager>,
         client: Arc<MockStreamerControlClient>,
@@ -1108,16 +1118,6 @@ mod tests {
 
     mod link_recovery {
         use super::*;
-
-        async fn apply_pc_state(service: &AudioService, level: f32, muted: bool) {
-            VolumeController::apply_pc_state(
-                &service.volume_mix,
-                service.session.as_ref(),
-                level,
-                muted,
-            )
-            .await;
-        }
 
         const IP: &str = "192.168.1.5";
         const INTERVAL: Duration = Duration::from_secs(2);
