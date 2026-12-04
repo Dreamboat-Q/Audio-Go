@@ -1376,12 +1376,8 @@ mod tests {
             );
             let platform = Arc::new(MockPlatformService::new());
             let notifier = Arc::new(MockFrontendNotifier::new());
-            let service = make_service_with_notifier(
-                session.clone(),
-                client,
-                platform,
-                notifier.clone(),
-            );
+            let service =
+                make_service_with_notifier(session.clone(), client, platform, notifier.clone());
             service.set_match_pc_volume(true).await.unwrap();
             session.take_calls();
 

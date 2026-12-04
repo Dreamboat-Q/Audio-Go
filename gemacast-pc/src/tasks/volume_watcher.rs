@@ -205,7 +205,15 @@ mod tests {
         let mut last_sent_at = None;
         let now = Instant::now();
         assert_eq!(
-            poll_once(&reader, &registry, &connections, &mut last, &mut last_sent_at, now).await,
+            poll_once(
+                &reader,
+                &registry,
+                &connections,
+                &mut last,
+                &mut last_sent_at,
+                now
+            )
+            .await,
             Some(state(0.7, false))
         );
         assert_eq!(
@@ -231,7 +239,15 @@ mod tests {
         let mut last_sent_at = None;
         let now = Instant::now();
         assert_eq!(
-            poll_once(&reader, &registry, &connections, &mut last, &mut last_sent_at, now).await,
+            poll_once(
+                &reader,
+                &registry,
+                &connections,
+                &mut last,
+                &mut last_sent_at,
+                now
+            )
+            .await,
             Some(state(0.7, false))
         );
         assert_eq!(
@@ -272,7 +288,15 @@ mod tests {
         let now = Instant::now();
 
         assert_eq!(
-            poll_once(&reader, &registry, &connections, &mut last, &mut last_sent_at, now).await,
+            poll_once(
+                &reader,
+                &registry,
+                &connections,
+                &mut last,
+                &mut last_sent_at,
+                now
+            )
+            .await,
             None
         );
         assert_eq!(last, None);
@@ -311,7 +335,15 @@ mod tests {
         let now = Instant::now();
 
         assert_eq!(
-            poll_once(&reader, &registry, &connections, &mut last, &mut last_sent_at, now).await,
+            poll_once(
+                &reader,
+                &registry,
+                &connections,
+                &mut last,
+                &mut last_sent_at,
+                now
+            )
+            .await,
             Some(state(0.7, false))
         );
         let _ = receiver.recv().await;
@@ -354,7 +386,15 @@ mod tests {
         let mut last = None;
         let mut last_sent_at = None;
         let now = Instant::now();
-        poll_once(&reader, &registry, &connections, &mut last, &mut last_sent_at, now).await;
+        poll_once(
+            &reader,
+            &registry,
+            &connections,
+            &mut last,
+            &mut last_sent_at,
+            now,
+        )
+        .await;
         registry.unregister(&DeviceId("phone_1".to_string()));
         poll_once(
             &reader,

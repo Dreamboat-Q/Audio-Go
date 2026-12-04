@@ -24,7 +24,7 @@ Status meanings:
 | 2 | Android playback volume remains independently adjustable | Baseline | User gain remains independent and its ratio is preserved when PC volume changes or mute toggles. |
 | 3 | Separate Audio Gain control | Baseline | Gain is independent from PC master volume and Android system volume; no state overwrites another. |
 | 4 | PC mute state synchronization | Partial | PC mute/unmute reaches connected phones; zero volume and mute remain distinct; old clients/protocol payloads remain compatible. System mute is synchronized as playback behavior only; no tray badge, flashing indicator, tooltip, or user-facing mute-status display is required. Automated mute-transition tests and real Windows behavior still need verification. |
-| 5 | Silent-stream keepalive tone during source silence | Partial | A dedicated CPAL output stream keeps the Audio-Go render session active with a 20 Hz tone at -60 dBFS. Desktop Application Loopback excludes Gemacast's own process tree, so the keepalive is not injected into phone PCM. Verify local audibility, Android background playback stability, output-device changes, and no measurable impact on normal audio. |
+| 5 | Silent render-session keepalive | Partial | A dedicated CPAL output stream keeps the Audio-Go render session active by writing digital silence (F32/I16 zeros; U16 midpoint), not a pilot tone. Desktop endpoint loopback captures the system mix, so silence avoids injecting a keepalive signal into phone PCM. Verify the session remains visible/controllable in the Windows Volume Mixer, Android background playback stability, and output-device changes on real hardware. |
 
 ## 2. End-to-end latency
 

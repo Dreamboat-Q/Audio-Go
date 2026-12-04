@@ -375,11 +375,15 @@ unsafe fn initialize_application_loopback(
     capture_kind: &str,
     capture_event: HANDLE,
 ) -> Result<WasapiInitialization, GemaCastError> {
-    // Desktop capture uses the real default render endpoint's WASAPI loopback.
-    // This matches Audio Share's Windows capture path: Windows applies the master
-    // endpoint volume to the loopback signal, so the PC volume keys/slider affect
-    // the audio streamed to Android. Process capture remains on the newer
-    // Application Loopback API because it must isolate one process tree.
+    // Desktop capture uses classic loopback on the default render endpoint and
+    // captures the global mix. It does not isolate this process; the keepalive stream
+    // therefore outputs digital silence. This path deliberately does not apply
+    // endpoint gain in the capture thread: the PC volume watcher sends endpoint and
+    // session state to Android. Confirm the endpoint's pre/post-volume behavior on
+    // real hardware before treating that gain path as calibrated.
+    //
+    // Process capture remains on the Application Loopback API because it must isolate
+    // one process tree.
     let (audio_client, mix_format_ptr, endpoint_name, master_volume) = if capture_kind == "desktop"
     {
         unsafe {
