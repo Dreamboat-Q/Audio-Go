@@ -407,12 +407,6 @@ impl AudioService {
         Ok(())
     }
 
-    pub async fn apply_pc_output_state(&self, level: f32, muted: bool) -> Result<(), String> {
-        VolumeController::apply_pc_state(&self.volume_mix, self.session.as_ref(), level, muted)
-            .await;
-        Ok(())
-    }
-
     #[cfg(test)]
     pub fn volume_mix(&self) -> VolumeMix {
         *self.volume_mix.lock().unwrap()
@@ -1115,6 +1109,16 @@ mod tests {
     mod link_recovery {
         use super::*;
 
+    async fn apply_pc_state(service: &AudioService, level: f32, muted: bool) {
+        VolumeController::apply_pc_state(
+            &service.volume_mix,
+            service.session.as_ref(),
+            level,
+            muted,
+        )
+        .await;
+    }
+
         const IP: &str = "192.168.1.5";
         const INTERVAL: Duration = Duration::from_secs(2);
         const BUDGET: Duration = Duration::from_secs(60);
@@ -1303,7 +1307,7 @@ mod tests {
 
             service.set_volume(1.0).await.unwrap();
             session.take_calls();
-            service.apply_pc_output_state(0.25, false).await.unwrap();
+            apply_pc_state(&service, 0.25, false).await;
 
             assert!(volumes(&session.take_calls()).is_empty());
             assert_eq!(service.volume_mix().pc_level, Some(0.25));
@@ -1314,7 +1318,7 @@ mod tests {
             let (session, service) = service();
 
             service.set_volume(1.0).await.unwrap();
-            service.apply_pc_output_state(0.25, false).await.unwrap();
+            apply_pc_state(&service, 0.25, false).await;
             session.take_calls();
             service.set_match_pc_volume(true).await.unwrap();
 
@@ -1328,7 +1332,7 @@ mod tests {
             service.set_volume(0.8).await.unwrap();
             service.set_match_pc_volume(true).await.unwrap();
             session.take_calls();
-            service.apply_pc_output_state(0.5, false).await.unwrap();
+            apply_pc_state(&service, 0.5, false).await;
 
             assert_eq!(volumes(&session.take_calls()), vec![0.4]);
         }
@@ -1337,7 +1341,7 @@ mod tests {
         async fn turning_matching_off_restores_the_unscaled_user_gain() {
             let (session, service) = service();
             service.set_volume(0.8).await.unwrap();
-            service.apply_pc_output_state(0.5, false).await.unwrap();
+            apply_pc_state(&service, 0.5, false).await;
             service.set_match_pc_volume(true).await.unwrap();
             session.take_calls();
             service.set_match_pc_volume(false).await.unwrap();
@@ -1348,15 +1352,15 @@ mod tests {
         async fn mute_unmute_preserves_pc_level_and_user_gain_ratio() {
             let (session, service) = service();
             service.set_volume(0.8).await.unwrap();
-            service.apply_pc_output_state(0.5, false).await.unwrap();
+            apply_pc_state(&service, 0.5, false).await;
             service.set_match_pc_volume(true).await.unwrap();
             session.take_calls();
-            service.apply_pc_output_state(0.5, true).await.unwrap();
+            apply_pc_state(&service, 0.5, true).await;
             assert_eq!(volumes(&session.take_calls()), vec![0.0]);
             assert_eq!(service.volume_mix().pc_level, Some(0.5));
             assert!(service.volume_mix().pc_muted);
             session.take_calls();
-            service.apply_pc_output_state(0.5, false).await.unwrap();
+            apply_pc_state(&service, 0.5, false).await;
             assert_eq!(volumes(&session.take_calls()), vec![0.4]);
             assert_eq!(service.volume_mix().pc_level, Some(0.5));
             assert!(!service.volume_mix().pc_muted);
@@ -1460,7 +1464,7 @@ mod tests {
         async fn moving_the_gain_slider_while_matching_keeps_the_pc_scaling() {
             let (session, service) = service();
 
-            service.apply_pc_output_state(0.5, false).await.unwrap();
+            apply_pc_state(&service, 0.5, false).await;
             service.set_match_pc_volume(true).await.unwrap();
             session.take_calls();
             service.set_volume(0.6).await.unwrap();
