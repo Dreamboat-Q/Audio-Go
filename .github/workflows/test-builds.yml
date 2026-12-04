@@ -30,22 +30,18 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force target/test-package | Out-Null
           Copy-Item target/release/gemacast-pc.exe target/test-package/
-          Copy-Item gemacast-pc/adb.exe target/test-package/
-          Copy-Item gemacast-pc/AdbWinApi.dll target/test-package/
-          Copy-Item gemacast-pc/AdbWinUsbApi.dll target/test-package/
           @'
           Audio-Go Windows x64 test build
 
           Extract this entire folder, then run gemacast-pc.exe.
-          Keep adb.exe and both AdbWin*.dll files next to gemacast-pc.exe.
-          The ADB runtime files are included for USB/ADB connections.
+          Phone-to-PC audio uses Wi-Fi/LAN only. No ADB runtime is bundled.
 
           Android phone microphone input additionally requires VB-Audio Virtual Cable:
           https://vb-audio.com/Cable/
           Set CABLE Input to 48 kHz stereo; choose CABLE Output as the microphone
           in the Windows application receiving the phone microphone.
           '@ | Set-Content -Encoding UTF8 target/test-package/README.txt
-      - name: Upload Windows desktop app and bundled ADB
+      - name: Upload Windows desktop app
         uses: actions/upload-artifact@v7
         with:
           name: Audio-Go-Windows-x64-test

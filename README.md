@@ -5,7 +5,7 @@
 [![Release](https://img.shields.io/github/v/release/apirJS/gemacast?label=release)](https://github.com/apirJS/gemacast/releases/latest)
 [![License](https://img.shields.io/github/license/apirJS/gemacast)](LICENSE)
 
-PC-to-Android audio streaming over Wi-Fi, USB tethering, or ADB.
+PC-to-Android audio streaming over wireless Wi-Fi and local networks.
 
 [Download](https://github.com/apirJS/gemacast/releases/latest) ·
 [Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) ·
@@ -34,24 +34,20 @@ Packages are available on the [release page](https://github.com/apirJS/gemacast/
 | Android ARM64 | `gemacast-mobile.apk` |
 | Android, multiple architectures | `gemacast-mobile-universal.apk` |
 
-The Windows MSI installs the required firewall exceptions. The portable
-archive includes the Windows ADB runtime files.
+The Windows MSI installs the required firewall exceptions. No USB debugging,
+ADB runtime, tethering cable, or daily physical connection is required.
 
 ## Connection
 
 1. Start the PC tray application and the Android application.
-2. Configure a connection mode from the table below and select the PC on the phone.
-3. During initial pairing, compare the six-digit code on both devices and approve.
-4. Select desktop or application audio and start playback.
+2. Connect both devices to the same reachable Wi-Fi/LAN, or connect the PC to the phone's Wi-Fi hotspot.
+3. Select the PC on the phone. During initial pairing, compare the six-digit code on both devices and approve.
+4. Select desktop or application audio and start playback. The app reconnects over the wireless LAN; no daily cable insertion, manual ADB startup, or repeated pairing is part of the workflow.
 
-| Mode | Setup | Transport |
-| --- | --- | --- |
-| Wi-Fi | Connect both devices to the same reachable LAN | UDP audio; HTTPS/WSS control |
-| USB tethering | Connect USB and enable Android USB tethering | Same protocol as Wi-Fi over the tethered interface |
-| ADB | Enable USB debugging, connect USB, and approve the computer | TCP connections through automatic `adb reverse` |
+**Supported phone-to-PC transport: Wi-Fi/LAN only.** Wi-Fi hotspot is supported because the actual connection remains wireless. USB data cable, USB tether/RNDIS, ADB-over-USB, and wired phone-to-PC Ethernet are not supported. No alternate wireless transport is exposed unless it can be configured once and reconnect unattended, and is explicitly approved.
 
 LAN discovery can be blocked by client isolation, guest networks, VPN routing,
-or firewall rules. ADB discovery uses the forwarded connection.
+or firewall rules. If automatic discovery is unavailable, use the optional manual IP entry to reach the same Wi-Fi/LAN peer.
 
 ## Audio
 
@@ -80,8 +76,6 @@ contribute to that delay.
 - UDP audio is neither encrypted nor authenticated. LAN streaming therefore
   requires a trusted network.
 - An authenticated phone can request the PC process list to select an audio source.
-- ADB audio passes through the approved debugging connection and has no separate
-  audio encryption.
 
 ## Network ports
 
@@ -93,13 +87,13 @@ contribute to that delay.
 
 The PC sends audio from an ephemeral UDP port. The phone returns heartbeat and
 RTT traffic to that sender port. Firewalls must allow the audio flow and replies.
-ADB forwards TCP 23557 (audio), 23558 (discovery), and 23559 (control); it needs
-no LAN firewall rule.
+The control channel uses the same Wi-Fi/LAN path; no separate cable or ADB port
+forwarding is used.
 
 ## Interface
 
 <div align="center">
-  <img src="assets/mobile-stream-adb-demo.gif" alt="Android audio playback over ADB" height="400" />
+  <img src="assets/mobile-stream-demo.gif" alt="Android audio playback over Wi-Fi" height="400" />
 </div>
 
 <details>
