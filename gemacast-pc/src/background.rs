@@ -109,7 +109,6 @@ impl BackgroundEngine {
         let (control_command_tx, control_command_rx) = mpsc::channel::<ControlCommand>(32);
         let (audio_command_tx, audio_command_rx) =
             mpsc::channel::<gemacast_core::stream::streamer::AudioStreamCommand>(32);
-        let (fatal_error_tx, fatal_error_rx) = mpsc::channel::<String>(8);
 
         EngineWithChannels {
             registry: self.registry,
@@ -127,8 +126,6 @@ impl BackgroundEngine {
             control_command_rx,
             audio_command_tx,
             audio_command_rx,
-            fatal_error_tx,
-            fatal_error_rx,
         }
     }
 }
@@ -150,8 +147,6 @@ struct EngineWithChannels {
     control_command_rx: mpsc::Receiver<ControlCommand>,
     audio_command_tx: mpsc::Sender<gemacast_core::stream::streamer::AudioStreamCommand>,
     audio_command_rx: mpsc::Receiver<gemacast_core::stream::streamer::AudioStreamCommand>,
-    fatal_error_tx: mpsc::Sender<String>,
-    fatal_error_rx: mpsc::Receiver<String>,
 }
 
 impl EngineWithChannels {
@@ -179,8 +174,6 @@ impl EngineWithChannels {
             control_command_rx: self.control_command_rx,
             audio_command_tx: self.audio_command_tx,
             audio_command_rx: self.audio_command_rx,
-            fatal_error_tx: self.fatal_error_tx,
-            fatal_error_rx: self.fatal_error_rx,
             tray,
             audio,
             notifier,
@@ -205,8 +198,6 @@ struct EngineWithAdapters {
     control_command_rx: mpsc::Receiver<ControlCommand>,
     audio_command_tx: mpsc::Sender<gemacast_core::stream::streamer::AudioStreamCommand>,
     audio_command_rx: mpsc::Receiver<gemacast_core::stream::streamer::AudioStreamCommand>,
-    fatal_error_tx: mpsc::Sender<String>,
-    fatal_error_rx: mpsc::Receiver<String>,
 
     tray: Arc<dyn crate::traits::TrayNotifier>,
     audio: Arc<dyn crate::traits::AudioController>,
@@ -297,8 +288,6 @@ impl EngineWithAdapters {
             control_command_rx: self.control_command_rx,
             audio_command_tx: self.audio_command_tx,
             audio_command_rx: self.audio_command_rx,
-            fatal_error_tx: self.fatal_error_tx,
-            fatal_error_rx: self.fatal_error_rx,
             tray: self.tray,
             audio: self.audio,
             notifier: self.notifier,
@@ -329,8 +318,6 @@ struct EngineReady {
     control_command_rx: mpsc::Receiver<ControlCommand>,
     audio_command_tx: mpsc::Sender<gemacast_core::stream::streamer::AudioStreamCommand>,
     audio_command_rx: mpsc::Receiver<gemacast_core::stream::streamer::AudioStreamCommand>,
-    fatal_error_tx: mpsc::Sender<String>,
-    fatal_error_rx: mpsc::Receiver<String>,
 
     tray: Arc<dyn crate::traits::TrayNotifier>,
     audio: Arc<dyn crate::traits::AudioController>,
