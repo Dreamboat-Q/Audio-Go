@@ -1,10 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  forgetPcName,
-  loadLastStreamer,
-  loadPcNames,
-  saveLastStreamer,
-} from '../core/persistence';
+import { forgetPcName, loadLastStreamer, loadPcNames, saveLastStreamer } from '../core/persistence';
 import { tauriBridge } from '../core/tauri-bridge';
 import { useAppStore } from '../stores/app-store';
 import { useToastStore } from '../stores/toast-store';

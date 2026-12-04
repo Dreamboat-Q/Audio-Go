@@ -280,9 +280,7 @@ export class ConnectionController {
       isSuspended: false,
     });
 
-    const onList = state.discoveredStreamers.find(
-      (s) => s.deviceId === streamer.deviceId,
-    );
+    const onList = state.discoveredStreamers.find((s) => s.deviceId === streamer.deviceId);
     if (onList) await this.connect(onList);
   }
 
