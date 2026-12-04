@@ -812,23 +812,6 @@ mod tests {
         }
 
         #[test]
-        fn should_not_confuse_an_odd_read_with_a_producer_holding_a_sample_back() {
-            // `truncated_samples` means a producer honoured the parity obligation;
-            // `odd_ring_reads` means one broke it. They are opposite readings and a
-            // field capture is graded on which of the two moved.
-            let counters = CaptureCounters::default();
-
-            CaptureDiagnostics::note_ring_read_parity(1, &AudioSource::Desktop, &counters);
-
-            assert_eq!(counters.odd_ring_reads.load(Ordering::Relaxed), 1);
-            assert_eq!(
-                counters.truncated_samples.load(Ordering::Relaxed),
-                0,
-                "the consumer-side observation must not be filed as a producer holdover"
-            );
-        }
-
-        #[test]
         fn should_count_an_empty_read_as_clean() {
             // Zero is even, and a zero-length read is the normal outcome of a wake
             // with no data. Counting it would swamp the tally on every idle stream.

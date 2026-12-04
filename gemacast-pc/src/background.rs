@@ -170,7 +170,6 @@ impl EngineWithChannels {
             inbound_control_rx: self.inbound_control_rx,
             control_command_tx: self.control_command_tx,
             control_command_rx: self.control_command_rx,
-            audio_command_tx: self.audio_command_tx,
             audio_command_rx: self.audio_command_rx,
             tray,
             audio,
@@ -194,7 +193,6 @@ struct EngineWithAdapters {
     inbound_control_rx: mpsc::Receiver<(ControlMessage, SocketAddr)>,
     control_command_tx: mpsc::Sender<ControlCommand>,
     control_command_rx: mpsc::Receiver<ControlCommand>,
-    audio_command_tx: mpsc::Sender<gemacast_core::stream::streamer::AudioStreamCommand>,
     audio_command_rx: mpsc::Receiver<gemacast_core::stream::streamer::AudioStreamCommand>,
 
     tray: Arc<dyn crate::traits::TrayNotifier>,
