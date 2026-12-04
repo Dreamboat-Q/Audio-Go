@@ -1,43 +1,55 @@
 # Current project status
 
-Last reconciled: 2026-12-04
+Last reconciled: 2026-12-05
 Repository: `Dreamboat-Q/Audio-Go`
 
-## GitHub snapshot
+## Verified GitHub snapshot
 
-| Item | Verified value |
+| Item | Current value |
 |---|---|
 | Main | `6f49a5b5686f00f4af9000dff4280dee07767bea` |
-| Latest application-code commit | `5d33960c1b406a07575162ed670ea48ed7c6b220` |
-| Project-memory bootstrap commit | `227d64e51f48b6f1ca7b8e5d3567bdf5b3c61114` |
-| Integration PR | [#2](https://github.com/Dreamboat-Q/Audio-Go/pull/2), open draft, base `main`, head `work/audio-go-integration` |
-| Adaptive branch | `87e3e6eaa8265c080b788fda25ca04dabbd82cb0` |
-| Adaptive PR | [#4](https://github.com/Dreamboat-Q/Audio-Go/pull/4), open draft, currently targets `main` |
-| PR #2 CI | Run `47302864384`: all listed jobs passed |
-| PR #2 test builds | Latest run `47309769080` passed for Windows x64 and Android arm64 on code SHA `4e467733...` |
-| Physical device acceptance | Not performed / not evidenced |
+| Integration branch | `work/audio-go-integration`, validated application-code SHA `04d00b4504fd732995b87979d82e388c24225494` |
+| Integration PR | [#2](https://github.com/Dreamboat-Q/Audio-Go/pull/2), open draft, base `main`, 344 commits / 210 changed files at last query |
+| Adaptive branch | `work/audio-go-adaptive`, SHA `87e3e6eaa8265c080b788fda25ca04dabbd82cb0` |
+| Adaptive PR | [#4](https://github.com/Dreamboat-Q/Audio-Go/pull/4), open draft, base `main`; do not merge wholesale |
+| Latest CI Validation | Run `47379316452`, SHA `04d00b4504fd732995b87979d82e388c24225494`, success |
+| Latest Test Builds | Run `47379301269`, same SHA, success |
+| Windows test artifact | `Audio-Go-Windows-x64-test`, ID `15863787758`, 5,464,196 bytes |
+| Android test artifact | `Audio-Go-Android-arm64-debug-test`, ID `15863996577`, 72,034,566 bytes |
+| Physical-device acceptance | Not performed / no evidence recorded |
+| Local working tree | Cannot be verified through the GitHub connector |
 
-PR #2 reported 243 commits and 130 changed files at this snapshot. PR #4 reported 220 commits and 57 changed files. Re-query before relying on these historical counts.
+## Current cross-cutting gate
 
-## Active work
+**Wireless-only platform/transport cleanup: source changes complete at the validated application SHA; CI and both test builds passed.** Work performed:
+- Removed mobile/frontend/Tauri connection-mode selection and persisted mode state; network state now exposes Wi-Fi/LAN availability as a boolean.
+- The legacy connect wire field is serialized as the sole value `Wifi` for compatibility with existing desktop builds; it is not a user-selectable or alternate transport.
+- Removed stale network-link mode parameter and obsolete `ConnectionModes` re-export.
+- Removed the ADB-specific localhost icon/label from the phone UI; localhost peers display their IP address.
+- Removed orphaned ScreenCaptureKit capture code and tests, SCK-only counters, and the unused PipeWire/ScreenCaptureKit dependency chain; updated third-party notices and documentation.
+- Added Android P2P-backed hotspot recognition only when the local interface owns a gateway `.1` address; ordinary P2P client addresses are not treated as a hotspot.
+- Root README and generated Windows test-package instructions now describe Wi-Fi/LAN positively without obsolete transport references.
 
-**Current priority: validate adaptive-quality work (#19), then continue remaining non-microphone work.**
+The exact validated SHA passed frontend Prettier/ESLint/TypeScript/Bun tests, Android Rustfmt/Clippy/JVM tests, Windows Rustfmt/Clippy/Cargo workspace tests/Windows Volume Reader tests, Rust dependency audit, and both Windows x64 / Android arm64 test builds.
 
-PR #4 currently targets `main`, not integration. Do not merge PR #4 wholesale into PR #2. The adaptive branch contains distinct implementations in `adaptive.rs`, `cpu_sampler.rs`, `udp_audio_sender.rs`, `capture_instance.rs`, and related modules. Compare current file contents and commit ancestry before porting. Preserve integration's later volume, latency, reconnect, and playback changes.
+## Numbered work status and next order
 
-At this snapshot, fetching `adaptive.rs` and `cpu_sampler.rs` from `work/audio-go-integration` returned 404, while those files existed on `work/audio-go-adaptive`. Recheck before editing.
+- Scope: 26 implementation items; microphone items #8–#17 and reverse-microphone transport #21 remain deferred until the final phase.
+- #1–#7: implementation exists in source; physical Windows/Android behavior and latency calibration remain.
+- #18: next implementation task. Current Opus path uses a fixed 10 ms frame; no comparative frame-size benchmark has justified changing the production default.
+- #19–#23: implementation and automated coverage exist; congested-LAN and physical-device acceptance remain.
+- #24: partial. Windows watches default output endpoint changes/removal; Android output-stream `DeviceNotAvailable` enters reconnect recovery, but there is no proactive Kotlin route callback for a transition that leaves the stream open.
+- #25: partial. Windows WASAPI capture resamples non-48 kHz/non-stereo input to 48 kHz stereo; synthetic tests cover conversion behavior, while hardware clock drift and real-device quality remain unverified.
+- #26: background playback service implementation exists; screen-off, Doze, vendor battery and process-death behavior remain unverified.
 
-## Implementation vs verification
+Next: implement a reproducible 2.5/5/10/20 ms Opus frame comparison benchmark for #18, measure CPU/encode time/packet size/UDP overhead, and only then decide whether production frame duration should change. Keep microphone work deferred.
 
-- Windows volume/mute and digital-silence keepalive: implementation exists on integration; physical behavior and CPAL fallback gain scaling remain unverified.
-- Latency display: UI and Android granted-output-buffer measurement exist; main value is a partial path estimate, not calibrated ear-to-ear latency.
-- Adaptive jitter/quality control (#19): implementation is present and validated. Existing `JitterBufferManager` measures packet inter-arrival jitter, relative-arrival-delay histogram, burst clusters, and max delivery gaps; `TargetController` adapts buffer depth with hysteresis/ramping/probing. The new watchdog additionally adapts Opus bitrate/complexity from Windows process CPU, queue depth, and dropped/expired frames across UDP and TCP. CI and Windows/Android builds passed; congested-LAN and physical-device acceptance remain outstanding.
-- Platform scope cleanup: removed unused macOS/Linux Wi-Fi channel probes at `a524aea...`; formatting corrected at `4e467733...`; Windows/Android CI and builds passed.
-- Network recovery: Android active-network handle is now part of the network identity at `dadb12b...`; regression test for same-IP network changes added at `5d33960...`; Windows/Android CI jobs and builds passed.
-- Android foreground playback / recents-swipe behavior: implementation exists; screen-off, Doze, process recreation and vendor battery tests remain.
-- Packet-loss accounting, route recovery, reconnect and interface changes: code exists in part; inspect current code and tracker for remaining gaps.
-- Microphone subsystem: code exists in part, explicitly deferred to final phase.
+## Progress estimate
 
-## Local working tree visibility
+- 26 numbered tasks total; current work is cross-cutting gate 2/5 (platform/transport cleanup), code/CI/build verified.
+- Current gate: approximately 95% complete; remaining work is a final residue review and handoff. Estimate 20–40 minutes.
+- Whole non-microphone project: approximately 2–4 focused development days plus the coordinated physical playback acceptance session; device-specific route/background issues remain uncertain. Microphone phase is excluded and deferred.
 
-GitHub queries establish remote refs and files, not a developer's local filesystem state. Inspect local git status if a local checkout/tool is available. Otherwise state that local uncommitted changes cannot be verified; do not infer a clean local tree from a remote branch.
+## Compatibility note
+
+The Android Tauri/frontend layers no longer offer or persist a connection mode. `ConnectReq.mode` remains in the shared wire schema as `Wifi` only to preserve compatibility with existing Windows desktop builds; it cannot select another phone-to-PC path.

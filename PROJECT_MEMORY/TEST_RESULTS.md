@@ -1,5 +1,7 @@
 # Test and build evidence
 
+Latest reconciled application-code validation: SHA `04d00b4504fd732995b87979d82e388c24225494` (2026-12-05). Historical snapshots below apply only to the exact commits and runs named.
+
 Last reconciled: 2026-12-04
 
 ## Verified GitHub automation snapshot
@@ -61,3 +63,19 @@ Successful CI or build artifacts must never be described as successful physical-
 - Test Builds run `47311461366`: Windows desktop test build success; Android arm64 debug APK success.
 - Artifacts: Windows `Audio-Go-Windows-x64-test` ID `15827604682` (~9.5 MB); Android `Audio-Go-Android-arm64-debug-test` ID `15827639924` (~69.5 MB).
 - Physical-device network switching, hotspot transition, and congested-LAN acceptance remain untested.
+
+
+## Wireless-only cleanup validation — application SHA `04d00b4504fd732995b87979d82e388c24225494`
+
+- CI Validation run `47379316452`: **success**.
+  - Frontend Checks: success — Prettier, ESLint, TypeScript typecheck and Bun tests.
+  - Rust Dependency Audit: success.
+  - Android backend: success — Rustfmt, Clippy Android and Android JVM Unit Tests.
+  - Windows backend: success — Rustfmt, Clippy PC, Cargo Test (Windows) and Windows Volume Reader Tests.
+- Test Builds run `47379301269`: **success**.
+  - Windows desktop x64 build: success.
+  - Android arm64 debug APK: success.
+- Artifacts (not installed or tested on physical devices):
+  - Windows `Audio-Go-Windows-x64-test`, ID `15863787758`, 5,464,196 bytes.
+  - Android `Audio-Go-Android-arm64-debug-test`, ID `15863996577`, 72,034,566 bytes.
+- These results establish automated checks and package creation only. No Windows/Android physical playback acceptance, route-switch acceptance, congested-Wi-Fi test, or calibrated acoustic latency measurement is claimed.

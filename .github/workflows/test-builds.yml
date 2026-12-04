@@ -35,7 +35,7 @@ jobs:
           Audio-Go Windows x64 test build
 
           Extract this entire folder, then run gemacast-pc.exe.
-          Phone-to-PC audio uses Wi-Fi/LAN only. No ADB runtime is bundled.
+          Phone-to-PC audio connects over Wi-Fi/LAN.
 
           Android phone microphone input additionally requires VB-Audio Virtual Cable:
           https://vb-audio.com/Cable/

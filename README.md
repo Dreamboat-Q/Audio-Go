@@ -34,17 +34,16 @@ Packages are available on the [release page](https://github.com/apirJS/gemacast/
 | Android ARM64 | `gemacast-mobile.apk` |
 | Android, multiple architectures | `gemacast-mobile-universal.apk` |
 
-The Windows MSI installs the required firewall exceptions. No USB debugging,
-ADB runtime, tethering cable, or daily physical connection is required.
+The Windows MSI installs the required firewall exceptions.
 
 ## Connection
 
 1. Start the PC tray application and the Android application.
 2. Connect both devices to the same reachable Wi-Fi/LAN, or connect the PC to the phone's Wi-Fi hotspot.
 3. Select the PC on the phone. During initial pairing, compare the six-digit code on both devices and approve.
-4. Select desktop or application audio and start playback. The app reconnects over the wireless LAN; no daily cable insertion, manual ADB startup, or repeated pairing is part of the workflow.
+4. Select desktop or application audio and start playback. The app reconnects automatically over the same wireless LAN.
 
-**Supported phone-to-PC transport: Wi-Fi/LAN only.** Wi-Fi hotspot is supported because the actual connection remains wireless. USB data cable, USB tether/RNDIS, ADB-over-USB, and wired phone-to-PC Ethernet are not supported. No alternate wireless transport is exposed unless it can be configured once and reconnect unattended, and is explicitly approved.
+**Phone-to-PC audio transport: Wi-Fi/LAN only**, including a phone hotspot when both devices are connected to the same wireless LAN. Manual IP entry is only an alternate way to discover a peer on that same LAN.
 
 LAN discovery can be blocked by client isolation, guest networks, VPN routing,
 or firewall rules. If automatic discovery is unavailable, use the optional manual IP entry to reach the same Wi-Fi/LAN peer.
@@ -87,8 +86,7 @@ contribute to that delay.
 
 The PC sends audio from an ephemeral UDP port. The phone returns heartbeat and
 RTT traffic to that sender port. Firewalls must allow the audio flow and replies.
-The control channel uses the same Wi-Fi/LAN path; no separate cable or ADB port
-forwarding is used.
+The control channel uses the same Wi-Fi/LAN path as the audio stream.
 
 ## Interface
 

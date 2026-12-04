@@ -141,3 +141,37 @@ Continue non-microphone work. Verify Wi-Fi/AP/hotspot/cellular transitions on a 
 - Explicitly rejected USB data cable, daily plug/unplug, manual ADB, repeated pairing/authorization, USB tether/RNDIS, Ethernet tether and all other recurring/wired paths. Remove code and UI rather than retain as fallback.
 - Manual IP entry may remain only as a Wi-Fi/LAN discovery alternative.
 - This is now a hard cross-cutting product requirement; next work is systematic source/asset/dependency/test cleanup, preserving UDP Wi-Fi streaming.
+
+
+## 2026-12-05 — Wireless-only integration cleanup and validation
+
+### Recovery / GitHub truth
+
+- Re-read the repository memory entry and current files from `work/audio-go-integration`; the old memory snapshot was stale at application SHA `5d33960c...`.
+- Verified `main` = `6f49a5b5686f00f4af9000dff4280dee07767bea`; validated application SHA = `04d00b4504fd732995b87979d82e388c24225494`.
+- PR #2 remains open draft targeting `main`; PR #4 remains a separate open draft targeting `main`. Do not merge PR #4 wholesale.
+- GitHub remote refs do not establish whether a local checkout has uncommitted changes; local working-tree state was not verifiable in this session.
+
+### Source changes
+
+- Removed mobile connection-mode state from settings, store, persistence, Tauri connect/discovery API and discovery dispatch. Network state now exposes Wi-Fi/LAN availability as a boolean.
+- Kept the shared connect wire field fixed to `Wifi` only for compatibility with existing Windows desktop builds.
+- Removed the stale network module export and mode parameter from network-link detection.
+- Removed the phone UI's ADB-specific icon/label and component tests; localhost peers display their IP.
+- Removed orphaned ScreenCaptureKit helper/tests and its counters, pruned PipeWire/ScreenCaptureKit-only dependencies, and updated third-party notices.
+- Android hotspot classification covers P2P tether interfaces only when they own the local gateway IPv4 `.1`; a P2P client address is not sufficient.
+- Root README and portable package instructions now describe Wi-Fi/LAN positively.
+- No microphone source or UX changes were made.
+
+### Validation evidence
+
+- CI Validation `47379316452` on SHA `04d00b4504fd732995b87979d82e388c24225494`: all required jobs passed — frontend, dependency audit, Android Rustfmt/Clippy/JVM tests, Windows Rustfmt/Clippy/Cargo tests/Volume Reader tests.
+- Test Builds `47379301269` on the same SHA: Windows x64 and Android arm64 builds passed.
+- Artifact IDs: Windows `15863787758`; Android `15863996577`.
+- No physical-device acceptance occurred. Do not infer playback success from CI or package creation.
+
+### Next action
+
+- Start task #18: add a reproducible Opus frame-duration benchmark (2.5/5/10/20 ms) measuring encode CPU/time, packet size, packets per second and estimated UDP overhead. Do not change production frame duration without measured evidence.
+- Follow with #24 Android route-change detection gap and #25 hardware resampling/clock-drift validation.
+- Keep microphone work deferred until every non-microphone task and the coordinated Windows + Android playback acceptance pass are complete.

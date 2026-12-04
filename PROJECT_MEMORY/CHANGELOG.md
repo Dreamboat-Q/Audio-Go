@@ -88,3 +88,19 @@
 - User explicitly rejected daily cable insertion, USB/ADB, recurring pairing/authorization, and all wired phone-to-PC connection modes.
 - Wi-Fi/LAN wireless (including hotspot) is the only approved transport. Additional wireless transport requires one-time setup, automatic persistent reconnection, and explicit approval.
 - Started a full end-to-end removal gate for USB/ADB, USB tether/RNDIS and wired Ethernet paths, including UI, settings, backend, helper binaries, assets, docs and tests.
+
+
+## 2026-12-05 — Wireless-only source cleanup and validation
+
+- Removed mobile/frontend/Tauri connection-mode selection and persisted mode state. Network state now exposes Wi-Fi/LAN availability as a boolean.
+- Kept the shared connect wire field fixed to `Wifi` for compatibility with existing Windows desktop builds; no alternate connection can be selected.
+- Removed the stale network module export and unused connection-mode parameter from PC network-link detection.
+- Removed the phone UI's ADB-specific localhost icon/label and its associated component tests.
+- Recognized Android Wi-Fi tether P2P interfaces only when they own the local gateway address; added coverage to avoid classifying ordinary P2P clients as hotspots.
+- Removed orphaned ScreenCaptureKit capture helper/tests and SCK-only counters; pruned 17 unreachable PipeWire/ScreenCaptureKit dependency packages from Cargo.lock and removed their direct third-party notice rows.
+- Updated root README and generated Windows package instructions to describe Wi-Fi/LAN without obsolete transport references.
+- Validation on application SHA `04d00b4504fd732995b87979d82e388c24225494`: CI run `47379316452` passed Frontend Checks, Rust Dependency Audit, Android backend and Windows backend; Test Builds run `47379301269` passed Windows x64 and Android arm64.
+- Artifacts: Windows `Audio-Go-Windows-x64-test` ID `15863787758` (5,464,196 bytes); Android `Audio-Go-Android-arm64-debug-test` ID `15863996577` (72,034,566 bytes).
+- No physical-device acceptance was performed. Microphone work was not started.
+
+Historical note: earlier entries describing alternate wired/TCP encoder paths refer to superseded code; those paths are not part of the current supported application.

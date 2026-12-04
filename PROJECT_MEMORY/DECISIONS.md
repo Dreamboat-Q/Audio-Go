@@ -1,6 +1,6 @@
 # Technical and product decisions
 
-Last reconciled: 2026-12-04
+Last reconciled: 2026-12-05
 
 | Decision | Rationale / constraint |
 |---|---|
@@ -31,3 +31,11 @@ Last reconciled: 2026-12-04
 - Remove USB cable, ADB-over-USB, USB tether/RNDIS, Ethernet tether, and all other wired phone-to-PC transport paths end-to-end; no fallback or debug mode.
 - Additional wireless transports are not approved unless one-time setup and unattended persistence/reconnect are demonstrated, and the user explicitly approves them.
 - Manual IP entry may remain as a Wi-Fi/LAN discovery alternative only; it does not justify a wired transport.
+
+
+## 2026-12-05 — Fixed Wi-Fi-only mobile connection API
+
+- Removed the mobile settings/store/persistence/Tauri connection-mode selector and discovery mode parameter. Network state exposes `wifiAvailable`, not a list of selectable modes.
+- The shared `ConnectReq.mode` serialization field remains fixed to `ConnectionMode::Wifi` so updated phones continue to interoperate with existing Windows desktop builds. It is protocol compatibility only, not a user setting or alternate path.
+- `NetworkLinkDetector` now detects from the client IP; it no longer accepts an unused connection-mode parameter.
+- Android Wi-Fi hotspot detection accepts P2P tether interface patterns only when the local interface owns gateway IPv4 `.1`; an ordinary P2P client is not enough.
