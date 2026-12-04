@@ -75,6 +75,7 @@ impl OboeRenderer {
 #[cfg(target_os = "android")]
 pub struct OboeCallback {
     renderer: OboeRenderer,
+    stream_error_tx: mpsc::Sender<StreamError>,
 }
 
 #[cfg(target_os = "android")]
@@ -95,6 +96,15 @@ impl AudioOutputCallback for OboeCallback {
         self.renderer.render(out);
         DataCallbackResult::Continue
     }
+
+    fn on_error_after_close(
+        &mut self,
+        _stream: &mut dyn AudioOutputStreamSafe,
+        error: oboe::Error,
+    ) {
+        tracing::warn!(%error, "[Oboe] Playback route disconnected; reporting stream failure");
+        let _ = self.stream_error_tx.try_send(StreamError::DeviceNotAvailable);
+    }
 }
 
 /// Exclusive playback path. An MMAP NOIRQ endpoint is commonly PCM_16_BIT only,
@@ -105,6 +115,7 @@ impl AudioOutputCallback for OboeCallback {
 pub struct OboeCallbackI16 {
     renderer: OboeRenderer,
     scratch: Vec<f32>,
+    stream_error_tx: mpsc::Sender<StreamError>,
 }
 
 #[cfg(target_os = "android")]
@@ -135,6 +146,15 @@ impl AudioOutputCallback for OboeCallbackI16 {
         }
 
         DataCallbackResult::Continue
+    }
+
+    fn on_error_after_close(
+        &mut self,
+        _stream: &mut dyn AudioOutputStreamSafe,
+        error: oboe::Error,
+    ) {
+        tracing::warn!(%error, "[Oboe] Playback route disconnected; reporting stream failure");
+        let _ = self.stream_error_tx.try_send(StreamError::DeviceNotAvailable);
     }
 }
 
@@ -277,6 +297,7 @@ impl PlaybackOutput {
         volume: Arc<AtomicU32>,
         latency_metric: Arc<AtomicU32>,
         jitter_metric: Arc<AtomicU32>,
+        stream_error_tx: mpsc::Sender<StreamError>,
     ) -> Result<PlaybackStream, GemaCastError> {
         use cpal::traits::*;
 
@@ -325,7 +346,8 @@ impl PlaybackOutput {
                     jitter_manager.fill_output(data, vol);
                 },
                 move |e| {
-                    tracing::error!("cpal fallback stream error: {}", e);
+                    tracing::warn!("cpal fallback playback stream error: {}", e);
+                    let _ = stream_error_tx.blocking_send(e);
                 },
                 None,
             )
@@ -352,6 +374,7 @@ impl PlaybackOutput {
         latency_metric: Arc<AtomicU32>,
         jitter_metric: Arc<AtomicU32>,
         exclusive_mode: bool,
+        stream_error_tx: mpsc::Sender<StreamError>,
     ) -> Result<(PlaybackStream, bool), GemaCastError> {
         let decoder = create_opus_decoder().map_err(|e| AudioError::OpusInitFailed {
             direction: CodecDirection::Decoder,
@@ -389,6 +412,7 @@ impl PlaybackOutput {
                 .set_callback(OboeCallbackI16 {
                     renderer,
                     scratch: vec![0.0; OBOE_SCRATCH_SAMPLES],
+                    stream_error_tx: stream_error_tx.clone(),
                 })
                 .open_stream()
                 .map(|stream| {
@@ -404,7 +428,10 @@ impl PlaybackOutput {
                 .set_format_conversion_allowed(true)
                 .set_sample_rate(OPUS_SAMPLE_RATE as i32)
                 .set_sample_rate_conversion_quality(oboe::SampleRateConversionQuality::Fastest)
-                .set_callback(OboeCallback { renderer })
+                .set_callback(OboeCallback {
+                    renderer,
+                    stream_error_tx,
+                })
                 .open_stream()
                 .map(|stream| {
                     log_opened_stream(&stream);
