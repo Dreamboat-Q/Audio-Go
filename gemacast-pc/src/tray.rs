@@ -134,16 +134,8 @@ impl TrayManager {
         addr: std::net::SocketAddr,
         transport: Option<TransportType>,
     ) {
-        let connection_type_label = if addr.ip().is_loopback() {
-            "ADB"
-        } else {
-            match transport {
-                Some(TransportType::Usb) => "USB",
-                Some(TransportType::Wifi) => "WIFI",
-                Some(TransportType::Adb) => "ADB",
-                None => "WIFI",
-            }
-        };
+        let _ = transport;
+        let connection_type_label = "Wi-Fi";
         let display_text = format!(
             "{} ({}) [{}]",
             device_name,

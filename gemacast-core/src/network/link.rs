@@ -21,11 +21,8 @@ impl NetworkLinkDetector {
     pub fn detect(mode: ConnectionMode, client_ip: IpAddr) -> NetworkLink {
         tracing::info!(?mode, %client_ip, "Detecting PC network link");
 
-        match mode {
-            ConnectionMode::Adb => NetworkLink::Adb,
-            ConnectionMode::Usb => NetworkLink::UsbTether,
-            ConnectionMode::Wifi => Self::wifi_or_ethernet_link(client_ip),
-        }
+        let _ = mode;
+        Self::wifi_or_ethernet_link(client_ip)
     }
 
     pub fn from_wifi_channel(channel: u32) -> NetworkLink {

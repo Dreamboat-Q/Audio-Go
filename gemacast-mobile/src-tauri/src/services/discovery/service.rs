@@ -567,7 +567,7 @@ mod tests {
         let platform = MockPlatformService::new(); // get_transport_type returns Err
 
         let link = detect_phone_link(&network, &platform, "usb");
-        assert_eq!(link, NetworkLink::UsbTether);
+        assert_eq!(link, NetworkLink::Unknown);
     }
 
     #[test]
