@@ -102,21 +102,26 @@ impl PresenceListener {
     }
 
     fn refresh_multicast_memberships(&self, joined: &mut HashSet<Ipv4Addr>) {
-        let desired: HashSet<_> =
-            crate::network::NetworkInterfaces::multicast_ipv4_addresses()
-                .into_iter()
-                .collect();
+        let desired: HashSet<_> = crate::network::NetworkInterfaces::multicast_ipv4_addresses()
+            .into_iter()
+            .collect();
 
         let (added, stale) = multicast_membership_delta(joined, &desired);
         for interface in stale {
-            if let Err(error) = self.socket.leave_multicast_v4(DISCOVERY_MULTICAST, interface) {
+            if let Err(error) = self
+                .socket
+                .leave_multicast_v4(DISCOVERY_MULTICAST, interface)
+            {
                 tracing::debug!(%interface, %error, "Could not leave stale discovery multicast interface");
             }
             joined.remove(&interface);
         }
 
         for interface in added {
-            match self.socket.join_multicast_v4(DISCOVERY_MULTICAST, interface) {
+            match self
+                .socket
+                .join_multicast_v4(DISCOVERY_MULTICAST, interface)
+            {
                 Ok(()) => {
                     joined.insert(interface);
                     tracing::debug!(%interface, "Joined discovery multicast on network interface");
@@ -131,7 +136,6 @@ impl PresenceListener {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -144,12 +148,9 @@ mod tests {
         ]
         .into_iter()
         .collect();
-        let desired: HashSet<_> = [
-            Ipv4Addr::new(192, 168, 1, 10),
-            Ipv4Addr::new(10, 0, 0, 4),
-        ]
-        .into_iter()
-        .collect();
+        let desired: HashSet<_> = [Ipv4Addr::new(192, 168, 1, 10), Ipv4Addr::new(10, 0, 0, 4)]
+            .into_iter()
+            .collect();
 
         let (added, removed) = multicast_membership_delta(&current, &desired);
         assert_eq!(added, vec![Ipv4Addr::new(10, 0, 0, 4)]);
@@ -168,7 +169,10 @@ mod tests {
 
     #[test]
     fn membership_refresh_tracks_additions_and_removals() {
-        let initial = [Ipv4Addr::new(192, 168, 1, 10), Ipv4Addr::new(192, 168, 42, 1)];
+        let initial = [
+            Ipv4Addr::new(192, 168, 1, 10),
+            Ipv4Addr::new(192, 168, 42, 1),
+        ];
         let current: HashSet<_> = initial.into_iter().collect();
         let desired: HashSet<_> = [Ipv4Addr::new(192, 168, 1, 10), Ipv4Addr::new(10, 0, 0, 4)]
             .into_iter()
@@ -176,6 +180,9 @@ mod tests {
         let added: HashSet<_> = desired.difference(&current).copied().collect();
         let removed: HashSet<_> = current.difference(&desired).copied().collect();
         assert_eq!(added, [Ipv4Addr::new(10, 0, 0, 4)].into_iter().collect());
-        assert_eq!(removed, [Ipv4Addr::new(192, 168, 42, 1)].into_iter().collect());
+        assert_eq!(
+            removed,
+            [Ipv4Addr::new(192, 168, 42, 1)].into_iter().collect()
+        );
     }
 }
