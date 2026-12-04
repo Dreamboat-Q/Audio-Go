@@ -42,3 +42,9 @@
 - CI Validation run `47311470794`: all required jobs passed (frontend, dependency audit, Android Clippy/JVM tests, Windows Clippy/Cargo tests/volume-reader tests); aggregate post-job cleanup was still running at handoff.
 - Test Builds run `47311461366`: Windows x64 and Android arm64 builds passed; artifact IDs `15827604682` and `15827639924`.
 - Physical Android network-switch acceptance remains outstanding.
+
+## 2026-12-04 — Corrected adaptive jitter-control status
+
+- Code review confirmed the integration branch already contains a complete adaptive jitter-buffer path: `JitterStats::observe` ingests packet arrivals and computes jitter/relative-delay/burst/gap statistics; `TargetController` derives and smooths buffer depth using hysteresis, ramping, and downward probing.
+- The adaptive encoder watchdog added in `2a9bb518...` complements that existing buffer controller by adapting Opus bitrate/complexity under CPU/queue/drop pressure.
+- Corrected roadmap/task status: #19 is implemented in source and CI/build validated; real congested-LAN and physical-device acceptance remain outstanding.

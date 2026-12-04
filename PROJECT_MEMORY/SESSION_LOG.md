@@ -89,3 +89,10 @@ Continue non-microphone work. Keep item #19 partial until measured-jitter-driven
 
 ### Next action
 Continue non-microphone work. Verify Wi-Fi/AP/hotspot/cellular transitions on a physical Android device when available.
+
+## 2026-12-04 — Re-audited jitter-buffer implementation
+
+- Inspected `JitterBufferManager::ingest_packets`, `JitterStats::observe`, `TargetController::target_breakdown`, and `TargetController::advance` in the integration branch.
+- Confirmed the project already has packet-arrival jitter, variance, relative-arrival-delay histogram, burst clustering, sliding-window gap tracking, adaptive target depth, hysteresis, ramping, and downward probing.
+- Therefore the previous note that measured-jitter-driven Android buffer adaptation remained unimplemented was incorrect. Item #19 is now recorded as implemented in source, with physical-device/congested-LAN acceptance still outstanding.
+- The newly added Opus encoder watchdog complements the existing jitter-buffer adaptation rather than replacing it.
