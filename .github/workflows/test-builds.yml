@@ -26,6 +26,17 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Build Windows desktop app
         run: cargo build --release -p gemacast-pc
+      - name: Benchmark Opus frame durations
+        shell: pwsh
+        run: |
+          cargo run --release -p gemacast-core --example opus_frame_bench 2>&1 | Tee-Object -FilePath target/opus-frame-benchmark.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Upload Opus frame benchmark
+        uses: actions/upload-artifact@v7
+        with:
+          name: Audio-Go-Opus-frame-benchmark
+          path: target/opus-frame-benchmark.txt
+          if-no-files-found: error
       - name: Assemble portable test folder
         shell: pwsh
         run: |
