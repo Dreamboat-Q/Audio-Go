@@ -1,23 +1,16 @@
-use gemacast_core::control::SessionGeneration;
-use gemacast_core::domain::types::{ConnectionMode, DeviceId, JitterConfig, NetworkLink};
+use gemacast_core::domain::types::{DeviceId, JitterConfig, NetworkLink};
 use std::net::IpAddr;
 
 /// Parameters for starting a new audio playback session.
 #[derive(Debug, Clone)]
 pub struct SessionParams {
     pub jitter_config: JitterConfig,
-    pub is_tcp: bool,
     pub exclusive_mode: bool,
     pub target_ip: Option<IpAddr>,
-    pub mode: ConnectionMode,
     pub device_id: String,
     pub bitrate: Option<i32>,
     /// Gain applied before the Android output stream is activated.
     pub initial_volume: f32,
-    /// Credentials returned by the acknowledged PC connection. Required for
-    /// the ADB audio socket; absent for UDP/Wi-Fi sessions.
-    pub session_token: Option<String>,
-    pub session_generation: Option<SessionGeneration>,
     /// Effective network link for the session, used for runtime link-aware
     /// jitter policy (e.g. reorder tolerance). Derived from the connect-time
     /// [`LinkPair`]'s `effective_link()`.
@@ -29,14 +22,11 @@ pub struct SessionParams {
 pub struct SessionInfo {
     pub exclusive_mode: bool,
     pub exclusive_granted: bool,
-    pub mode: ConnectionMode,
     pub bitrate: Option<i32>,
     pub jitter_config: JitterConfig,
     pub target_ip: Option<IpAddr>,
     pub device_id: String,
     pub network_link: NetworkLink,
-    pub session_token: Option<String>,
-    pub session_generation: Option<SessionGeneration>,
 }
 
 /// Simplified network interface info, decoupled from `netdev::Interface`.
