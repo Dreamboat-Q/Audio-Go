@@ -1,7 +1,6 @@
 use crate::domain::types::{AudioSource, DeviceId};
 use std::net::SocketAddr;
-use std::sync::Arc;
-use tokio::sync::{broadcast, oneshot};
+use tokio::sync::oneshot;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StreamSessionFailure {
@@ -11,12 +10,6 @@ pub struct StreamSessionFailure {
 
 #[cfg(test)]
 pub(crate) type SessionInspection = (Option<SocketAddr>, AudioSource, Option<i32>);
-
-#[derive(Clone)]
-pub struct TcpBroadcastLease {
-    pub broadcaster: broadcast::Sender<Arc<Vec<u8>>>,
-    pub session_generation: u64,
-}
 
 /// Commands accepted by the streamer audio engine.
 pub enum AudioStreamCommand {
@@ -41,10 +34,6 @@ pub enum AudioStreamCommand {
         device_id: DeviceId,
         bitrate: Option<i32>,
         reply: oneshot::Sender<Result<(), String>>,
-    },
-    GetTcpBroadcaster {
-        device_id: DeviceId,
-        reply: oneshot::Sender<Option<TcpBroadcastLease>>,
     },
     TransportClosed {
         device_id: DeviceId,

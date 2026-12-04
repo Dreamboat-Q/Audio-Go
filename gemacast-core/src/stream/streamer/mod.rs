@@ -13,6 +13,6 @@ mod packet_pacer;
 mod stream_session;
 mod udp_audio_sender;
 
-pub use command::{AudioStreamCommand, StreamSessionFailure, TcpBroadcastLease};
+pub use command::{AudioStreamCommand, StreamSessionFailure};
 pub use encode::{AudioFrameEncoder, EncodeResult};
 pub use engine::AudioStreamEngine;
