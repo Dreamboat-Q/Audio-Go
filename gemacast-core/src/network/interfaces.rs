@@ -1,6 +1,12 @@
-fn unique_multicast_ipv4_addresses(
-    addresses: impl IntoIterator<Item = Ipv4Addr>,
-) -> Vec<Ipv4Addr> {
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::sync::Mutex;
+use std::time::Instant;
+
+use crate::domain::error::NetworkError;
+
+use super::InterfaceClassifier;
+
+fn unique_multicast_ipv4_addresses(addresses: impl IntoIterator<Item = Ipv4Addr>) -> Vec<Ipv4Addr> {
     let mut unique = Vec::new();
     for address in addresses {
         if !address.is_loopback() && !address.is_unspecified() && !unique.contains(&address) {
@@ -9,14 +15,6 @@ fn unique_multicast_ipv4_addresses(
     }
     unique
 }
-
-use std::net::{IpAddr, Ipv4Addr, SocketAddr};
-use std::sync::Mutex;
-use std::time::Instant;
-
-use crate::domain::error::NetworkError;
-
-use super::InterfaceClassifier;
 
 const CACHE_TTL_SECONDS: u64 = 5;
 
