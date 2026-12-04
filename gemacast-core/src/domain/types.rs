@@ -48,7 +48,6 @@ pub struct DeviceId(pub String);
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum TargetId {
     Udp(SocketAddr),
-    Tcp(DeviceId),
 }
 
 impl fmt::Display for DeviceId {

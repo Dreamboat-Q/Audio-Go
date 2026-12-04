@@ -9,14 +9,14 @@ pub struct StreamSessionFailure {
 }
 
 #[cfg(test)]
-pub(crate) type SessionInspection = (Option<SocketAddr>, AudioSource, Option<i32>);
+pub(crate) type SessionInspection = (SocketAddr, AudioSource, Option<i32>);
 
 /// Commands accepted by the streamer audio engine.
 pub enum AudioStreamCommand {
     Subscribe {
         device_id: DeviceId,
         generation: u64,
-        target_addr: Option<SocketAddr>,
+        target_addr: SocketAddr,
         source: Option<AudioSource>,
         bitrate: Option<i32>,
         reply: oneshot::Sender<Result<(), String>>,
@@ -34,10 +34,6 @@ pub enum AudioStreamCommand {
         device_id: DeviceId,
         bitrate: Option<i32>,
         reply: oneshot::Sender<Result<(), String>>,
-    },
-    TransportClosed {
-        device_id: DeviceId,
-        generation: u64,
     },
     #[cfg(test)]
     InspectSession {
