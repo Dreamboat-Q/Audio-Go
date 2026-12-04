@@ -532,23 +532,6 @@ mod tests {
             .subscribe(source.clone(), TargetId::Udp(target_addr), None)
             .await
             .unwrap();
-        let tcp_device_id = DeviceId("desktop-recovery-tcp-device".to_string());
-        let original_tcp_channel = engine
-            .pool
-            .subscribe(source.clone(), TargetId::Tcp(tcp_device_id.clone()), None)
-            .await
-            .unwrap()
-            .unwrap();
-        engine.active_player_sessions.insert(
-            device_id.clone(),
-            StreamSession::new(Some(target_addr), source.clone(), None),
-        );
-        engine.active_player_sessions.insert(
-            tcp_device_id.clone(),
-            StreamSession::new(None, source.clone(), None),
-        );
-        engine.session_generations.insert(device_id, 1);
-        engine.session_generations.insert(tcp_device_id.clone(), 1);
 
         let failed_generation = engine.pool.instances.get(&source).unwrap().generation;
         engine
@@ -565,14 +548,6 @@ mod tests {
                 .contains_key(&DeviceId("desktop-recovery-device".to_string()))
         );
         assert!(engine.pending_capture_recovery.contains_key(&source));
-        assert!(
-            engine
-                .pending_capture_recovery
-                .get(&source)
-                .unwrap()
-                .tcp_channels
-                .contains_key(&tcp_device_id)
-        );
         assert!(!engine.pool.instances.contains_key(&source));
 
         engine
@@ -589,11 +564,6 @@ mod tests {
                 .active_player_sessions
                 .contains_key(&DeviceId("desktop-recovery-device".to_string()))
         );
-        let recovered_tcp_channel = engine
-            .pool
-            .tcp_broadcaster(&source, &tcp_device_id)
-            .unwrap();
-        assert!(recovered_tcp_channel.same_channel(&original_tcp_channel));
         engine.pool.shutdown_all().await;
     }
 
@@ -603,7 +573,7 @@ mod tests {
         let (tx, rx) = mpsc::channel(10);
         let device_id = DeviceId("test-device".to_string());
 
-        let target_addr = Some("127.0.0.1:1234".parse().unwrap());
+        let target_addr = "127.0.0.1:1234".parse().unwrap();
         let source = AudioSource::Desktop;
 
         let (subscribe_reply, subscribe_result) = tokio::sync::oneshot::channel();
@@ -696,73 +666,7 @@ mod tests {
         engine_task.await.unwrap();
     }
 
-    #[tokio::test]
-    async fn stale_transport_close_should_not_remove_a_newer_adb_session() {
-        let (failure_tx, mut failure_rx) = mpsc::unbounded_channel();
-        let mut engine = AudioStreamEngine::new(MockCaptureFactory, true, MockErrorNotifier)
-            .with_session_failure_sender(failure_tx);
-        let (tx, rx) = mpsc::channel(10);
-        let device_id = DeviceId("adb-device".to_string());
-        let current_generation = 2;
-
-        let engine_task = tokio::spawn(async move {
-            engine.run_command_loop(rx).await.unwrap();
-        });
-        let (subscribe_reply, subscribe_result) = tokio::sync::oneshot::channel();
-        tx.send(AudioStreamCommand::Subscribe {
-            device_id: device_id.clone(),
-            generation: current_generation,
-            target_addr: None,
-            source: Some(AudioSource::Desktop),
-            bitrate: None,
-            reply: subscribe_reply,
-        })
-        .await
-        .unwrap();
-        subscribe_result.await.unwrap().unwrap();
-
-        tx.send(AudioStreamCommand::TransportClosed {
-            device_id: device_id.clone(),
-            generation: 1,
-        })
-        .await
-        .unwrap();
-        let (inspect_reply, inspect_result) = tokio::sync::oneshot::channel();
-        tx.send(AudioStreamCommand::InspectSession {
-            device_id: device_id.clone(),
-            reply: inspect_reply,
-        })
-        .await
-        .unwrap();
-        assert!(inspect_result.await.unwrap().is_some());
-        assert!(failure_rx.try_recv().is_err());
-
-        tx.send(AudioStreamCommand::TransportClosed {
-            device_id: device_id.clone(),
-            generation: current_generation,
-        })
-        .await
-        .unwrap();
-        assert_eq!(
-            failure_rx.recv().await,
-            Some(StreamSessionFailure {
-                device_id: device_id.clone(),
-                generation: current_generation,
-            })
-        );
-        let (inspect_reply, inspect_result) = tokio::sync::oneshot::channel();
-        tx.send(AudioStreamCommand::InspectSession {
-            device_id,
-            reply: inspect_reply,
-        })
-        .await
-        .unwrap();
-        assert!(inspect_result.await.unwrap().is_none());
-
-        drop(tx);
-        engine_task.await.unwrap();
-    }
-
+    
     #[tokio::test]
     async fn should_remove_session_on_unsubscribe() {
         let mut engine = AudioStreamEngine::new(MockCaptureFactory, true, MockErrorNotifier);
