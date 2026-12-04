@@ -5,7 +5,7 @@ import {
   makeDiscoveredStreamer,
   invokeCalls,
 } from '../__tests__/setup';
-import { ConnectionMode, Status } from '../core/types';
+import { Status } from '../core/types';
 import { useAppStore } from '../stores/app-store';
 import { NetworkController } from './network-controller';
 
@@ -49,7 +49,6 @@ describe('NetworkController', () => {
       status: Status.Connected,
       connectedStreamer: streamer,
       lastConnectedStreamer: streamer,
-      lastConnectedMode: ConnectionMode.Wifi,
       isSuspended: false,
     });
 
@@ -90,7 +89,6 @@ describe('NetworkController', () => {
       status: Status.Connected,
       connectedStreamer: streamer,
       lastConnectedStreamer: streamer,
-      lastConnectedMode: ConnectionMode.Wifi,
       isSuspended: false,
     });
 

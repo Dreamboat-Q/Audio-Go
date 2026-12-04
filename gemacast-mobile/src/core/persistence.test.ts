@@ -58,8 +58,18 @@ describe('settings persistence', () => {
     localStorage.setItem('gemacast_settings', JSON.stringify({ theme: 'light' }));
     const loaded = loadSettings();
     expect(loaded.theme).toBe('light');
-    expect(loaded.mode).toBe(DEFAULT_SETTINGS.mode);
     expect(loaded.exclusiveMode).toBe(DEFAULT_SETTINGS.exclusiveMode);
+  });
+
+  it('drops legacy connection mode preferences and storage keys', () => {
+    localStorage.setItem('gemacast_settings', JSON.stringify({ theme: 'light', mode: 'usb' }));
+    localStorage.setItem('gemacast_last_mode', 'adb');
+
+    const loaded = loadSettings();
+
+    expect(loaded.theme).toBe('light');
+    expect('mode' in loaded).toBe(false);
+    expect(localStorage.getItem('gemacast_last_mode')).toBeNull();
   });
 
   it('loadSettings returns defaults when empty', () => {

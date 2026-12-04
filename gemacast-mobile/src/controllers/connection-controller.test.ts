@@ -6,7 +6,7 @@ import {
   makeDiscoveredStreamer,
 } from '../__tests__/setup';
 import { useAppStore } from '../stores/app-store';
-import { ConnectionMode, Status } from '../core/types';
+import { Status } from '../core/types';
 import {
   connectionController,
   getPairingDecisionWarning,
@@ -69,12 +69,12 @@ describe('connectToStreamer', () => {
     expect(useAppStore.getState().isLoading).toBe(false);
   });
 
-  it('invokes connect_to_streamer with Wi-Fi/LAN mode and correct IP', async () => {
+  it('invokes connect_to_streamer with the LAN address without a mode selector', async () => {
     await connectToStreamer(makeDiscoveredStreamer({ addr: '10.0.0.1:9000' }));
     const call = invokeCalls.find((c) => c.cmd === 'connect_to_streamer');
     expect(call).toBeTruthy();
     expect((call?.args as Record<string, unknown>).ip).toBe('10.0.0.1');
-    expect((call?.args as Record<string, unknown>).mode).toBe(ConnectionMode.Wifi);
+    expect((call?.args as Record<string, unknown>).mode).toBeUndefined();
   });
 
   it('saves lastConnectedStreamer on connect', async () => {
@@ -250,7 +250,6 @@ describe('disconnect', () => {
     useAppStore.getState().patch({
       connectedStreamer: null,
       lastConnectedStreamer: streamer,
-      lastConnectedMode: ConnectionMode.Wifi,
       status: Status.Listening,
       isSuspended: false,
     });
@@ -262,11 +261,11 @@ describe('disconnect', () => {
 });
 
 describe('reconnectOnAppOpen', () => {
-  const ALL_MODES = { wifi: true };
+  const WIFI_AVAILABLE = true;
 
-  function mockBridge(modes: { wifi: boolean }) {
+  function mockBridge(wifiAvailable: boolean) {
     setupInvokeMock({
-      get_connection_status: modes,
+      get_connection_status: wifiAvailable,
       connect_to_streamer: undefined,
       disconnect_from_streamer: undefined,
       establish_websocket: undefined,
@@ -284,7 +283,7 @@ describe('reconnectOnAppOpen', () => {
   }
 
   it('does nothing when no PC has ever been connected', async () => {
-    mockBridge(ALL_MODES);
+    mockBridge(WIFI_AVAILABLE);
     useAppStore.getState().setDiscoveredStreamers([makeDiscoveredStreamer({ deviceId: 'pc-1' })]);
 
     await reconnectOnAppOpen();
@@ -295,23 +294,23 @@ describe('reconnectOnAppOpen', () => {
 
   it('reconnects to the saved PC after an explicit disconnect and reopen', async () => {
     const streamer = makeDiscoveredStreamer({ deviceId: 'pc-1' });
-    mockBridge(ALL_MODES);
+    mockBridge(WIFI_AVAILABLE);
     await connectThenDisconnect(streamer);
     expect(useAppStore.getState().lastConnectedStreamer).toBeNull();
 
-    mockBridge(ALL_MODES);
+    mockBridge(WIFI_AVAILABLE);
     await reconnectOnAppOpen();
 
     expect(useAppStore.getState().status).toBe(Status.Connected);
     expect(useAppStore.getState().connectedStreamer?.deviceId).toBe('pc-1');
   });
 
-  it('does not reconnect when the saved mode is unavailable', async () => {
+  it('does not reconnect when Wi-Fi/LAN is unavailable', async () => {
     const streamer = makeDiscoveredStreamer({ deviceId: 'pc-1' });
-    mockBridge(ALL_MODES);
+    mockBridge(WIFI_AVAILABLE);
     await connectThenDisconnect(streamer);
 
-    mockBridge({ wifi: false });
+    mockBridge(false);
     await reconnectOnAppOpen();
 
     expect(invokeCalls.some((c) => c.cmd === 'connect_to_streamer')).toBe(false);
@@ -320,11 +319,11 @@ describe('reconnectOnAppOpen', () => {
 
   it('does nothing when the toggle is off', async () => {
     const streamer = makeDiscoveredStreamer({ deviceId: 'pc-1' });
-    mockBridge(ALL_MODES);
+    mockBridge(WIFI_AVAILABLE);
     await connectThenDisconnect(streamer);
     useAppStore.getState().updateSettings({ autoReconnect: false });
 
-    mockBridge(ALL_MODES);
+    mockBridge(WIFI_AVAILABLE);
     await reconnectOnAppOpen();
 
     expect(invokeCalls.some((c) => c.cmd === 'connect_to_streamer')).toBe(false);
@@ -333,11 +332,11 @@ describe('reconnectOnAppOpen', () => {
 
   it('does nothing while a session is live', async () => {
     const streamer = makeDiscoveredStreamer({ deviceId: 'pc-1' });
-    mockBridge(ALL_MODES);
+    mockBridge(WIFI_AVAILABLE);
     useAppStore.getState().setDiscoveredStreamers([streamer]);
     await connectToStreamer(streamer);
 
-    mockBridge(ALL_MODES);
+    mockBridge(WIFI_AVAILABLE);
     await reconnectOnAppOpen();
 
     expect(invokeCalls.some((c) => c.cmd === 'connect_to_streamer')).toBe(false);

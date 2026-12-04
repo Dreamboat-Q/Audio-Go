@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
 import { makeDeviceInfo, makeDiscoveredStreamer } from '../__tests__/setup';
 import { useAppStore } from './app-store';
-import { ConnectionMode, Status } from '../core/types';
+import { Status } from '../core/types';
 import { GemaCastError, ErrorCode } from '../core/error';
 
 beforeEach(() => {
@@ -89,7 +89,6 @@ describe('app-store — discovered streamers', () => {
     useAppStore.getState().patch({
       status: Status.Listening,
       lastConnectedStreamer: streamer,
-      lastConnectedMode: ConnectionMode.Wifi,
       isSuspended: false,
     });
     const result = useAppStore.getState().updateDiscoveredStreamer(streamer);
@@ -101,7 +100,6 @@ describe('app-store — discovered streamers', () => {
     useAppStore.getState().patch({
       status: Status.Listening,
       lastConnectedStreamer: streamer,
-      lastConnectedMode: ConnectionMode.Wifi,
       isSuspended: true,
     });
     const result = useAppStore.getState().updateDiscoveredStreamer(streamer);
@@ -113,7 +111,6 @@ describe('app-store — discovered streamers', () => {
     useAppStore.getState().patch({
       status: Status.Listening,
       lastConnectedStreamer: streamer,
-      lastConnectedMode: ConnectionMode.Wifi,
       isSuspended: false,
       settings: { ...useAppStore.getState().settings, autoReconnect: false },
     });
@@ -126,7 +123,6 @@ describe('app-store — discovered streamers', () => {
     useAppStore.getState().patch({
       status: Status.Listening,
       lastConnectedStreamer: null,
-      lastConnectedMode: ConnectionMode.Wifi,
       isSuspended: false,
     });
     const result = useAppStore.getState().updateDiscoveredStreamer(streamer);
