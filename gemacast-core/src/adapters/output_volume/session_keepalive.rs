@@ -65,14 +65,12 @@ fn run_keepalive_worker(receiver: Receiver<KeepaliveEvent>, events: Sender<Keepa
 
     loop {
         let default_device = host.default_output_device();
-        let default_name = default_device
-            .as_ref()
-            .and_then(|device| {
-                device
-                    .description()
-                    .ok()
-                    .map(|description| description.name().to_owned())
-            });
+        let default_name = default_device.as_ref().and_then(|device| {
+            device
+                .description()
+                .ok()
+                .map(|description| description.name().to_owned())
+        });
 
         let device_changed = match (&active, default_name.as_deref()) {
             (Some((active_name, _)), Some(default_name)) => active_name != default_name,
