@@ -31,7 +31,6 @@ describe('ConnectionMetrics', () => {
           outputBufferMs: 5,
         }}
         visible
-        loopback={false}
         history={[30, Number.NaN, -1, 35]}
       />,
     );
@@ -91,15 +90,9 @@ describe('ConnectionMetrics', () => {
 
   it('shows a known lower bound when the network one-way component is unavailable', () => {
     useAppStore.getState().setStatus(Status.Connected);
-    useAppStore.getState().setNetworkLinkPair({
-      phone: 'adb',
-      pc: 'adb',
-      effective: 'adb',
-      effectiveLabel: 'ADB',
-    });
     useAppStore.getState().updateMetrics({
       bufferMs: 8,
-      networkRttMs: 50,
+      networkRttMs: null,
       outputBufferMs: 4,
       jitterMs: 1,
     });

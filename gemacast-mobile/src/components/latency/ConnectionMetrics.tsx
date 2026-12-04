@@ -19,7 +19,6 @@ function bandColor(ms: number | null, warn: number, lost: number): string {
 type ConnectionMetricsViewProps = {
   metrics: Metrics;
   visible: boolean;
-  loopback: boolean;
   renderHelpButton?: (key: string) => React.ReactNode;
   history?: number[];
 };
@@ -27,7 +26,6 @@ type ConnectionMetricsViewProps = {
 export function ConnectionMetricsView({
   metrics,
   visible,
-  loopback,
   renderHelpButton,
   history = [],
 }: ConnectionMetricsViewProps) {
@@ -40,7 +38,7 @@ export function ConnectionMetricsView({
   const validHistory = history.filter((value) => validLatencyMs(value) !== null);
   const knownMinimum = knownMinimumLatencyMs(metrics.bufferMs, metrics.outputBufferMs);
   const estimatedPath =
-    networkRttMs !== null && !loopback
+    networkRttMs !== null
       ? calculatePathLatencyMs(metrics.bufferMs, metrics.outputBufferMs, networkRttMs, loopback)
       : null;
   const mainValue =
@@ -54,11 +52,7 @@ export function ConnectionMetricsView({
     estimatedPath !== null ? 'Path estimate' : knownMinimum !== null ? 'Known minimum' : 'Latency';
   const networkOneWay = networkRttMs === null ? null : Math.round((networkRttMs / 2) * 10) / 10;
   const phoneBufferValue = phoneBufferMs === null ? '--' : `${phoneBufferMs} ms`;
-  const networkOneWayValue = loopback
-    ? 'not measured'
-    : networkOneWay === null
-      ? '--'
-      : `~${networkOneWay} ms`;
+  const networkOneWayValue = networkOneWay === null ? '--' : `~${networkOneWay} ms`;
   const outputQueueValue = outputBufferMs === null ? 'unavailable' : `${outputBufferMs} ms`;
   const networkRttValue = networkRttMs === null ? 'n/a' : `${networkRttMs} ms`;
   const jitterValue = jitterMs === null ? '--' : `${jitterMs} ms`;
@@ -153,7 +147,6 @@ type ConnectionMetricsProps = {
 export function ConnectionMetrics({ renderHelpButton }: ConnectionMetricsProps = {}) {
   const metrics = useAppStore((state) => state.metrics);
   const status = useAppStore((state) => state.status);
-  const loopback = useAppStore((state) => state.networkLinkPair?.effective === 'adb');
   const visible = [Status.Connected, Status.Playing, Status.Paused].includes(status);
 
   if (!visible) return null;
@@ -161,7 +154,6 @@ export function ConnectionMetrics({ renderHelpButton }: ConnectionMetricsProps =
   return (
     <VisibleConnectionMetrics
       metrics={metrics}
-      loopback={loopback}
       renderHelpButton={renderHelpButton}
     />
   );
@@ -182,7 +174,6 @@ function VisibleConnectionMetrics({
       state.metrics.bufferMs,
       state.metrics.outputBufferMs,
       state.metrics.networkRttMs,
-      state.networkLinkPair?.effective === 'adb',
     );
     return initial === null ? [] : [initial];
   });
@@ -194,7 +185,6 @@ function VisibleConnectionMetrics({
         state.metrics.bufferMs,
         state.metrics.outputBufferMs,
         state.metrics.networkRttMs,
-        state.networkLinkPair?.effective === 'adb',
       );
       if (value !== null) {
         setHistory((previous) => [...previous.slice(-59), value]);

@@ -17,14 +17,13 @@ export function calculatePathLatencyMs(
   phoneBufferMs: number | null,
   outputBufferMs: number | null,
   networkRttMs: number | null,
-  loopback: boolean,
 ): number | null {
   const phone = validLatencyMs(phoneBufferMs);
   const output = validLatencyMs(outputBufferMs);
   if (phone === null || output === null) return null;
 
   const rtt = validLatencyMs(networkRttMs);
-  return Math.round(phone + output + (rtt !== null && !loopback ? rtt / 2 : 0));
+  return Math.round(phone + output + (rtt !== null ? rtt / 2 : 0));
 }
 
 export function latencyPolylinePoints(values: number[]): string {

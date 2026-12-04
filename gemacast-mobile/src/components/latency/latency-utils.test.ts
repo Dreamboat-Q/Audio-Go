@@ -42,20 +42,16 @@ describe('latency calculations', () => {
     expect(knownMinimumLatencyMs(20.4, null)).toBe(20.4);
     expect(knownMinimumLatencyMs(null, 8.4)).toBe(8.4);
     expect(knownMinimumLatencyMs(null, null)).toBeNull();
-    expect(calculatePathLatencyMs(20.4, 8.4, 9, false)).toBe(33);
-  });
-
-  it('does not add network RTT for loopback connections', () => {
-    expect(calculatePathLatencyMs(20.4, 8.4, 100, true)).toBe(29);
+    expect(calculatePathLatencyMs(20.4, 8.4, 9)).toBe(33);
   });
 
   it('falls back to the known minimum when RTT is unavailable or invalid', () => {
-    expect(calculatePathLatencyMs(20, 8, null, false)).toBe(28);
-    expect(calculatePathLatencyMs(20, 8, Number.NaN, false)).toBe(28);
+    expect(calculatePathLatencyMs(20, 8, null)).toBe(28);
+    expect(calculatePathLatencyMs(20, 8, Number.NaN)).toBe(28);
   });
 
   it('returns no estimate when either required buffer measurement is invalid', () => {
-    expect(calculatePathLatencyMs(Number.NaN, 8, 10, false)).toBeNull();
-    expect(calculatePathLatencyMs(20, -1, 10, false)).toBeNull();
+    expect(calculatePathLatencyMs(Number.NaN, 8, 10)).toBeNull();
+    expect(calculatePathLatencyMs(20, -1, 10)).toBeNull();
   });
 });
