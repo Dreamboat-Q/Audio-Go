@@ -129,3 +129,8 @@ Continue non-microphone work. Verify Wi-Fi/AP/hotspot/cellular transitions on a 
 - Reviewed `AudioService::run_link_recovery`, `start_link_recovery_paced`, frontend `linkLost`/`linkRecovered`, and controller tests.
 - Confirmed a 2-second probe interval, 2-second per-probe timeout, 60-second recovery budget, retained target device ID, recovery/give-up events, and automatic reconnect on recovery.
 - Tests cover device ID propagation, successful recovery, budget expiry, and cancellation. Marked #20 implemented in source; physical Wi-Fi/USB/ADB loss acceptance remains pending.
+
+## 2026-12-04 — Windows loopback volume semantics research
+
+- Checked Microsoft Learn's WASAPI loopback and audio endpoint documentation. Default loopback taps before endpoint volume/mute; post-volume loopback is a separate opt-in path. The current project does not request post-volume loopback.
+- This supports the existing design of multiplying the captured stream by endpoint master gain once, then combining it with the Audio-Go process-session gain. No code change was required. Marked #1 implemented in source; target-driver/real-Windows acceptance remains pending.

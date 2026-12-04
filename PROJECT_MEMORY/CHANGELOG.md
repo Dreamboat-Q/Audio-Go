@@ -77,3 +77,8 @@
 
 - Confirmed Android `AudioService` probes the last streamer every 2 seconds with a 2-second timeout for up to 60 seconds, emits recovered/give-up events, and the frontend reconnects the retained target.
 - Tests cover device ID propagation, successful recovery, budget expiry, and cancellation. Marked #20 implemented in source; physical transient-loss acceptance remains pending.
+
+## 2026-12-04 — Confirmed WASAPI loopback volume semantics
+
+- Microsoft documents the default WASAPI loopback tap as pre-volume/pre-mute; post-volume loopback requires an explicit opt-in path and is not requested by this project. This supports applying the endpoint master gain once to captured PCM rather than assuming CPAL fallback has already applied it.
+- Reclassified task #1 as implemented in source with physical Windows acceptance pending; retain a driver-specific verification on the target PC.

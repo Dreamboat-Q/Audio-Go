@@ -9,7 +9,7 @@ Status key: **Baseline** = inherited capability, acceptance still required; **Pa
 
 | # | Work item | Snapshot status | Remaining acceptance |
 |---|---|---|---|
-| 1 | Windows system + Audio-Go app volume controls phone stream | Partial — source and automated tests implemented | Validate startup/ongoing gain, mute, reconnect resync, and no double-application on CPAL fallback on real Windows hardware |
+| 1 | Windows system + Audio-Go app volume controls phone stream | Implemented in source; Windows/Android CI and builds passed; field acceptance pending | Verify startup/ongoing gain, mute, reconnect resync, and driver-specific loopback behavior on real Windows hardware |
 | 2 | Independent Android playback volume | Implemented in source; field acceptance pending | Verify the independent user gain remains unchanged through PC gain/mute changes on an Android device |
 | 3 | Independent Audio Gain control | Implemented in source; field acceptance pending | Verify gain remains independent from PC master volume and Android system volume on devices |
 | 4 | PC mute synchronization | Implemented in source; automated tests passed | Verify real Windows mute/unmute transitions on hardware; mute and zero volume remain distinct |
