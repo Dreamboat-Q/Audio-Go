@@ -1,9 +1,14 @@
 use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::sync::Arc;
+use std::time::Duration;
 use tokio::sync::{broadcast, mpsc, oneshot};
 
+use super::adaptive::{
+    AdaptiveEncoderProfile, AdaptiveEncoderWatchdog, DegradationTier, PressureSignals,
+};
 use super::captured_frame::CapturedFrame;
+use super::cpu_sampler::ProcessCpuSampler;
 use super::encode::AudioFrameEncoder;
 use super::failure::StreamTaskFailure;
 use super::udp_audio_sender::UdpAudioSender;
@@ -426,8 +431,9 @@ impl CaptureDiagnostics {
 }
 
 impl TcpEncoder {
-    /// TCP encoder loop: receives raw PCM frames, encodes at the configured
-    /// bitrate, and publishes to the broadcast channel for TCP/ADB consumers.
+    /// TCP encoder loop for USB/ADB consumers. Keep the newest audio moving:
+    /// discard stale capture frames and adapt Opus work when the PC or PCM queue
+    /// is under sustained pressure.
     async fn run(
         mut pcm_rx: broadcast::Receiver<Arc<CapturedFrame>>,
         mut encoder: Option<opus::Encoder>,
@@ -443,23 +449,101 @@ impl TcpEncoder {
         let mut packet_buf: Vec<u8> = Vec::with_capacity(
             SEQ_NUM_SIZE + crate::audio::FORMAT_FLAG_SIZE + MAX_OPUS_PACKET_SIZE,
         );
+        let requested_bitrate = bitrate;
+        let mut active_bitrate = bitrate;
+        let mut active_profile = AdaptiveEncoderProfile::for_tier(DegradationTier::Green, bitrate);
+        let mut watchdog = AdaptiveEncoderWatchdog::default();
+        let cpu_sampler = ProcessCpuSampler::new();
+        let mut dropped_frames = 0u64;
+        let mut report = tokio::time::interval_at(
+            tokio::time::Instant::now() + Duration::from_secs(1),
+            Duration::from_secs(1),
+        );
+        report.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
 
         loop {
+            // The capture broadcast is bounded to 16 frames (160 ms at 10 ms/frame).
+            let queue_depth = pcm_rx.len().min(u32::MAX as usize) as u32;
             tokio::select! {
+                _ = &mut shutdown_rx => break,
+                _ = report.tick() => {
+                    let dropped = std::mem::take(&mut dropped_frames)
+                        .min(u64::from(u32::MAX)) as u32;
+                    let cpu_percent = cpu_sampler.sample();
+                    let transition = watchdog.tick(
+                        PressureSignals {
+                            current_cpu_percent: cpu_percent,
+                            dropped_frames_in_window: dropped,
+                            encode_queue_depth: queue_depth,
+                            encode_queue_capacity: 16,
+                        },
+                        Duration::from_secs(1),
+                    );
+                    let desired_profile = AdaptiveEncoderProfile::for_tier(
+                        watchdog.tier(),
+                        requested_bitrate,
+                    );
+                    if desired_profile != active_profile {
+                        match (encoder.as_mut(), desired_profile.bitrate) {
+                            (Some(opus_encoder), AudioBitrate::Opus(bps)) => {
+                                let result = opus_encoder
+                                    .set_bitrate(opus::Bitrate::Bits(bps))
+                                    .and_then(|_| {
+                                        opus_encoder.set_complexity(desired_profile.complexity)
+                                    });
+                                match result {
+                                    Ok(()) => {
+                                        active_profile = desired_profile;
+                                        active_bitrate = desired_profile.bitrate;
+                                    }
+                                    Err(error) => tracing::warn!(
+                                        %error,
+                                        "[TcpEncoder] Failed to apply adaptive Opus profile; will retry"
+                                    ),
+                                }
+                            }
+                            (None, AudioBitrate::Uncompressed) => {
+                                active_profile = desired_profile;
+                                active_bitrate = desired_profile.bitrate;
+                            }
+                            _ => tracing::warn!(
+                                "[TcpEncoder] Adaptive profile does not match the active encoder"
+                            ),
+                        }
+                    }
+                    if let Some((previous_tier, tier)) = transition {
+                        tracing::warn!(
+                            previous_tier = previous_tier.label(),
+                            tier = tier.label(),
+                            cpu_percent,
+                            queue_depth,
+                            dropped,
+                            ?active_bitrate,
+                            ?requested_bitrate,
+                            "[TcpEncoder] Adaptive quality tier changed"
+                        );
+                    }
+                }
                 result = pcm_rx.recv() => {
                     let frame = match result {
-                        Ok(f) => f,
-                        Err(broadcast::error::RecvError::Lagged(n)) => {
-                            tracing::warn!("[TcpEncoder] Lagged by {} frames", n);
+                        Ok(frame) => frame,
+                        Err(broadcast::error::RecvError::Lagged(count)) => {
+                            dropped_frames = dropped_frames.saturating_add(count);
+                            tracing::warn!("[TcpEncoder] Lagged by {} frames", count);
                             continue;
                         }
                         Err(broadcast::error::RecvError::Closed) => break,
                     };
 
+                    if frame.expired(tokio::time::Instant::now()) {
+                        dropped_frames = dropped_frames.saturating_add(1);
+                        continue;
+                    }
+
                     AudioFrameEncoder::encode(
                         &frame.samples,
                         encoder.as_mut(),
-                        bitrate,
+                        active_bitrate,
                         sequence_base.wrapping_add(frame.position),
                         &mut opus_output,
                         &mut packet_buf,
@@ -467,9 +551,7 @@ impl TcpEncoder {
 
                     let shared = Arc::new(packet_buf.clone());
                     let _ = tcp_broadcast_tx.send(shared);
-
                 }
-                _ = &mut shutdown_rx => break,
             }
         }
 
