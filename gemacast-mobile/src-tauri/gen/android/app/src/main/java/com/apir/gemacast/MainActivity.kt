@@ -209,9 +209,8 @@ class MainActivity : TauriActivity() {
             val networkType =
                     if (activeTransports.isEmpty()) "NONE" else activeTransports.joinToString(",")
 
-            // A Wi-Fi hotspot is a supported wireless LAN path. Do not inspect
-            // USB attachment state, ADB settings, or wired tether interfaces.
-            val tether = try {
+            // A phone-hosted Wi-Fi hotspot is a supported wireless LAN path.
+            val hotspotState = try {
                 val ifaces =
                         java.net.NetworkInterface.getNetworkInterfaces()
                                 ?.toList()
@@ -231,10 +230,10 @@ class MainActivity : TauriActivity() {
                 WifiHotspotClassifier.State.NONE
             }
 
-            val tetherStatus =
-                    if (tether == WifiHotspotClassifier.State.HOTSPOT) "|HOTSPOT" else ""
+            val hotspotStatus =
+                    if (hotspotState == WifiHotspotClassifier.State.HOTSPOT) "|HOTSPOT" else ""
 
-            "${networkType}||${tetherStatus}|NET:${networkHandle}"
+            "${networkType}||${hotspotStatus}|NET:${networkHandle}"
         } catch (e: Exception) {
             "ERROR: ${e.message}"
         }

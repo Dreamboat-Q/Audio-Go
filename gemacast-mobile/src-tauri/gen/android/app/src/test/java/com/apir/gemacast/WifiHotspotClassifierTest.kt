@@ -19,7 +19,7 @@ class WifiHotspotClassifierTest {
         for (name in listOf("ap0", "softap0", "swlan0", "p2p0")) {
             assertEquals(
                 "$name should classify as HOTSPOT",
-                Tether.HOTSPOT,
+                State.HOTSPOT,
                 WifiHotspotClassifier.classify(listOf(Iface(name, listOf("10.42.7.1")))),
             )
         }
@@ -41,7 +41,7 @@ class WifiHotspotClassifierTest {
 
     @Test
     fun interfacesWithoutAnAddressAreIgnored() {
-        assertEquals(Tether.NONE, WifiHotspotClassifier.classify(listOf(Iface("ap0", emptyList()))))
+        assertEquals(State.NONE, WifiHotspotClassifier.classify(listOf(Iface("ap0", emptyList()))))
     }
 
     @Test
