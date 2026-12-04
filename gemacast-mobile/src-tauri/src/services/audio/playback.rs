@@ -109,6 +109,18 @@ impl SessionPlayer {
 
         match result {
             Err(GemaCastError::Network(NetworkError::ConnectionLost)) => notifier.emit_link_lost(),
+            Err(error)
+                if matches!(
+                    &error,
+                    GemaCastError::Audio(audio_error)
+                        if audio_error.is_device_unavailable_stream_error()
+                ) =>
+            {
+                tracing::info!(
+                    "[Playback] Output device disconnected; rebuilding the playback session"
+                );
+                notifier.emit_link_lost();
+            }
             Err(error) => notifier.emit_playback_error(error.to_string()),
             Ok(()) => {}
         }

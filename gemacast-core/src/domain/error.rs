@@ -224,6 +224,17 @@ pub enum AudioError {
     ScreenCapturePermissionDenied,
 }
 
+impl AudioError {
+    /// Whether a stream failure indicates that its output device disappeared.
+    ///
+    /// On Android this is reported by Oboe's `on_error_after_close`; on CPAL
+    /// backends it is the corresponding device-unavailable stream error. The
+    /// mobile session layer uses this to rebuild playback on the newly routed device.
+    pub fn is_device_unavailable_stream_error(&self) -> bool {
+        matches!(self, Self::StreamError(cpal::StreamError::DeviceNotAvailable))
+    }
+}
+
 #[derive(ThisError, Debug)]
 pub enum NetworkError {
     #[error("failed to configure audio priority: {operation}")]
@@ -600,5 +611,20 @@ mod tests {
         fn codec_direction_decoder_should_display_lowercase() {
             assert_eq!(CodecDirection::Decoder.to_string(), "decoder");
         }
+    }
+}
+
+
+#[cfg(test)]
+mod stream_error_classification_tests {
+    use super::*;
+
+    #[test]
+    fn device_unavailable_stream_error_is_classified_for_recovery() {
+        assert!(
+            AudioError::StreamError(cpal::StreamError::DeviceNotAvailable)
+                .is_device_unavailable_stream_error()
+        );
+        assert!(!AudioError::NoOutputDevice.is_device_unavailable_stream_error());
     }
 }
