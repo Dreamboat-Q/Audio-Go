@@ -1401,9 +1401,11 @@ mod tests {
                     ..
                 } if *initial_volume == 0.0
             )));
-            assert!(!session_calls
-                .iter()
-                .any(|call| matches!(call, SessionCall::SetVolume { .. })));
+            assert!(
+                !session_calls
+                    .iter()
+                    .any(|call| matches!(call, SessionCall::SetVolume { .. }))
+            );
             assert_eq!(service.volume_mix().pc_level, Some(0.35));
             assert!(service.volume_mix().pc_muted);
             assert!(
