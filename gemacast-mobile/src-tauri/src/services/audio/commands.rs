@@ -31,7 +31,7 @@ pub async fn connect_to_streamer(
         state.network.as_ref(),
         state.platform.as_ref(),
     )
-    .phone_link("wifi");
+    .phone_link();
 
     state
         .audio

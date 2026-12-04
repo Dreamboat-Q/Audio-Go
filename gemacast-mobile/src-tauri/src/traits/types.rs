@@ -37,7 +37,6 @@ pub struct InterfaceInfo {
     pub ipv4: Vec<std::net::Ipv4Addr>,
     pub ipv6: Vec<std::net::Ipv6Addr>,
     pub is_wifi: bool,
-    pub is_usb: bool,
 }
 
 /// Parameters for connecting to a streamer.
