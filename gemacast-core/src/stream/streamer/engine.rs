@@ -1,5 +1,4 @@
 use std::collections::HashMap;
-use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc;
 
@@ -9,7 +8,7 @@ use crate::ports::capture::CaptureFactory;
 use crate::ports::error_notifier::ErrorNotifier;
 
 use super::capture_pool::CapturePool;
-use super::command::{AudioStreamCommand, StreamSessionFailure, TcpBroadcastLease};
+use super::command::{AudioStreamCommand, StreamSessionFailure};
 use super::failure::StreamTaskFailure;
 use super::stream_session::StreamSession;
 
@@ -17,16 +16,11 @@ use super::stream_session::StreamSession;
 struct CaptureRecoveryState {
     attempts: u32,
     next_retry_at: Instant,
-    tcp_channels: HashMap<DeviceId, tokio::sync::broadcast::Sender<Arc<Vec<u8>>>>,
 }
 
 impl CaptureRecoveryState {
-    fn new(tcp_channels: HashMap<DeviceId, tokio::sync::broadcast::Sender<Arc<Vec<u8>>>>) -> Self {
-        Self {
-            attempts: 0,
-            next_retry_at: Instant::now() + capture_recovery_delay(0),
-            tcp_channels,
-        }
+    fn new() -> Self {
+        Self { attempts: 0, next_retry_at: Instant::now() + capture_recovery_delay(0) }
     }
 }
 
@@ -110,11 +104,7 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
                         bitrate
                     );
 
-                    let target = if let Some(addr) = target_addr {
-                        TargetId::Udp(addr)
-                    } else {
-                        TargetId::Tcp(device_id.clone())
-                    };
+                    let target = TargetId::Udp(target_addr);
 
                     let old_session = self.active_player_sessions.get(&device_id).cloned();
                     let result = match self
@@ -124,7 +114,7 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
                     {
                         Ok(_) => {
                             if let Some(old_session) = old_session {
-                                let old_target = old_session.target(&device_id);
+                                let old_target = old_session.target();
                                 if old_session.source != final_source || old_target != target {
                                     let _ = self
                                         .pool
@@ -153,7 +143,7 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
                     tracing::info!("[Engine] Unsubscribe device={:?}", device_id);
                     if let Some(session) = self.active_player_sessions.remove(&device_id) {
                         self.session_generations.remove(&device_id);
-                        let target = session.target(&device_id);
+                        let target = session.target();
                         let result = self
                             .pool
                             .unsubscribe(&session.source, target)
@@ -197,7 +187,7 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
                             target_addr
                         );
 
-                        let target = session.target(&device_id);
+                        let target = session.target();
 
                         match self
                             .pool
@@ -268,7 +258,7 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
                             target_addr_clone
                         );
 
-                        let target = session.target(&device_id);
+                        let target = session.target();
 
                         match self
                             .pool
@@ -294,63 +284,6 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
                     } else {
                         let _ =
                             reply.send(Err(format!("device {} has no active session", device_id)));
-                    }
-                }
-                AudioStreamCommand::GetTcpBroadcaster { device_id, reply } => {
-                    tracing::info!("[Engine] GetTcpBroadcaster for device={:?}", device_id);
-                    if let Some(session) = self.active_player_sessions.get(&device_id) {
-                        if session.target_addr.is_some() {
-                            tracing::warn!(
-                                "[Engine] GetTcpBroadcaster requested for UDP device={:?}",
-                                device_id
-                            );
-                            let _ = reply.send(None);
-                        } else {
-                            match self.pool.tcp_broadcaster(&session.source, &device_id) {
-                                Some(broadcast_tx) => {
-                                    let session_generation = self
-                                        .session_generations
-                                        .get(&device_id)
-                                        .copied()
-                                        .unwrap_or_default();
-                                    let _ = reply.send(Some(TcpBroadcastLease {
-                                        broadcaster: broadcast_tx,
-                                        session_generation,
-                                    }));
-                                }
-                                None => {
-                                    tracing::warn!(
-                                        "[Engine] GetTcpBroadcaster: no active TCP encoder (device={:?})",
-                                        device_id
-                                    );
-                                    let _ = reply.send(None);
-                                }
-                            }
-                        }
-                    } else {
-                        tracing::warn!(
-                            "[Engine] GetTcpBroadcaster: No active session for device={:?}",
-                            device_id
-                        );
-                        let _ = reply.send(None);
-                    }
-                }
-                AudioStreamCommand::TransportClosed { device_id, generation } => {
-                    if self.session_generations.get(&device_id).copied() != Some(generation) {
-                        continue;
-                    }
-                    if let Some(session) = self.active_player_sessions.remove(&device_id) {
-                        self.session_generations.remove(&device_id);
-                        let target = session.target(&device_id);
-                        let _ = self.pool.unsubscribe(&session.source, target).await;
-                        if !self
-                            .active_player_sessions
-                            .values()
-                            .any(|active| active.source == session.source)
-                        {
-                            self.pending_capture_recovery.remove(&session.source);
-                        }
-                        self.report_session_failure(device_id, generation);
                     }
                 }
                 #[cfg(test)]
@@ -396,25 +329,15 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
                     .filter(|(_, session)| session.source == source)
                     .map(|(device_id, session)| (device_id.clone(), session.clone()))
                     .collect();
-                let tcp_channels: HashMap<_, _> = affected
-                    .iter()
-                    .filter(|(_, session)| session.target_addr.is_none())
-                    .filter_map(|(device_id, _)| {
-                        self.pool
-                            .tcp_broadcaster(&source, device_id)
-                            .map(|channel| (device_id.clone(), channel))
-                    })
-                    .collect();
                 if !self.pool.evict_failed_source(&source, generation).await {
                     return;
                 }
                 if source == AudioSource::Desktop && !affected.is_empty() {
                     // Desktop loopback can be invalidated when the default output
                     // endpoint is removed or switched. Keep player sessions alive and
-                    // retry capture silently; reuse existing TCP broadcast channels so
-                    // ADB/USB consumers do not need a new connection either.
+                    // retry capture silently; keep the existing Wi-Fi/LAN player session alive.
                     self.pending_capture_recovery
-                        .insert(source.clone(), CaptureRecoveryState::new(tcp_channels));
+                        .insert(source.clone(), CaptureRecoveryState::new());
                     tracing::warn!(
                         affected_players = affected.len(),
                         %message,
@@ -455,22 +378,6 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
                     }
                 }
             }
-            StreamTaskFailure::TcpEncoder {
-                ref device_id,
-                ref message,
-                ..
-            } => {
-                if !self.pool.remove_failed_target(&failure).await {
-                    return;
-                }
-                let generation = self.session_generations.remove(device_id);
-                self.active_player_sessions.remove(device_id);
-                self.error_notifier
-                    .notify_error(device_id, format!("Audio encoder failed: {message}"));
-                if let Some(generation) = generation {
-                    self.report_session_failure(device_id.clone(), generation);
-                }
-            }
         }
     }
 
@@ -499,19 +406,7 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
             let mut retry_error = None;
             for (device_id, session) in &sessions {
                 let target = session.target(device_id);
-                let reusable_channel = self
-                    .pending_capture_recovery
-                    .get(&source)
-                    .and_then(|state| state.tcp_channels.get(device_id).cloned());
-                if let Err(error) = self
-                    .pool
-                    .subscribe_with_channel(
-                        source.clone(),
-                        target,
-                        session.bitrate,
-                        reusable_channel,
-                    )
-                    .await
+                if let Err(error) = self.pool.subscribe(source.clone(), target, session.bitrate).await
                 {
                     retry_error = Some(error.to_string());
                     break;
