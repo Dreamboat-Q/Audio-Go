@@ -5,8 +5,7 @@ pub mod mocks {
     use async_trait::async_trait;
     use gemacast_core::control::types::{ConnectReq, PresenceResponse};
     use gemacast_core::domain::types::{
-        AudioSource, DeviceId, DiscoveredDevice, JitterConfig, ProcessInfo,
-        StreamerCapabilities,
+        AudioSource, DeviceId, DiscoveredDevice, JitterConfig, ProcessInfo, StreamerCapabilities,
     };
 
     use crate::traits::{

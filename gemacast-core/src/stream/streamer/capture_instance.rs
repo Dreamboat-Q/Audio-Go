@@ -550,15 +550,13 @@ mod tests {
         let target = TargetId::Udp("127.0.0.1:1234".parse().unwrap());
 
         // 1. Subscribe to desktop
-        pool
-            .subscribe(AudioSource::Desktop, target.clone(), Some(128000))
+        pool.subscribe(AudioSource::Desktop, target.clone(), Some(128000))
             .await
             .expect("Subscribe failed");
         assert_eq!(pool.instances.len(), 1);
 
         // 2. Subscribe again (should reuse the instance)
-        pool
-            .subscribe(AudioSource::Desktop, target.clone(), Some(128000))
+        pool.subscribe(AudioSource::Desktop, target.clone(), Some(128000))
             .await
             .expect("Subscribe failed");
         assert_eq!(pool.instances.len(), 1);

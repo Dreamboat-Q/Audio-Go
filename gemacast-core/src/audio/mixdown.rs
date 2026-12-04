@@ -408,6 +408,4 @@ mod tests {
             assert_eq!(pcm_sample_to_f32(&padded, 3, false), Some(-1.0));
         }
     }
-
-
 }
