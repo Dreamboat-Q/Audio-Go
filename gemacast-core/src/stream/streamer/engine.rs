@@ -538,6 +538,15 @@ mod tests {
             .await
             .unwrap();
 
+        // Seed the state normally created by AudioStreamCommand::Subscribe.
+        // This test exercises recovery without going through the command loop.
+        let device_id = DeviceId("desktop-recovery-device".to_string());
+        engine.active_player_sessions.insert(
+            device_id.clone(),
+            StreamSession::new(target_addr, source.clone(), None),
+        );
+        engine.session_generations.insert(device_id, 1);
+
         let failed_generation = engine.pool.instances.get(&source).unwrap().generation;
         engine
             .handle_stream_failure(StreamTaskFailure::Capture {

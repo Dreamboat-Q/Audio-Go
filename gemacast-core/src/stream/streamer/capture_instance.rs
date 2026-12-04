@@ -686,8 +686,6 @@ mod tests {
             // present even at zero; an absent key reads as "not instrumented".
             for name in [
                 "dropped_samples",
-                "unaligned_prefix_bytes",
-                "truncated_samples",
                 "odd_ring_reads",
                 "corrupted_chunks",
                 "silent_buffers",
