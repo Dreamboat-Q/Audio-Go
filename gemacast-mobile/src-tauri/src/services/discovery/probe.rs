@@ -1,4 +1,4 @@
-use gemacast_core::domain::types::{ConnectionMode, DeviceId};
+use gemacast_core::domain::types::DeviceId;
 use gemacast_core::network::Ports;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -10,13 +10,8 @@ impl SubnetProbe {
     pub async fn run(
         socket: Arc<UdpSocket>,
         device_id: DeviceId,
-        mode: ConnectionMode,
         is_streaming: Arc<AtomicBool>,
     ) {
-        if mode == ConnectionMode::Adb {
-            return;
-        }
-
         let mut interval = tokio::time::interval(tokio::time::Duration::from_millis(5000));
         let payload = gemacast_core::control::messages::ControlMessage::Probe {
             device_id: Some(device_id),
@@ -50,7 +45,6 @@ impl SubnetProbe {
     }
 
     /// Collects the /24 subnets for all non-loopback IPv4 interfaces.
-    /// Falls back to common USB-tethering subnets if none are found.
     fn collect_local_subnets() -> Vec<(u8, u8, u8)> {
         let mut subnets = Vec::new();
         for iface in netdev::get_interfaces() {
@@ -61,10 +55,6 @@ impl SubnetProbe {
                     subnets.push((o[0], o[1], o[2]));
                 }
             }
-        }
-        if subnets.is_empty() {
-            subnets.push((192, 168, 42));
-            subnets.push((192, 168, 43));
         }
         subnets
     }

@@ -1,6 +1,6 @@
 use crate::state::AppState;
 use crate::traits::{ConnectParams, ResumeParams};
-use gemacast_core::domain::types::{ConnectionMode, DeviceId};
+use gemacast_core::domain::types::DeviceId;
 use tauri::State;
 
 #[tauri::command]

@@ -530,7 +530,6 @@ mod tests {
     #[tokio::test]
     async fn desktop_capture_failure_recovers_without_dropping_player_session() {
         let mut engine = AudioStreamEngine::new(MockCaptureFactory, true, MockErrorNotifier);
-        let device_id = DeviceId("desktop-recovery-device".to_string());
         let source = AudioSource::Desktop;
         let target_addr = "127.0.0.1:1234".parse().unwrap();
         engine

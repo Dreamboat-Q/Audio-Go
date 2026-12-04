@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use gemacast_core::control::types::ConnectReq;
-use gemacast_core::domain::types::{AudioSource, ConnectionMode, DeviceId, JitterConfig, LinkPair};
+use gemacast_core::domain::types::{AudioSource, DeviceId, JitterConfig, LinkPair};
 
 use crate::services::audio::volume::{VolumeController, VolumeMix};
 use crate::traits::{
@@ -556,6 +556,7 @@ impl AudioService {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use gemacast_core::domain::types::ConnectionMode;
     use crate::testing::mocks::*;
     use crate::traits::SessionInfo;
 

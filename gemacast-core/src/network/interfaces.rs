@@ -4,8 +4,6 @@ use std::time::Instant;
 
 use crate::domain::error::NetworkError;
 
-use super::InterfaceClassifier;
-
 fn unique_multicast_ipv4_addresses(addresses: impl IntoIterator<Item = Ipv4Addr>) -> Vec<Ipv4Addr> {
     let mut unique = Vec::new();
     for address in addresses {

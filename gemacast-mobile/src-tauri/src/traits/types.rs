@@ -46,7 +46,6 @@ pub struct ConnectParams {
     pub device_id: DeviceId,
     pub device_name: String,
     pub mode: ConnectionMode,
-    pub mode: ConnectionMode,
     pub exclusive_mode: bool,
     pub jitter_config: JitterConfig,
     pub bitrate: Option<i32>,
