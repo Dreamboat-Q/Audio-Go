@@ -1,6 +1,6 @@
 use gemacast_core::audio::{
-    create_opus_encoder_with_bitrate, MAX_OPUS_PACKET_SIZE, OPUS_BITRATE, OPUS_CHANNELS,
-    OPUS_SAMPLE_RATE,
+    MAX_OPUS_PACKET_SIZE, OPUS_BITRATE, OPUS_CHANNELS, OPUS_SAMPLE_RATE,
+    create_opus_encoder_with_bitrate,
 };
 use std::time::Instant;
 
@@ -45,14 +45,9 @@ fn percentile_us(values_ns: &mut [u128], percentile: f64) -> f64 {
     values_ns[index.min(values_ns.len() - 1)] as f64 / 1_000.0
 }
 
-fn measure(
-    samples_per_channel: usize,
-    source: &[f32],
-) -> Result<Measurements, opus::Error> {
+fn measure(samples_per_channel: usize, source: &[f32]) -> Result<Measurements, opus::Error> {
     let interleaved_frame_len = samples_per_channel * OPUS_CHANNELS as usize;
-    let expected_source_len = OPUS_SAMPLE_RATE as usize
-        * MEASURE_SECONDS
-        * OPUS_CHANNELS as usize;
+    let expected_source_len = OPUS_SAMPLE_RATE as usize * MEASURE_SECONDS * OPUS_CHANNELS as usize;
     assert_eq!(source.len(), expected_source_len);
     assert_eq!(source.len() % interleaved_frame_len, 0);
 
@@ -102,12 +97,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     println!("Opus frame-duration benchmark (encoder only)");
     println!(
         "sample_rate={}Hz channels={} target_bitrate={}bps trials={} media_per_trial={}s warmup={}s",
-        OPUS_SAMPLE_RATE,
-        OPUS_CHANNELS,
-        OPUS_BITRATE,
-        TRIALS,
-        MEASURE_SECONDS,
-        WARMUP_SECONDS
+        OPUS_SAMPLE_RATE, OPUS_CHANNELS, OPUS_BITRATE, TRIALS, MEASURE_SECONDS, WARMUP_SECONDS
     );
     println!(
         "frame_ms,packets_per_second,p50_encode_us,p95_encode_us,mean_opus_payload_B,opus_payload_kbps,estimated_IPv4_UDP_kbps,estimated_single_core_pct,max_payload_B"
@@ -115,19 +105,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
 
     for (label, samples_per_channel) in FRAME_SIZES_PER_CHANNEL {
         let mut result = measure(samples_per_channel, &source)?;
-        let packets_per_second =
-            OPUS_SAMPLE_RATE as f64 / samples_per_channel as f64;
+        let packets_per_second = OPUS_SAMPLE_RATE as f64 / samples_per_channel as f64;
         let mean_payload_bytes = result.payload_bytes as f64 / result.packets as f64;
-        let opus_payload_kbps =
-            result.payload_bytes as f64 * 8.0 / result.media_seconds / 1_000.0;
+        let opus_payload_kbps = result.payload_bytes as f64 * 8.0 / result.media_seconds / 1_000.0;
         let protocol_and_udp_bytes_per_packet =
             SEQUENCE_AND_FORMAT_HEADER_BYTES + IPV4_UDP_HEADER_BYTES;
-        let estimated_ipv4_udp_kbps = (result.payload_bytes
-            + result.packets * protocol_and_udp_bytes_per_packet)
-            as f64
-            * 8.0
-            / result.media_seconds
-            / 1_000.0;
+        let estimated_ipv4_udp_kbps =
+            (result.payload_bytes + result.packets * protocol_and_udp_bytes_per_packet) as f64
+                * 8.0
+                / result.media_seconds
+                / 1_000.0;
         let estimated_single_core_pct =
             result.encode_elapsed_seconds / result.media_seconds * 100.0;
         let p50 = percentile_us(&mut result.encode_times_ns, 0.50);
