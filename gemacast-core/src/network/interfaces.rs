@@ -79,21 +79,6 @@ impl NetworkInterfaces {
         )
     }
 
-    pub fn is_usb_tether_ip(address: &IpAddr) -> bool {
-        let IpAddr::V4(address) = address else {
-            return false;
-        };
-
-        InterfaceClassifier::is_usb_tether_address(address)
-            || Self::all().iter().any(|interface| {
-                InterfaceClassifier::classify(interface).supports_usb_tethering()
-                    && interface
-                        .ipv4
-                        .iter()
-                        .any(|network| Self::shares_class_c_subnet(network.addr(), *address))
-            })
-    }
-
     pub(crate) fn all() -> Vec<netdev::Interface> {
         let mut cache = INTERFACE_CACHE
             .lock()
@@ -174,19 +159,6 @@ mod tests {
         ));
     }
 
-    #[test]
-    fn ipv6_address_is_not_a_usb_tether_address() {
-        let address: IpAddr = "::1".parse().unwrap();
-
-        assert!(!NetworkInterfaces::is_usb_tether_ip(&address));
-    }
-
-    #[test]
-    fn known_android_usb_tether_subnets_are_detected() {
-        for address in ["192.168.42.129", "172.20.10.5"] {
-            let address: IpAddr = address.parse().unwrap();
-
-            assert!(NetworkInterfaces::is_usb_tether_ip(&address));
-        }
-    }
+    
+    
 }
