@@ -73,3 +73,19 @@ Verify the new platform-cleanup build and CI, then continue remaining non-microp
 
 ### Next action
 Continue non-microphone work. Keep item #19 partial until measured-jitter-driven Android buffer adaptation and real network/device acceptance are addressed.
+
+## 2026-12-04 — Wi-Fi/interface switch detection hardening
+
+### Work completed
+- Found a blind spot in the Android network identifier: interface name + MAC + local IP can remain identical after switching to another AP/network that reuses the same DHCP address.
+- Added `Network.getNetworkHandle()` to the Android transport string and included the fourth field in `DiscoveryService::get_network_identifier`; no SSID/BSSID/location permission required.
+- Added Rust regression coverage for same IP/MAC with different network handles and frontend coverage proving a changed network ID triggers discovery stop/start while local IP remains unchanged.
+- Implementation commit `dadb12b8638ba58db348240e0c8c6eaa62a9b918`; test + formatting commit `5d33960c1b406a07575162ed670ea48ed7c6b220`.
+
+### Validation
+- CI run `47311470794`: frontend, dependency audit, Android Clippy/JVM tests, Windows Clippy/Cargo tests, and Windows volume-reader tests passed; aggregate post-job cleanup was still in progress at last check.
+- Test Builds run `47311461366`: Windows x64 and Android arm64 builds passed.
+- No physical Android network-switch or congested-LAN test was performed.
+
+### Next action
+Continue non-microphone work. Verify Wi-Fi/AP/hotspot/cellular transitions on a physical Android device when available.

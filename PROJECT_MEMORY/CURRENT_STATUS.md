@@ -8,7 +8,7 @@ Repository: `Dreamboat-Q/Audio-Go`
 | Item | Verified value |
 |---|---|
 | Main | `6f49a5b5686f00f4af9000dff4280dee07767bea` |
-| Latest application-code commit | `4e467733a950d2ea898caf148996f81735681fb4` |
+| Latest application-code commit | `5d33960c1b406a07575162ed670ea48ed7c6b220` |
 | Project-memory bootstrap commit | `227d64e51f48b6f1ca7b8e5d3567bdf5b3c61114` |
 | Integration PR | [#2](https://github.com/Dreamboat-Q/Audio-Go/pull/2), open draft, base `main`, head `work/audio-go-integration` |
 | Adaptive branch | `87e3e6eaa8265c080b788fda25ca04dabbd82cb0` |
@@ -32,7 +32,8 @@ At this snapshot, fetching `adaptive.rs` and `cpu_sampler.rs` from `work/audio-g
 - Windows volume/mute and digital-silence keepalive: implementation exists on integration; physical behavior and CPAL fallback gain scaling remain unverified.
 - Latency display: UI and Android granted-output-buffer measurement exist; main value is a partial path estimate, not calibrated ear-to-ear latency.
 - Adaptive Opus encoder quality: selectively ported at `2a9bb518...`; required Windows/Android CI jobs and Windows/Android builds passed for that code SHA. Full roadmap item #19 remains partial because measured-jitter-driven Android buffer adaptation and congested-LAN/device acceptance remain open.
-- Platform scope cleanup: removed unused macOS/Linux Wi-Fi channel probes at `a524aea...`; formatting corrected at `4e467733...`; latest Windows/Android CI and builds passed.
+- Platform scope cleanup: removed unused macOS/Linux Wi-Fi channel probes at `a524aea...`; formatting corrected at `4e467733...`; Windows/Android CI and builds passed.
+- Network recovery: Android active-network handle is now part of the network identity at `dadb12b...`; regression test for same-IP network changes added at `5d33960...`; Windows/Android CI jobs and builds passed.
 - Android foreground playback / recents-swipe behavior: implementation exists; screen-off, Doze, process recreation and vendor battery tests remain.
 - Packet-loss accounting, route recovery, reconnect and interface changes: code exists in part; inspect current code and tracker for remaining gaps.
 - Microphone subsystem: code exists in part, explicitly deferred to final phase.

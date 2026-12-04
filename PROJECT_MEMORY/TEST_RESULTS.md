@@ -55,3 +55,9 @@ Successful CI or build artifacts must never be described as successful physical-
 - Test Builds run `47309769080`: Windows desktop test build and Android arm64 debug APK both **success**.
 - Artifacts: `Audio-Go-Windows-x64-test` ID `15828052152` (~9.5 MB); `Audio-Go-Android-arm64-debug-test` ID `15827844529` (~69.4 MB).
 - Physical-device playback and congested-LAN behavior remain untested.
+
+## Android active-network identity SHA `5d33960c1b406a07575162ed670ea48ed7c6b220`
+- CI Validation run `47311470794`: frontend checks success; Rust dependency audit success; Android Rustfmt/Clippy/JVM unit tests success; Windows Rustfmt/Clippy/Cargo workspace tests/volume-reader tests success. Aggregate post-job cleanup was still running at last check.
+- Test Builds run `47311461366`: Windows desktop test build success; Android arm64 debug APK success.
+- Artifacts: Windows `Audio-Go-Windows-x64-test` ID `15827604682` (~9.5 MB); Android `Audio-Go-Android-arm64-debug-test` ID `15827639924` (~69.5 MB).
+- Physical-device network switching, hotspot transition, and congested-LAN acceptance remain untested.

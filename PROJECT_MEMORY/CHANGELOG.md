@@ -34,3 +34,11 @@
 - Formatting correction committed as `4e467733a950d2ea898caf148996f81735681fb4` after the first Windows rustfmt check identified only a formatting mismatch in the new `cfg` expression and trailing blank line.
 - Latest CI Validation run `47309776745` passed all jobs, including Windows Clippy/Cargo tests/volume-reader tests and Android Clippy/JVM tests.
 - Latest Test Builds run `47309769080` passed both Windows x64 and Android arm64 artifacts.
+
+## 2026-12-04 — Android active-network identity for reconnect
+
+- Commit `dadb12b8638ba58db348240e0c8c6eaa62a9b918`: Android `getTransportType()` now appends `Network.getNetworkHandle()`; the Rust network identifier includes it so a new active network is detected even when the IP and interface/MAC are reused.
+- Commit `5d33960c1b406a07575162ed670ea48ed7c6b220`: added Rust and frontend regression coverage for active-network changes with a reused local IP; fixed rustfmt output identified by CI.
+- CI Validation run `47311470794`: all required jobs passed (frontend, dependency audit, Android Clippy/JVM tests, Windows Clippy/Cargo tests/volume-reader tests); aggregate post-job cleanup was still running at handoff.
+- Test Builds run `47311461366`: Windows x64 and Android arm64 builds passed; artifact IDs `15827604682` and `15827639924`.
+- Physical Android network-switch acceptance remains outstanding.

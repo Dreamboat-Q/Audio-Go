@@ -19,6 +19,14 @@ Next:
 1. Continue the next non-microphone item; return to measured-jitter policy after transport metrics are understood.
 2. Congested-LAN/real-device behavior remains unverified.
 
+## 2. Wi-Fi/interface switch recovery (#22) is improved; device acceptance remains open
+- Android `getTransportType()` now includes `Network.getNetworkHandle()` as a fourth transport field.
+- `DiscoveryService::get_network_identifier` includes that handle, so a network switch is visible even if interface name, MAC, and DHCP IP are unchanged.
+- Rust regression test proves differing network handles produce differing IDs; frontend regression test proves a changed network ID triggers discovery stop/start while local IP remains the same.
+- Commit `dadb12b...` contains the implementation; `5d33960...` contains the frontend test and rustfmt correction.
+- CI run `47311470794`: all required test jobs passed; aggregate post-job cleanup was still running at last check. Test Builds run `47311461366`: Windows and Android artifacts passed.
+- Still unverified on physical Android hardware, including hotspot and Wi-Fi↔cellular transitions.
+
 ## 2. Platform cleanup remains
 Inspect CI workflows, Tauri config, Rust cfgs, artwork, scripts, and dependencies. Remove macOS/Linux delivery targets and platform-only code only when not needed by Windows/Android. Avoid broad destructive edits; run relevant checks.
 
