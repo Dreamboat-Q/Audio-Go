@@ -46,7 +46,7 @@ function createInitialState(deviceInfo: DeviceInfo): AppState {
     reconnectAttempts: 0,
     metrics: EMPTY_METRICS,
     settings: loadSettings(),
-    availableModes: { wifi: true, usb: false, adb: false },
+    availableModes: { wifi: true },
     audioSources: [],
     currentAudioSource: { type: 'desktop' } as AudioSource,
     streamerCapabilities: null,
@@ -82,7 +82,7 @@ type AppActions = {
   resetMetrics: () => void;
 
   updateSettings: (patch: Partial<AppSettings>) => void;
-  setAvailableModes: (modes: { wifi: boolean; usb: boolean; adb: boolean }) => void;
+  setAvailableModes: (modes: { wifi: boolean }) => void;
 
   setDeviceInfo: (info: Partial<DeviceInfo>) => void;
 
@@ -202,25 +202,11 @@ export const useAppStore = create<AppStore>((set, get) => ({
   },
 
   setAvailableModes: (modes) => {
-    const { settings, availableModes: prev } = get();
-    if (prev.wifi !== modes.wifi || prev.usb !== modes.usb || prev.adb !== modes.adb) {
-      set({ availableModes: modes });
-    }
-
-    const modeAvailable = (m: ConnectionMode) =>
-      m === ConnectionMode.Wifi ? modes.wifi : m === ConnectionMode.Usb ? modes.usb : modes.adb;
-
-    if (modeAvailable(settings.mode)) return;
-
-    const prevAnyAvailable = prev.wifi || prev.usb || prev.adb;
-    const nowAnyAvailable = modes.wifi || modes.usb || modes.adb;
-
-    if (!nowAnyAvailable) return;
-
-    const priority = [ConnectionMode.Wifi, ConnectionMode.Usb, ConnectionMode.Adb];
-    const next = priority.find(modeAvailable);
-    if (next && (prevAnyAvailable || nowAnyAvailable)) {
-      const updated = { ...settings, mode: next };
+    const wifi = Boolean(modes.wifi);
+    if (get().availableModes.wifi !== wifi) set({ availableModes: { wifi } });
+    const settings = get().settings;
+    if (settings.mode !== ConnectionMode.Wifi) {
+      const updated = { ...settings, mode: ConnectionMode.Wifi };
       saveSettings(updated);
       set({ settings: updated });
     }

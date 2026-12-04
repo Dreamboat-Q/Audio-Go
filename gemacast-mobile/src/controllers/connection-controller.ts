@@ -85,14 +85,9 @@ export class ConnectionController {
       const settings = state.settings;
       const config = getPresetConfig(settings.bufferPreset, settings.customJitterConfig);
 
-      const isManual = streamer.deviceId.startsWith('manual-');
-      const connectionMode = isManual ? ConnectionMode.Wifi : settings.mode;
-      const transport =
-        connectionMode === ConnectionMode.Usb
-          ? 'usb'
-          : connectionMode === ConnectionMode.Wifi
-            ? 'wifi'
-            : null;
+      // The only supported phone-to-PC transport is wireless Wi-Fi/LAN.
+      const connectionMode = ConnectionMode.Wifi;
+      const transport = 'wifi';
 
       const args = {
         ip,
@@ -106,8 +101,7 @@ export class ConnectionController {
         transport,
       };
 
-      const isAdbMode = connectionMode === ConnectionMode.Adb;
-      await connectWithRetry(args, isAdbMode ? 4 : 0, isAdbMode ? 500 : 300);
+      await connectWithRetry(args, 0, 300);
 
       tauriBridge
         .establishWebsocket({ streamerIp: ip, deviceId: state.deviceInfo.deviceId })
@@ -293,7 +287,7 @@ export class ConnectionController {
     if (!streamer || !mode) return;
 
     const modes = await tauriBridge.getConnectionStatus().catch(() => state.availableModes);
-    if (!modes[mode]) return;
+    if (!modes.wifi) return;
 
     store.getState().patch({
       lastConnectedStreamer: streamer,

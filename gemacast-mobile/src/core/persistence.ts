@@ -65,6 +65,8 @@ function sanitizeSettings(value: unknown): AppSettings {
   return {
     ...DEFAULT_SETTINGS,
     ...incoming,
+    // Legacy installs may have persisted USB/ADB. Always migrate to wireless Wi-Fi.
+    mode: ConnectionMode.Wifi,
     customBitrateKbps,
     customJitterConfig: sanitizeJitterConfig(incoming.customJitterConfig, DEFAULT_AUTO_CONFIG),
     savedPresets,
@@ -91,9 +93,8 @@ export function saveLastStreamer(streamer: DiscoveredStreamer | null) {
 export function loadLastMode(): ConnectionMode | null {
   try {
     const raw = localStorage.getItem(LS_LAST_MODE);
-    return raw === ConnectionMode.Wifi || raw === ConnectionMode.Usb || raw === ConnectionMode.Adb
-      ? raw
-      : null;
+    // Ignore legacy USB/ADB values: the product now supports Wi-Fi/LAN only.
+    return raw ? ConnectionMode.Wifi : null;
   } catch {
     return null;
   }
