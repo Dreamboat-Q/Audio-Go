@@ -126,21 +126,13 @@ fn get_connection_status(
     // Platform-specific transport detection (Android JNI)
     if let Ok(transport_str) = platform.get_transport_type() {
         modes.wifi = false;
+        // Wi-Fi/LAN is the only supported phone-to-PC transport.
         modes.usb = false;
-
-        let parts: Vec<&str> = transport_str.split('|').collect();
-        let network_type = parts.first().unwrap_or(&"");
-        let adb_status = parts.get(1).unwrap_or(&"");
-
-        if *adb_status == "ADB_OFF" {
-            modes.adb = false;
-        }
-
+        modes.adb = false;
+        let network_type = transport_str.split('|').next().unwrap_or("");
         for transport in network_type.split(',') {
             if transport == "WIFI" || transport.starts_with("WIFI:") {
                 modes.wifi = true;
-            } else if transport == "ETHERNET" {
-                modes.usb = true;
             }
         }
 
@@ -149,8 +141,7 @@ fn get_connection_status(
         // forced the cable jitter profile onto a radio link.
         match TetherState::from_transport(&transport_str) {
             TetherState::Hotspot => modes.wifi = true,
-            TetherState::UsbTether => modes.usb = true,
-            TetherState::None => {}
+            TetherState::UsbTether | TetherState::None => {}
         }
     }
 
@@ -159,9 +150,6 @@ fn get_connection_status(
     for iface in interfaces {
         if iface.is_wifi && !iface.ipv4.is_empty() {
             modes.wifi = true;
-        }
-        if iface.is_usb && !iface.ipv4.is_empty() {
-            modes.usb = true;
         }
     }
 
@@ -220,19 +208,7 @@ fn detect_phone_link(
         "Detecting phone network link"
     );
 
-    // 1. ADB mode → Always ADB
-    if mode == "adb" {
-        tracing::info!(link = ?NetworkLink::Adb, "Phone link detected (ADB mode)");
-        return NetworkLink::Adb;
-    }
-
-    // 2. USB mode → Always USB Tether
-    if mode == "usb" {
-        tracing::info!(link = ?NetworkLink::UsbTether, "Phone link detected (USB mode)");
-        return NetworkLink::UsbTether;
-    }
-
-    // 3. WIFI mode → Only look for WiFi transports from Android JNI
+    // Wi-Fi is the only supported phone-to-PC connection mode.
     if mode == "wifi" && !transport_str.is_empty() {
         // A hotspot answers before the STA frequency is read, because those two
         // radios are not the same link. In Wi-Fi+hotspot concurrent mode
@@ -291,13 +267,9 @@ fn detect_phone_link(
         }
     }
 
-    // 4. Fallback: check interfaces for WiFi/USB
+    // Fallback: check Wi-Fi interfaces only.
     let interfaces = network.get_interfaces();
     for iface in interfaces {
-        if iface.is_usb && !iface.ipv4.is_empty() {
-            tracing::info!(link = ?NetworkLink::UsbTether, iface = %iface.name, "Phone link detected (interface)");
-            return NetworkLink::UsbTether;
-        }
         if iface.is_wifi && !iface.ipv4.is_empty() {
             tracing::info!(link = ?NetworkLink::WifiUnknown, iface = %iface.name, "Phone link detected (interface)");
             return NetworkLink::WifiUnknown;
@@ -378,7 +350,7 @@ mod tests {
         let modes = get_connection_status(&network, &platform).unwrap();
         assert!(modes.wifi);
         assert!(!modes.usb);
-        assert!(modes.adb);
+        assert!(!modes.adb);
     }
 
     #[test]
@@ -424,7 +396,7 @@ mod tests {
 
         let modes = get_connection_status(&network, &platform).unwrap();
         assert!(!modes.wifi);
-        assert!(modes.usb);
+        assert!(!modes.usb);
     }
 
     #[test]
@@ -499,12 +471,12 @@ mod tests {
     }
 
     #[test]
-    fn a_usb_tether_still_enables_usb_mode() {
+    fn usb_tether_does_not_enable_a_supported_connection_mode() {
         let network = MockNetworkInfoProvider::new();
         let platform = MockPlatformService::new().with_transport_type("NONE|ADB_OFF|USB_TETHER");
 
         let modes = get_connection_status(&network, &platform).unwrap();
-        assert!(modes.usb, "A USB tether must enable USB mode");
+        assert!(!modes.usb, "USB tethering is not an accepted transport");
     }
 
     #[test]
@@ -566,12 +538,12 @@ mod tests {
     // ---------------------------------------------------------------
 
     #[test]
-    fn detect_phone_link_adb_mode_returns_adb() {
+    fn detect_phone_link_does_not_use_legacy_adb_mode() {
         let network = MockNetworkInfoProvider::new();
         let platform = MockPlatformService::new();
 
         let link = detect_phone_link(&network, &platform, "adb");
-        assert_eq!(link, NetworkLink::Adb);
+        assert_eq!(link, NetworkLink::Unknown);
     }
 
     #[test]
@@ -612,16 +584,16 @@ mod tests {
     }
 
     #[test]
-    fn detect_phone_link_ethernet_transport_is_usb_tether() {
+    fn detect_phone_link_does_not_classify_ethernet_as_a_phone_transport() {
         let network = MockNetworkInfoProvider::new();
         let platform = MockPlatformService::new().with_transport_type("ETHERNET|ADB_ON");
 
         let link = detect_phone_link(&network, &platform, "usb");
-        assert_eq!(link, NetworkLink::UsbTether);
+        assert_eq!(link, NetworkLink::Unknown);
     }
 
     #[test]
-    fn detect_phone_link_usb_mode_without_transport() {
+    fn detect_phone_link_does_not_use_legacy_usb_mode() {
         let network = MockNetworkInfoProvider::new();
         let platform = MockPlatformService::new(); // get_transport_type returns Err
 
