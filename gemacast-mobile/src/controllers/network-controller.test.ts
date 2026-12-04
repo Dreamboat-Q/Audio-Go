@@ -20,7 +20,7 @@ beforeEach(() => {
     get_network_state: () => ({
       localIp: deviceInfo.ip,
       networkId,
-      modes: { wifi: wifiAvailable, usb: false, adb: false },
+      modes: { wifi: wifiAvailable },
     }),
     start_listening_for_streamers: undefined,
     stop_listening_for_streamers: undefined,

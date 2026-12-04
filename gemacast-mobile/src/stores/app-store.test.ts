@@ -121,17 +121,7 @@ describe('app-store — discovered streamers', () => {
     expect(result).toBeNull();
   });
 
-  it('does not auto-reconnect on a different mode than the last connection used', () => {
-    const streamer = makeDiscoveredStreamer();
-    useAppStore.getState().patch({
-      status: Status.Listening,
-      lastConnectedStreamer: streamer,
-      lastConnectedMode: ConnectionMode.Adb,
-      isSuspended: false,
-    });
-    const result = useAppStore.getState().updateDiscoveredStreamer(streamer);
-    expect(result).toBeNull();
-  });
+);
 
   it('does not auto-reconnect after an explicit disconnect cleared the target', () => {
     const streamer = makeDiscoveredStreamer();

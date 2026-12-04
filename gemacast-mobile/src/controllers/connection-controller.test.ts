@@ -69,11 +69,12 @@ describe('connectToStreamer', () => {
     expect(useAppStore.getState().isLoading).toBe(false);
   });
 
-  it('invokes connect_to_streamer with correct IP', async () => {
+  it('invokes connect_to_streamer with Wi-Fi/LAN mode and correct IP', async () => {
     await connectToStreamer(makeDiscoveredStreamer({ addr: '10.0.0.1:9000' }));
     const call = invokeCalls.find((c) => c.cmd === 'connect_to_streamer');
     expect(call).toBeTruthy();
     expect((call?.args as Record<string, unknown>).ip).toBe('10.0.0.1');
+    expect((call?.args as Record<string, unknown>).mode).toBe(ConnectionMode.Wifi);
   });
 
   it('saves lastConnectedStreamer on connect', async () => {
@@ -261,9 +262,9 @@ describe('disconnect', () => {
 });
 
 describe('reconnectOnAppOpen', () => {
-  const ALL_MODES = { wifi: true, usb: true, adb: true };
+  const ALL_MODES = { wifi: true };
 
-  function mockBridge(modes: { wifi: boolean; usb: boolean; adb: boolean }) {
+  function mockBridge(modes: { wifi: boolean }) {
     setupInvokeMock({
       get_connection_status: modes,
       connect_to_streamer: undefined,
@@ -310,27 +311,14 @@ describe('reconnectOnAppOpen', () => {
     mockBridge(ALL_MODES);
     await connectThenDisconnect(streamer);
 
-    mockBridge({ wifi: false, usb: true, adb: true });
+    mockBridge({ wifi: false });
     await reconnectOnAppOpen();
 
     expect(invokeCalls.some((c) => c.cmd === 'connect_to_streamer')).toBe(false);
     expect(useAppStore.getState().status).toBe(Status.Listening);
   });
 
-  it('switches to the saved mode instead of connecting on the wrong one', async () => {
-    const streamer = makeDiscoveredStreamer({ deviceId: 'pc-1' });
-    mockBridge(ALL_MODES);
-    useAppStore.getState().updateSettings({ mode: ConnectionMode.Adb });
-    await connectThenDisconnect(streamer);
-    useAppStore.getState().updateSettings({ mode: ConnectionMode.Wifi });
-
-    mockBridge(ALL_MODES);
-    await reconnectOnAppOpen();
-
-    expect(useAppStore.getState().settings.mode).toBe(ConnectionMode.Adb);
-    expect(invokeCalls.some((c) => c.cmd === 'connect_to_streamer')).toBe(false);
-    expect(useAppStore.getState().lastConnectedStreamer?.deviceId).toBe('pc-1');
-  });
+);
 
   it('does nothing when the toggle is off', async () => {
     const streamer = makeDiscoveredStreamer({ deviceId: 'pc-1' });
