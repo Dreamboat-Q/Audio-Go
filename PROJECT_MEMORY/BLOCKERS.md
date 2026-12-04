@@ -16,9 +16,8 @@ Evidence at snapshot:
 - The roadmap item remains partial: current watchdog adapts Opus encoder bitrate/complexity from CPU/queue/drop pressure; it does not yet adapt Android jitter-buffer policy from measured jitter.
 
 Next:
-1. Verify the platform-cleanup build and trigger/verify CI for `a524aea...`.
-2. Continue the next non-microphone item; return to measured-jitter policy after transport metrics are understood.
-3. Congested-LAN/real-device behavior remains unverified.
+1. Continue the next non-microphone item; return to measured-jitter policy after transport metrics are understood.
+2. Congested-LAN/real-device behavior remains unverified.
 
 ## 2. Platform cleanup remains
 Inspect CI workflows, Tauri config, Rust cfgs, artwork, scripts, and dependencies. Remove macOS/Linux delivery targets and platform-only code only when not needed by Windows/Android. Avoid broad destructive edits; run relevant checks.

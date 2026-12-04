@@ -46,7 +46,7 @@ Microphone code exists in places, but is not accepted and must not be used as a 
 | # | Work item | Snapshot status | Remaining acceptance |
 |---|---|---|---|
 | 18 | Low-latency transport/frame tuning | Baseline | Benchmark frame sizes/codecs; preserve latency and stability |
-| 19 | Jitter monitoring/adaptive degradation | Partial — adaptive Opus encoder portion committed and validated; jitter-driven buffer adaptation remains open | Implement/justify measured-jitter-driven Android buffer policy; run congested-LAN and physical-device acceptance |
+| 19 | Jitter monitoring/adaptive degradation | Partial — adaptive Opus encoder portion committed; Windows/Android CI and builds passed | Implement/justify measured-jitter-driven Android buffer policy; run congested-LAN and physical-device acceptance |
 | 20 | Disconnect recovery/automatic reconnect | Baseline | Verify transient Wi-Fi/USB/ADB loss recovery |
 | 21 | Reverse microphone transport | Deferred with microphone phase | Authentication/security, reconnect and device validation |
 | 22 | Wi-Fi/network-interface switch recovery | Partial | Re-discovery/rebind after IP/route changes |

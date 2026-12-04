@@ -1,7 +1,7 @@
 # Audio-Go — project memory entry
 
 Last reconciled: 2026-12-04
-Latest application-code commit: `a524aea015784d9b4b36b26ed83918589e098eff` (Windows/Android scope cleanup; CI/build pending)
+Latest application-code commit: `4e467733a950d2ea898caf148996f81735681fb4` (Windows/Android scope cleanup + rustfmt fix; CI/build passed)
 Repository: https://github.com/Dreamboat-Q/Audio-Go
 Primary development branch: `work/audio-go-integration`
 Primary integration PR: [#2](https://github.com/Dreamboat-Q/Audio-Go/pull/2)

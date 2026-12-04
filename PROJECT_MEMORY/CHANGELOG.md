@@ -28,3 +28,9 @@
 - Updated roadmap accuracy: adaptive Opus encoder-load control is implemented, but measured-jitter-driven Android buffer adaptation remains open.
 - The repository already had Windows-only cargo-dist release targets and Windows/Android CI/build jobs; this removes remaining app-authored macOS/Linux network detection code found in the audit.
 - Test Builds run `47309048714` was in progress at handoff.
+
+## 2026-12-04 — Platform cleanup formatting and validation
+
+- Formatting correction committed as `4e467733a950d2ea898caf148996f81735681fb4` after the first Windows rustfmt check identified only a formatting mismatch in the new `cfg` expression and trailing blank line.
+- Latest CI Validation run `47309776745` passed all jobs, including Windows Clippy/Cargo tests/volume-reader tests and Android Clippy/JVM tests.
+- Latest Test Builds run `47309769080` passed both Windows x64 and Android arm64 artifacts.

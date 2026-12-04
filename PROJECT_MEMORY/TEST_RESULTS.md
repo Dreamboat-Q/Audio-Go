@@ -47,3 +47,11 @@ Successful CI or build artifacts must never be described as successful physical-
 ## Platform-cleanup SHA `a524aea015784d9b4b36b26ed83918589e098eff`
 - Test Builds run `47309048714`: queued/in progress at last check.
 - No validation result is claimed for this later commit yet.
+
+## Platform cleanup + formatting-fix SHA `4e467733a950d2ea898caf148996f81735681fb4`
+- CI Validation run `47309776745`: **success**. Frontend Checks, Rust Dependency Audit, Android backend, and Windows backend all passed.
+- Windows backend: Rustfmt, Clippy PC, Cargo Test (Windows), and Windows Volume Reader Tests passed.
+- Android backend: Rustfmt, Clippy Android, and Android JVM Unit Tests passed.
+- Test Builds run `47309769080`: Windows desktop test build and Android arm64 debug APK both **success**.
+- Artifacts: `Audio-Go-Windows-x64-test` ID `15828052152` (~9.5 MB); `Audio-Go-Android-arm64-debug-test` ID `15827844529` (~69.4 MB).
+- Physical-device playback and congested-LAN behavior remain untested.

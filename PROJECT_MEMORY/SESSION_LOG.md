@@ -57,3 +57,19 @@ Inspect CI and build results for `2a9bb5187084121677cda45bf03ae9bb5b45e50b`; fix
 
 ### Next action
 Verify the new platform-cleanup build and CI, then continue remaining non-microphone work.
+
+## 2026-12-04 — Final verification of platform cleanup
+
+### Work completed
+- First Windows CI attempt for the platform cleanup failed only at `cargo fmt --check`; exact rustfmt diff was inspected from job logs.
+- Corrected the `cfg(not(any(...)))` formatting and removed the trailing blank line; committed as `4e467733a950d2ea898caf148996f81735681fb4`.
+- Confirmed PR #2 head equals `4e467733...` and still targets `main`.
+
+### Validation evidence
+- CI Validation run `47309776745`: all jobs passed. Windows Rustfmt, Clippy PC, Cargo workspace tests, and Windows volume-reader tests passed. Android Rustfmt, Clippy Android, and JVM unit tests passed. Frontend checks and dependency audit passed.
+- Test Builds run `47309769080`: Windows desktop build and Android arm64 debug APK both passed.
+- Artifacts: Windows ID `15828052152` (~9.5 MB); Android ID `15827844529` (~69.4 MB).
+- No physical-device or congested-LAN acceptance was performed.
+
+### Next action
+Continue non-microphone work. Keep item #19 partial until measured-jitter-driven Android buffer adaptation and real network/device acceptance are addressed.
