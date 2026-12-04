@@ -1,0 +1,35 @@
+# Test and build evidence
+
+Last reconciled: 2026-12-04
+
+## Verified GitHub automation snapshot
+
+| Commit / PR | Workflow | Result | What it proves |
+|---|---|---|---|
+| PR #2 head `ac8cc84d1fbd4d3d6e58ac27ee2beea4b8256919` | CI run `47302864384` | All listed jobs passed | Rust dependency audit, frontend checks, Android backend checks, Windows backend checks |
+| Same PR #2 head | Test Builds run `47302853959` | Passed | Windows x64 test package and Android arm64 debug APK were produced |
+
+Recorded checks included frontend formatting/lint/typecheck/tests; Android Rustfmt/Clippy/JVM checks; Windows Rustfmt/Clippy/Cargo/volume-reader tests; Android arm64 debug APK; Windows desktop test build.
+
+Artifacts:
+- `Audio-Go-Windows-x64-test` (~9.9 MB), artifact ID `15826075789`
+- `Audio-Go-Android-arm64-debug-test` (~72.8 MB), artifact ID `15824863446`
+
+Artifacts were not installed or tested on physical devices in the recorded session.
+
+## Adaptive PR snapshot
+- PR #4 Windows and Android checks were reported passing.
+- Aggregate result was marked abandoned because the macOS check was cancelled.
+- macOS is not a delivery target; remove that matrix dependency as part of platform cleanup.
+- Re-query current CI; these are historical results, not current guarantees.
+
+## Physical-device acceptance
+**No physical-device playback acceptance is recorded.**
+
+Required future evidence:
+- Windows version/build, audio endpoint, Volume Mixer session, endpoint/session gain, mute transitions, output-device changes, audible artifacts.
+- Android device/model, Android version, Wi-Fi conditions, lock-screen/background/recents behavior, route changes, reconnect behavior, perceived/recorded latency.
+- Test steps, observations, pass/fail, and regression commit SHA.
+
+## Reporting rule
+Successful CI or build artifacts must never be described as successful physical-device testing. A feature marked implemented is not accepted until its criteria and required platform checks pass.
