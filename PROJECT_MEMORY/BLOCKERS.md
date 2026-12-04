@@ -2,39 +2,42 @@
 
 Last reconciled: 2026-12-04
 
-## 1. Adaptive quality (#19): encoder adaptation validated; jitter-driven buffer policy remains open
+## 1. Adaptive jitter/quality control (#19): implementation validated; field acceptance remains open
 
-Evidence at snapshot:
-- Selective port committed to integration as `2a9bb5187084121677cda45bf03ae9bb5b45e50b`.
-- Added `adaptive.rs` and `cpu_sampler.rs`; wired both UDP and TCP/ADB encoder adaptation.
-- Preserved integration's later volume, keepalive, latency, and reconnect code by applying only the adaptive branch versions of the overlapping files.
-- Did not port microphone commits or unrelated platform/style changes.
+- Existing `JitterBufferManager` ingests packet arrivals into `JitterStats`, which tracks jitter/variance, relative-arrival-delay distribution, burst clustering, and sliding-window delivery gaps.
+- Existing `TargetController` derives and adapts jitter-buffer depth with hysteresis, ramping, and downward probing.
+- Added `adaptive.rs` and `cpu_sampler.rs`; the new watchdog adapts Opus bitrate/complexity from Windows process CPU, capture queue depth, and expired/lagged frames across UDP and TCP/ADB.
+- No microphone-only commits or unrelated platform/style changes were ported.
 - PR #4 remains a separate draft targeting `main`; do not merge it wholesale.
-- CI run `47307422939`: required individual jobs passed for the adaptive code SHA (`2a9bb518...`); aggregate post-job cleanup was still running at last check.
-- Test Builds run `47307412742`: Windows x64 and Android arm64 artifacts succeeded for the adaptive code SHA.
-- Platform cleanup follow-up `a524aea...` has Test Builds run `47309048714` in progress.
-- The roadmap item remains partial: current watchdog adapts Opus encoder bitrate/complexity from CPU/queue/drop pressure; it does not yet adapt Android jitter-buffer policy from measured jitter.
+- CI run `47311470794` passed all jobs; Test Builds run `47311461366` passed Windows x64 and Android arm64.
+- Physical-device and congested-LAN acceptance remain unperformed.
 
-Next:
-1. Continue the next non-microphone item; return to measured-jitter policy after transport metrics are understood.
-2. Congested-LAN/real-device behavior remains unverified.
+Next: include jitter-buffer and encoder adaptation in the unified Windows + Android physical-device acceptance after remaining non-microphone work.
 
-## 2. Wi-Fi/interface switch recovery (#22) is improved; device acceptance remains open
-- Android `getTransportType()` now includes `Network.getNetworkHandle()` as a fourth transport field.
-- `DiscoveryService::get_network_identifier` includes that handle, so a network switch is visible even if interface name, MAC, and DHCP IP are unchanged.
-- Rust regression test proves differing network handles produce differing IDs; frontend regression test proves a changed network ID triggers discovery stop/start while local IP remains the same.
-- Commit `dadb12b...` contains the implementation; `5d33960...` contains the frontend test and rustfmt correction.
-- CI run `47311470794`: all required test jobs passed; aggregate post-job cleanup was still running at last check. Test Builds run `47311461366`: Windows and Android artifacts passed.
+## 2. Wi-Fi/interface switch recovery (#22): implementation and regression tests passed; device acceptance remains open
+
+- Android `getTransportType()` includes `Network.getNetworkHandle()` as a fourth transport field.
+- `DiscoveryService::get_network_identifier` includes that handle, so an active-network switch is detected even if interface name, MAC, and DHCP IP are unchanged.
+- Rust regression test verifies different handles produce different identifiers; frontend regression test verifies changed network identity triggers discovery stop/start while local IP remains unchanged.
+- Implementation commit: `dadb12b8638ba58db348240e0c8c6eaa62a9b918`; regression test + formatting commit: `5d33960c1b406a07575162ed670ea48ed7c6b220`.
+- CI run `47311470794` and Test Builds run `47311461366` passed.
 - Still unverified on physical Android hardware, including hotspot and Wi-Fi↔cellular transitions.
 
-## 2. Platform cleanup remains
-Inspect CI workflows, Tauri config, Rust cfgs, artwork, scripts, and dependencies. Remove macOS/Linux delivery targets and platform-only code only when not needed by Windows/Android. Avoid broad destructive edits; run relevant checks.
+## 3. Platform scope cleanup
 
-## 3. Non-microphone acceptance remains
-Windows volume/mute/keepalive physical behavior is unverified. Latency metrics are partial estimates. Network recovery, packet loss, interface switching, route switching and background playback need remaining code review and automated/device acceptance.
+- Release configuration is Windows x64 only; CI/build targets are Windows and Android.
+- Removed unused macOS/Linux Wi-Fi channel probes, command invocations, and parser tests from `gemacast-core/src/network/link.rs`.
+- Root README has no macOS/Linux product-support instructions.
+- Continue removing only app-authored unsupported-platform code if further concrete instances are found; preserve cross-platform dependencies and shared code required by Android/Windows.
 
-## 4. Physical-device gate
-PR #2 CI and test builds passed at recorded SHAs, but neither Windows nor Android has physical-device acceptance evidence. Do not ask for piecemeal testing. Schedule one coordinated playback acceptance pass after all non-microphone work and automated checks are complete.
+## 4. Remaining non-microphone acceptance
+
+Windows volume/mute/keepalive physical behavior is unverified. Latency metrics are partial estimates. Network recovery, packet loss, interface switching, route switching, and background playback still need the unified device acceptance pass.
+
+## 5. Physical-device gate
+
+PR #2 CI and Windows/Android test builds passed at recorded SHAs, but neither Windows nor Android has physical-device acceptance evidence. Do not ask for piecemeal testing. Schedule one coordinated playback acceptance pass after all non-microphone implementation and automated checks are complete.
 
 ## Blocker policy
+
 For one blocker, try at most three distinct approaches. Record each approach and result. Then park it and proceed to an independent task.
