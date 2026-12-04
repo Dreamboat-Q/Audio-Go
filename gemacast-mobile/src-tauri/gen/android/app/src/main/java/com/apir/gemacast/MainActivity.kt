@@ -180,6 +180,9 @@ class MainActivity : TauriActivity() {
                     getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
             val activeNetwork = connectivityManager.activeNetwork
             val caps = connectivityManager.getNetworkCapabilities(activeNetwork)
+            // Network handles change on an active-network switch even when DHCP
+            // reuses the same IP and the Wi-Fi interface/MAC remain unchanged.
+            val networkHandle = activeNetwork?.networkHandle ?: 0L
 
             val activeTransports = mutableSetOf<String>()
             if (caps != null) {
@@ -254,7 +257,7 @@ class MainActivity : TauriActivity() {
                         TetherClassifier.Tether.NONE -> ""
                     }
 
-            "${networkType}|${adbStatus}${tetherStatus}"
+            "${networkType}|${adbStatus}${tetherStatus}|NET:${networkHandle}"
         } catch (e: Exception) {
             "ERROR: ${e.message}"
         }

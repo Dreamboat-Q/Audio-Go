@@ -30,7 +30,7 @@ impl<'a> DiscoveryService<'a> {
     }
 
     pub fn network_identifier(&self) -> Result<String, String> {
-        get_network_identifier(self.network)
+        get_network_identifier(self.network, self.platform)
     }
 
     pub fn connection_status(&self) -> Result<ConnectionModes, String> {
@@ -59,10 +59,14 @@ fn get_local_ip(network: &dyn NetworkInfoProvider) -> Result<String, String> {
     network.get_local_ip().map(|ip| ip.to_string())
 }
 
-/// Build a network identifier string from the default interface.
+/// Build a network identifier from the default interface and Android active-network handle.
 ///
-/// Format: `"{interface_name}_{mac}_{ip}"`.
-fn get_network_identifier(network: &dyn NetworkInfoProvider) -> Result<String, String> {
+/// The handle changes when Android switches active networks, even if DHCP assigns
+/// the same local IP and the phone keeps the same Wi-Fi interface and MAC address.
+fn get_network_identifier(
+    network: &dyn NetworkInfoProvider,
+    platform: &dyn PlatformService,
+) -> Result<String, String> {
     let iface = network.get_default_interface()?;
     let mac = iface
         .mac_addr
@@ -74,7 +78,12 @@ fn get_network_identifier(network: &dyn NetworkInfoProvider) -> Result<String, S
     } else {
         "no-ip".to_string()
     };
-    Ok(format!("{}_{}_{}", iface.name, mac, ip))
+    let network_handle = platform
+        .get_transport_type()
+        .ok()
+        .and_then(|transport| transport.split('|').nth(3).map(str::to_owned))
+        .unwrap_or_else(|| "NET_UNKNOWN".to_string());
+    Ok(format!("{}_{}_{}_{}", iface.name, mac, ip, network_handle))
 }
 
 /// Tethering state reported by the Android layer, third field of the transport
@@ -169,7 +178,8 @@ fn get_network_state(
         .map(|ip| ip.to_string())
         .unwrap_or_else(|_| "127.0.0.1".to_string());
 
-    let network_id = get_network_identifier(network).unwrap_or_else(|_| local_ip.clone());
+    let network_id =
+        get_network_identifier(network, platform).unwrap_or_else(|_| local_ip.clone());
 
     let modes = get_connection_status(network, platform).unwrap_or(ConnectionModes {
         wifi: true,
@@ -316,8 +326,10 @@ mod tests {
             is_usb: false,
         });
 
-        let result = get_network_identifier(&network).unwrap();
-        assert_eq!(result, "wlan0_AA:BB:CC:DD:EE:FF_192.168.1.100");
+        let platform =
+            MockPlatformService::new().with_transport_type("WIFI:5180|ADB_ON|NONE|NET:1001");
+        let result = get_network_identifier(&network, &platform).unwrap();
+        assert_eq!(result, "wlan0_AA:BB:CC:DD:EE:FF_192.168.1.100_NET:1001");
     }
 
     #[test]
@@ -331,8 +343,33 @@ mod tests {
             is_usb: false,
         });
 
-        let result = get_network_identifier(&network).unwrap();
+        let platform = MockPlatformService::new();
+        let result = get_network_identifier(&network, &platform).unwrap();
         assert!(result.contains("00:00:00:00:00:00"));
+        assert!(result.ends_with("NET_UNKNOWN"));
+    }
+
+
+    #[test]
+    fn network_identifier_changes_when_android_active_network_changes_with_the_same_ip() {
+        let network = MockNetworkInfoProvider::new().with_default_interface(InterfaceInfo {
+            name: "wlan0".to_string(),
+            mac_addr: Some("AA:BB:CC:DD:EE:FF".to_string()),
+            ipv4: vec!["192.168.1.100".parse().unwrap()],
+            ipv6: vec![],
+            is_wifi: true,
+            is_usb: false,
+        });
+        let first_network =
+            MockPlatformService::new().with_transport_type("WIFI:5180|ADB_ON|NONE|NET:1001");
+        let second_network =
+            MockPlatformService::new().with_transport_type("WIFI:5180|ADB_ON|NONE|NET:1002");
+
+        assert_ne!(
+            get_network_identifier(&network, &first_network).unwrap(),
+            get_network_identifier(&network, &second_network).unwrap(),
+            "An Android active-network switch must trigger discovery rebinding even when IP/MAC stay unchanged"
+        );
     }
 
     #[test]
