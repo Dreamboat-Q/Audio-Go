@@ -15,7 +15,7 @@ object TetherClassifier {
 
     private fun isSoftApName(name: String): Boolean {
         val n = name.lowercase()
-        return n.startsWith("ap") || n.contains("softap") || n.contains("swlan") || n.contains("p2p")
+        return n.startsWith("ap") || n.contains("softap") || n.contains("swlan")
     }
 
     fun classify(interfaces: List<Iface>): Tether {
