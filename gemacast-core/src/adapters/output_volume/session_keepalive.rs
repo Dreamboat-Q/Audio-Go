@@ -126,30 +126,24 @@ fn build_keepalive_stream(
     };
 
     let stream = match supported.sample_format() {
-        cpal::SampleFormat::F32 => {
-            device.build_output_stream(
-                &config,
-                move |output: &mut [f32], _| fill_silence(output),
-                stream_error,
-                Some(Duration::from_millis(100)),
-            )
-        }
-        cpal::SampleFormat::I16 => {
-            device.build_output_stream(
-                &config,
-                move |output: &mut [i16], _| fill_silence_i16(output),
-                stream_error,
-                Some(Duration::from_millis(100)),
-            )
-        }
-        cpal::SampleFormat::U16 => {
-            device.build_output_stream(
-                &config,
-                move |output: &mut [u16], _| fill_silence_u16(output),
-                stream_error,
-                Some(Duration::from_millis(100)),
-            )
-        }
+        cpal::SampleFormat::F32 => device.build_output_stream(
+            &config,
+            move |output: &mut [f32], _| fill_silence(output),
+            stream_error,
+            Some(Duration::from_millis(100)),
+        ),
+        cpal::SampleFormat::I16 => device.build_output_stream(
+            &config,
+            move |output: &mut [i16], _| fill_silence_i16(output),
+            stream_error,
+            Some(Duration::from_millis(100)),
+        ),
+        cpal::SampleFormat::U16 => device.build_output_stream(
+            &config,
+            move |output: &mut [u16], _| fill_silence_u16(output),
+            stream_error,
+            Some(Duration::from_millis(100)),
+        ),
         format => {
             return Err(format!(
                 "Unsupported default render sample format: {format:?}"
