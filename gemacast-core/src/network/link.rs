@@ -122,10 +122,7 @@ impl WifiChannelProbe {
             Self::detect_windows_link()
         }
 
-        #[cfg(not(any(
-            target_os = "android",
-            target_os = "windows",
-        )))]
+        #[cfg(not(any(target_os = "android", target_os = "windows",)))]
         {
             NetworkLink::WifiUnknown
         }
@@ -198,5 +195,4 @@ mod tests {
             Some(36)
         );
     }
-
 }
