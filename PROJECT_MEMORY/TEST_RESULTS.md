@@ -33,3 +33,8 @@ Required future evidence:
 
 ## Reporting rule
 Successful CI or build artifacts must never be described as successful physical-device testing. A feature marked implemented is not accepted until its criteria and required platform checks pass.
+
+## Adaptive integration commit `2a9bb5187084121677cda45bf03ae9bb5b45e50b`
+- CI Validation run `47307422939`: in progress when recorded.
+- Test Builds run `47307412742`: in progress when recorded.
+- The adaptive code is implemented in source, but no automated pass, artifact success, congested-LAN test, or physical-device acceptance is claimed until corresponding evidence is recorded.

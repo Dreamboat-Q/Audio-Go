@@ -8,20 +8,20 @@ Repository: `Dreamboat-Q/Audio-Go`
 | Item | Verified value |
 |---|---|
 | Main | `6f49a5b5686f00f4af9000dff4280dee07767bea` |
-| Integration branch code snapshot before memory docs | `ac8cc84d1fbd4d3d6e58ac27ee2beea4b8256919` |
-| Memory bootstrap commit on integration | `227d64e51f48b6f1ca7b8e5d3567bdf5b3c61114` |
+| Latest integration head | `2a9bb5187084121677cda45bf03ae9bb5b45e50b` |
+| Project-memory bootstrap commit | `227d64e51f48b6f1ca7b8e5d3567bdf5b3c61114` |
 | Integration PR | [#2](https://github.com/Dreamboat-Q/Audio-Go/pull/2), open draft, base `main`, head `work/audio-go-integration` |
 | Adaptive branch | `87e3e6eaa8265c080b788fda25ca04dabbd82cb0` |
 | Adaptive PR | [#4](https://github.com/Dreamboat-Q/Audio-Go/pull/4), open draft, currently targets `main` |
 | PR #2 CI | Run `47302864384`: all listed jobs passed |
-| PR #2 test builds | Run `47302853959`: Windows x64 and Android arm64 debug artifacts built |
+| PR #2 test builds | Historical run `47302853959` passed on prior code SHA; new run `47307412742` is in progress for adaptive integration |
 | Physical device acceptance | Not performed / not evidenced |
 
 PR #2 reported 243 commits and 130 changed files at this snapshot. PR #4 reported 220 commits and 57 changed files. Re-query before relying on these historical counts.
 
 ## Active work
 
-**Next priority: safely reconcile adaptive-quality work (#19) into the integration line, then complete all remaining non-microphone work.**
+**Current priority: validate adaptive-quality work (#19), then continue remaining non-microphone work.**
 
 PR #4 currently targets `main`, not integration. Do not merge PR #4 wholesale into PR #2. The adaptive branch contains distinct implementations in `adaptive.rs`, `cpu_sampler.rs`, `udp_audio_sender.rs`, `capture_instance.rs`, and related modules. Compare current file contents and commit ancestry before porting. Preserve integration's later volume, latency, reconnect, and playback changes.
 
@@ -31,7 +31,7 @@ At this snapshot, fetching `adaptive.rs` and `cpu_sampler.rs` from `work/audio-g
 
 - Windows volume/mute and digital-silence keepalive: implementation exists on integration; physical behavior and CPAL fallback gain scaling remain unverified.
 - Latency display: UI and Android granted-output-buffer measurement exist; main value is a partial path estimate, not calibrated ear-to-ear latency.
-- Adaptive quality: implementation exists on separate adaptive branch; not proven integrated into PR #2.
+- Adaptive quality: implementation selectively ported to integration at `2a9bb518...`; CI/build validation pending, congested-LAN/device acceptance not performed.
 - Android foreground playback / recents-swipe behavior: implementation exists; screen-off, Doze, process recreation and vendor battery tests remain.
 - Packet-loss accounting, route recovery, reconnect and interface changes: code exists in part; inspect current code and tracker for remaining gaps.
 - Microphone subsystem: code exists in part, explicitly deferred to final phase.

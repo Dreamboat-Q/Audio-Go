@@ -46,7 +46,7 @@ Microphone code exists in places, but is not accepted and must not be used as a 
 | # | Work item | Snapshot status | Remaining acceptance |
 |---|---|---|---|
 | 18 | Low-latency transport/frame tuning | Baseline | Benchmark frame sizes/codecs; preserve latency and stability |
-| 19 | Jitter monitoring/adaptive degradation | Partial, separate branch | Port safely to integration; validate pressure signals, hysteresis, codec changes, UDP and TCP |
+| 19 | Jitter monitoring/adaptive degradation | Implemented in integration; automated validation pending | Confirm Windows/Android CI and builds; validate UDP/TCP pressure behavior and congested-LAN recovery |
 | 20 | Disconnect recovery/automatic reconnect | Baseline | Verify transient Wi-Fi/USB/ADB loss recovery |
 | 21 | Reverse microphone transport | Deferred with microphone phase | Authentication/security, reconnect and device validation |
 | 22 | Wi-Fi/network-interface switch recovery | Partial | Re-discovery/rebind after IP/route changes |

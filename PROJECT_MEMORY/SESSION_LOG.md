@@ -25,3 +25,19 @@ Re-query current refs, then safely port adaptive #19 into a new branch based on 
 
 ### Evidence caveat
 Historical personal-context retrieval returned summaries, not complete raw transcripts for all prior project chats. This log records only verifiable details and must not fill missing conversation history by inference.
+
+## 2026-12-04 — Adaptive playback quality integration
+
+### Work completed
+- Rechecked PR #2/#4 and branch ancestry. PR #4's adaptive branch contained extensive microphone commits; wholesale merge would violate the user's requirement to defer microphone work.
+- Compared adaptive and integration source. Selectively ported only the adaptive watchdog, CPU sampler, UDP/TCP encoder wiring, MIT attribution, and related roadmap/audit updates.
+- Committed as `2a9bb5187084121677cda45bf03ae9bb5b45e50b` on `work/audio-go-integration`; updated PR #2 head.
+- No microphone code was newly ported. No physical-device tests were performed.
+
+### Validation state
+- CI Validation run `47307422939`: in progress at handoff.
+- Test Builds run `47307412742`: in progress at handoff.
+- Congested-LAN behavior and physical-device playback acceptance remain unverified.
+
+### Next action
+Inspect CI and build results for `2a9bb5187084121677cda45bf03ae9bb5b45e50b`; fix demonstrated failures, then continue the next non-microphone item.

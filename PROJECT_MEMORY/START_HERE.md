@@ -1,6 +1,7 @@
 # Audio-Go — project memory entry
 
 Last reconciled: 2026-12-04
+Latest application-code commit: `2a9bb5187084121677cda45bf03ae9bb5b45e50b` (adaptive UDP/TCP playback policy; validation pending)
 Repository: https://github.com/Dreamboat-Q/Audio-Go
 Primary development branch: `work/audio-go-integration`
 Primary integration PR: [#2](https://github.com/Dreamboat-Q/Audio-Go/pull/2)
