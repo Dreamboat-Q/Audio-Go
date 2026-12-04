@@ -72,3 +72,8 @@
 - Confirmed the primary path estimate combines phone-buffer residence + RTT/2 + granted Android output queue and maintains a rolling 60-sample sparkline.
 - Confirmed the expandable breakdown separates phone buffer, estimated one-way network, RTT, jitter, and Android output queue, and explicitly disclaims calibrated ear-to-ear latency.
 - PC capture/encode, decoder, DAC, and Bluetooth latency are not measured. Marked #6/#7 implemented in source with field calibration/measurement gaps documented.
+
+## 2026-12-04 — Disconnect recovery audit
+
+- Confirmed Android `AudioService` probes the last streamer every 2 seconds with a 2-second timeout for up to 60 seconds, emits recovered/give-up events, and the frontend reconnects the retained target.
+- Tests cover device ID propagation, successful recovery, budget expiry, and cancellation. Marked #20 implemented in source; physical transient-loss acceptance remains pending.

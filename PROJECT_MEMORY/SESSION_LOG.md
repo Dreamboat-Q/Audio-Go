@@ -123,3 +123,9 @@ Continue non-microphone work. Verify Wi-Fi/AP/hotspot/cellular transitions on a 
 - Confirmed the main value is explicitly a path estimate from phone buffer residence + RTT/2 + Android output queue, with a rolling 60-sample sparkline; when network data is unavailable it shows a known lower bound.
 - Confirmed the expandable breakdown labels estimated network one-way separately from measured RTT and Android output queue, and states that the result is not calibrated ear-to-ear latency.
 - Marked #6/#7 implemented in source and UI-tested. PC capture/encode, decoder, final DAC, and Bluetooth timings remain unavailable; physical calibration remains pending.
+
+## 2026-12-04 — Disconnect recovery audit
+
+- Reviewed `AudioService::run_link_recovery`, `start_link_recovery_paced`, frontend `linkLost`/`linkRecovered`, and controller tests.
+- Confirmed a 2-second probe interval, 2-second per-probe timeout, 60-second recovery budget, retained target device ID, recovery/give-up events, and automatic reconnect on recovery.
+- Tests cover device ID propagation, successful recovery, budget expiry, and cancellation. Marked #20 implemented in source; physical Wi-Fi/USB/ADB loss acceptance remains pending.

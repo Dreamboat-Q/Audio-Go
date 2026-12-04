@@ -37,18 +37,25 @@ Next: include jitter-buffer and encoder adaptation in the unified Windows + Andr
 - `FrameDecoder` warms or resets Opus PLC state based on gap size and packet format; tests cover missing, late, reordered, stale, duplicate, and concealment paths.
 - Windows/Android CI and builds passed. Congested-LAN and physical-device acceptance remain outstanding.
 
-## 5. Audio route and background playback (#24/#26): implementation exists; field acceptance remains open
+## 5. Disconnect recovery (#20): implementation validated; field acceptance remains open
+
+- `AudioService` retries the last streamer every 2 seconds with a 2-second probe timeout for a 60-second budget.
+- Frontend retains the last target, enters link recovery after loss, and reconnects when the streamer responds.
+- Tests cover device ID propagation, successful recovery, budget expiry, and cancellation.
+- Windows/Android CI passed; transient Wi-Fi/USB/ADB loss on physical devices remains unverified.
+
+## 6. Audio route and background playback (#24/#26): implementation exists; field acceptance remains open
 
 - Windows CPAL loopback polls the default output endpoint and turns endpoint changes/removal into the capture recovery path.
 - Android playback maps CPAL `DeviceNotAvailable` into link-loss recovery; no separate proactive Bluetooth route callback is wired.
 - Android `GemaCastService` owns playback independently of the Activity task, holds wake/Wi-Fi locks, and retains the media session; `onTaskRemoved` deliberately does not stop playback. `START_NOT_STICKY` means process-death auto-restart is not guaranteed.
 - Physical route, screen-off, Doze, and vendor battery acceptance remain outstanding.
 
-## 6. Remaining non-microphone acceptance
+## 7. Remaining non-microphone acceptance
 
 Windows volume/mute/keepalive physical behavior is unverified. Latency metrics are partial estimates. Route switching and background playback still need the unified device acceptance pass.
 
-## 7. Physical-device gate
+## 8. Physical-device gate
 
 PR #2 CI and Windows/Android test builds passed at recorded SHAs, but neither Windows nor Android has physical-device acceptance evidence. Do not ask for piecemeal testing. Schedule one coordinated playback acceptance pass after all non-microphone implementation and automated checks are complete.
 

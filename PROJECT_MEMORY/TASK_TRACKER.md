@@ -47,7 +47,7 @@ Microphone code exists in places, but is not accepted and must not be used as a 
 |---|---|---|---|
 | 18 | Low-latency transport/frame tuning | Baseline | Benchmark frame sizes/codecs; preserve latency and stability |
 | 19 | Jitter monitoring/adaptive degradation | Implemented in source; Windows/Android CI and builds passed | Run congested-LAN and physical-device acceptance for jitter-buffer and Opus adaptation; verify no latency/quality regressions |
-| 20 | Disconnect recovery/automatic reconnect | Baseline | Verify transient Wi-Fi/USB/ADB loss recovery |
+| 20 | Disconnect recovery/automatic reconnect | Implemented in source; automated tests passed | Validate transient Wi-Fi/USB/ADB loss, 2-second probes, 60-second recovery budget, and reconnection on physical devices |
 | 21 | Reverse microphone transport | Deferred with microphone phase | Authentication/security, reconnect and device validation |
 | 22 | Wi-Fi/network-interface switch recovery | Implementation and regression tests passed; physical-device acceptance pending | Validate AP/hotspot/cellular transitions and discovery rebind on Android hardware |
 | 23 | Packet-loss detection/recovery | Implemented in source; Windows/Android CI and builds passed | Validate real loss/reordering/PLC under congested Wi-Fi; verify audio recovery and bounded latency on devices |
