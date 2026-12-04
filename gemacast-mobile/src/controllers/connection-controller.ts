@@ -3,11 +3,7 @@ import { useToastStore } from '../stores/toast-store';
 import { tauriBridge } from '../core/tauri-bridge';
 import { GemaCastError } from '../core/error';
 import { getPresetConfig } from '../core/presets';
-import {
-  loadLastStreamer,
-  rememberPcName,
-  saveLastStreamer,
-} from '../core/persistence';
+import { loadLastStreamer, rememberPcName, saveLastStreamer } from '../core/persistence';
 import { Status } from '../core/types';
 import type { AudioSource, DiscoveredStreamer, Result } from '../core/types';
 import { ok, err } from '../core/types';
@@ -271,18 +267,12 @@ export class ConnectionController {
   async reconnectOnAppOpen() {
     const state = store.getState();
     if (!state.settings.autoReconnect) return;
-    if (
-      state.status !== Status.Listening &&
-      state.status !== Status.Idle
-    )
-      return;
+    if (state.status !== Status.Listening && state.status !== Status.Idle) return;
 
     const streamer = loadLastStreamer();
     if (!streamer) return;
 
-    const wifiAvailable = await tauriBridge
-      .getConnectionStatus()
-      .catch(() => state.wifiAvailable);
+    const wifiAvailable = await tauriBridge.getConnectionStatus().catch(() => state.wifiAvailable);
     if (!wifiAvailable) return;
 
     store.getState().patch({

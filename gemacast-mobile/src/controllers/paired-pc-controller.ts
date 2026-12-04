@@ -3,7 +3,6 @@ import {
   forgetPcName,
   loadLastStreamer,
   loadPcNames,
-  saveLastMode,
   saveLastStreamer,
 } from '../core/persistence';
 import { tauriBridge } from '../core/tauri-bridge';
@@ -71,8 +70,7 @@ export function usePairedPcController() {
       forgetPcName(pc.deviceId);
       if (loadLastStreamer()?.deviceId === pc.deviceId) {
         saveLastStreamer(null);
-        saveLastMode(null);
-        useAppStore.getState().patch({ lastConnectedStreamer: null, lastConnectedMode: null });
+        useAppStore.getState().patch({ lastConnectedStreamer: null });
       }
       setPairedPcIds((ids) => ids.filter((id) => id !== pc.deviceId));
       useToastStore.getState().show('success', `Forgot ${pc.deviceName}`);

@@ -20,7 +20,7 @@ beforeEach(() => {
     get_network_state: () => ({
       localIp: deviceInfo.ip,
       networkId,
-      modes: { wifi: wifiAvailable },
+      wifiAvailable,
     }),
     start_listening_for_streamers: undefined,
     stop_listening_for_streamers: undefined,
@@ -32,7 +32,6 @@ beforeEach(() => {
   useAppStore.getState().patch({
     settings: {
       ...useAppStore.getState().settings,
-      mode: ConnectionMode.Wifi,
       autoReconnect: true,
     },
   });

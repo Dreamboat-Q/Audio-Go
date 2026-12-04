@@ -13,12 +13,7 @@ import type {
 } from '../core/types';
 import { Status } from '../core/types';
 import { GemaCastError } from '../core/error';
-import {
-  loadLastStreamer,
-  loadSettings,
-  rememberPcName,
-  saveSettings,
-} from '../core/persistence';
+import { loadLastStreamer, loadSettings, rememberPcName, saveSettings } from '../core/persistence';
 import { useToastStore } from './toast-store';
 
 const EMPTY_METRICS: Metrics = {
