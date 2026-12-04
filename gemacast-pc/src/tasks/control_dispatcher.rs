@@ -633,7 +633,7 @@ mod tests {
         let tray = MockTrayNotifier::new();
         let audio = MockAudioController::new();
 
-        let _ = register_device(
+        let result = register_device(
             &registry,
             &tray,
             &audio,
@@ -675,9 +675,9 @@ mod tests {
             &registry,
             &tray,
             &audio,
-            DeviceId("adb-dev".into()),
+            DeviceId("loopback-dev".into()),
             1,
-            "ADB Phone".into(),
+            "Loopback Phone".into(),
             make_addr("127.0.0.1:9000"),
             make_addr("127.0.0.1:23559"),
             None,

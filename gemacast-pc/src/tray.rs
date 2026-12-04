@@ -32,7 +32,7 @@ fn load_icon() -> Result<Icon, Box<dyn std::error::Error>> {
 /// │ ──────────────────── │
 /// │ Connected Phones ►   │  ← connected_devices_submenu
 /// │   Phone 1 (IP) [WIFI]│    ← device_menu_items entries
-/// │   Phone 2 (IP) [ADB] │
+/// │   Phone 2 (IP) [Wi-Fi] │
 /// │ ──────────────────── │
 /// │ Check for Updates    │  ← check_update_menu_item
 /// │ quit                 │  ← quit_menu_item

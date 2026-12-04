@@ -46,6 +46,6 @@ class WifiHotspotClassifierTest {
 
     @Test
     fun anEmptyInterfaceListIsNotTethering() {
-        assertEquals(Tether.NONE, WifiHotspotClassifier.classify(emptyList()))
+        assertEquals(State.NONE, WifiHotspotClassifier.classify(emptyList()))
     }
 }
