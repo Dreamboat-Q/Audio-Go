@@ -17,8 +17,6 @@ generating release compliance reports.
 | [opus](https://crates.io/crates/opus) and [audiopus_sys](https://crates.io/crates/audiopus_sys) | MIT / BSD-3-Clause / ISC | Opus codec bindings |
 | [oboe](https://crates.io/crates/oboe) | Apache-2.0 | Android low-latency audio output |
 | [cpal](https://crates.io/crates/cpal) | Apache-2.0 | Cross-platform audio I/O |
-| [pipewire](https://crates.io/crates/pipewire) | MIT | Linux audio capture |
-| [screencapturekit](https://crates.io/crates/screencapturekit) | Apache-2.0 / MIT | macOS audio capture |
 | [rubato](https://crates.io/crates/rubato) | MIT / Apache-2.0 | Sample-rate conversion |
 | [ringbuf](https://crates.io/crates/ringbuf) | MIT / Apache-2.0 | Lock-free audio buffers |
 | [mdns-sd](https://crates.io/crates/mdns-sd) | Apache-2.0 / MIT | mDNS discovery |
