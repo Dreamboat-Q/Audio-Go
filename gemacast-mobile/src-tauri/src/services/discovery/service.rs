@@ -291,7 +291,6 @@ mod tests {
             ipv4: vec!["10.0.0.1".parse().unwrap()],
             ipv6: vec![],
             is_wifi: false,
-            is_usb: false,
         });
 
         let platform = MockPlatformService::new();
@@ -308,10 +307,9 @@ mod tests {
             ipv4: vec!["192.168.1.100".parse().unwrap()],
             ipv6: vec![],
             is_wifi: true,
-            is_usb: false,
         });
         let first_network =
-            MockPlatformService::new().with_transport_type("WIFI:5180|ADB_ON|NONE|NET:1001");
+            MockPlatformService::new().with_transport_type("WIFI:5180||NONE|NET:1001");
         let second_network =
             MockPlatformService::new().with_transport_type("WIFI:5180||NONE|NET:1002");
 
@@ -358,9 +356,9 @@ mod tests {
     }
 
     #[test]
-    fn get_connection_status_uses_wifi_even_if_legacy_adb_flag_is_present() {
+    fn get_connection_status_recognises_wifi_transport() {
         let network = MockNetworkInfoProvider::new();
-        let platform = MockPlatformService::new().with_transport_type("WIFI|ADB_OFF");
+        let platform = MockPlatformService::new().with_transport_type("WIFI||");
 
         let modes = get_connection_status(&network, &platform).unwrap();
         assert!(modes.wifi);
@@ -369,7 +367,7 @@ mod tests {
     #[test]
     fn get_connection_status_does_not_accept_ethernet_as_phone_transport() {
         let network = MockNetworkInfoProvider::new();
-        let platform = MockPlatformService::new().with_transport_type("ETHERNET|ADB_ON");
+        let platform = MockPlatformService::new().with_transport_type("ETHERNET||");
 
         let modes = get_connection_status(&network, &platform).unwrap();
         assert!(!modes.wifi);
@@ -383,7 +381,6 @@ mod tests {
             ipv4: vec!["192.168.1.100".parse().unwrap()],
             ipv6: vec![],
             is_wifi: true,
-            is_usb: false,
         }]);
         let platform = MockPlatformService::new(); // get_transport_type returns Err
 
@@ -394,7 +391,7 @@ mod tests {
     #[test]
     fn get_connection_status_parses_combined_transports() {
         let network = MockNetworkInfoProvider::new();
-        let platform = MockPlatformService::new().with_transport_type("WIFI,ETHERNET|ADB_ON");
+        let platform = MockPlatformService::new().with_transport_type("WIFI,ETHERNET||");
 
         let modes = get_connection_status(&network, &platform).unwrap();
         assert!(modes.wifi);
@@ -403,7 +400,7 @@ mod tests {
     #[test]
     fn get_connection_status_handles_wifi_with_frequency() {
         let network = MockNetworkInfoProvider::new();
-        let platform = MockPlatformService::new().with_transport_type("WIFI:5180|ADB_OFF");
+        let platform = MockPlatformService::new().with_transport_type("WIFI:5180||");
 
         let modes = get_connection_status(&network, &platform).unwrap();
         assert!(modes.wifi, "WIFI:5180 should still enable wifi mode");
@@ -420,7 +417,7 @@ mod tests {
             TetherState::Hotspot
         );
         assert_eq!(
-            TetherState::from_transport("WIFI|ADB_ON"),
+            TetherState::from_transport("WIFI||"),
             TetherState::None
         );
         assert_eq!(TetherState::from_transport(""), TetherState::None);
@@ -432,7 +429,7 @@ mod tests {
         // upstream, so neither WIFI nor ETHERNET is reported and `wifi` used to
         // remain false because Wi-Fi/LAN is the only supported connection.
         let network = MockNetworkInfoProvider::new();
-        let platform = MockPlatformService::new().with_transport_type("NONE|ADB_OFF|HOTSPOT");
+        let platform = MockPlatformService::new().with_transport_type("NONE||HOTSPOT");
 
         let modes = get_connection_status(&network, &platform).unwrap();
         assert!(modes.wifi, "A Wi-Fi hotspot must enable Wi-Fi mode");
@@ -445,7 +442,7 @@ mod tests {
         // *upstream* link, not the AP the PC is attached to. Claiming a band here
         // would beat the PC's real channel measurement in `effective_link`.
         let network = MockNetworkInfoProvider::new();
-        let platform = MockPlatformService::new().with_transport_type("WIFI:5180|ADB_OFF|HOTSPOT");
+        let platform = MockPlatformService::new().with_transport_type("WIFI:5180||HOTSPOT");
 
         let link = detect_phone_link(&network, &platform);
         assert_eq!(
@@ -460,9 +457,9 @@ mod tests {
         // The guard must be scoped to hotspots only: an ordinary Wi-Fi client
         // still gets its band from the JNI frequency.
         let network = MockNetworkInfoProvider::new();
-        let platform = MockPlatformService::new().with_transport_type("WIFI:5180|ADB_OFF");
+        let platform = MockPlatformService::new().with_transport_type("WIFI:5180||");
 
-        let link = detect_phone_link(&network, &platform, "wifi");
+        let link = detect_phone_link(&network, &platform);
         assert_eq!(link, NetworkLink::Wifi5Ghz);
     }
 
@@ -498,7 +495,7 @@ mod tests {
     // ---------------------------------------------------------------
 
     #[test]
-    fn detect_phone_link_does_not_use_legacy_adb_mode() {
+    fn detect_phone_link_uses_wifi_transport() {
         let network = MockNetworkInfoProvider::new();
         let platform = MockPlatformService::new();
 
@@ -509,18 +506,18 @@ mod tests {
     #[test]
     fn detect_phone_link_wifi_5ghz_frequency() {
         let network = MockNetworkInfoProvider::new();
-        let platform = MockPlatformService::new().with_transport_type("WIFI:5180|ADB_OFF");
+        let platform = MockPlatformService::new().with_transport_type("WIFI:5180||");
 
-        let link = detect_phone_link(&network, &platform, "wifi");
+        let link = detect_phone_link(&network, &platform);
         assert_eq!(link, NetworkLink::Wifi5Ghz);
     }
 
     #[test]
     fn detect_phone_link_wifi_2_4ghz_frequency() {
         let network = MockNetworkInfoProvider::new();
-        let platform = MockPlatformService::new().with_transport_type("WIFI:2412|ADB_OFF");
+        let platform = MockPlatformService::new().with_transport_type("WIFI:2412||");
 
-        let link = detect_phone_link(&network, &platform, "wifi");
+        let link = detect_phone_link(&network, &platform);
         assert_eq!(link, NetworkLink::Wifi2_4Ghz);
     }
 
@@ -528,36 +525,36 @@ mod tests {
     fn detect_phone_link_wifi_6ghz_treated_as_5ghz() {
         let network = MockNetworkInfoProvider::new();
         // 6 GHz channel, e.g., 5955 MHz
-        let platform = MockPlatformService::new().with_transport_type("WIFI:5955|ADB_OFF");
+        let platform = MockPlatformService::new().with_transport_type("WIFI:5955||");
 
-        let link = detect_phone_link(&network, &platform, "wifi");
+        let link = detect_phone_link(&network, &platform);
         assert_eq!(link, NetworkLink::Wifi5Ghz);
     }
 
     #[test]
     fn detect_phone_link_wifi_no_frequency() {
         let network = MockNetworkInfoProvider::new();
-        let platform = MockPlatformService::new().with_transport_type("WIFI|ADB_OFF");
+        let platform = MockPlatformService::new().with_transport_type("WIFI||");
 
-        let link = detect_phone_link(&network, &platform, "wifi");
+        let link = detect_phone_link(&network, &platform);
         assert_eq!(link, NetworkLink::WifiUnknown);
     }
 
     #[test]
     fn detect_phone_link_does_not_classify_ethernet_as_a_phone_transport() {
         let network = MockNetworkInfoProvider::new();
-        let platform = MockPlatformService::new().with_transport_type("ETHERNET|ADB_ON");
+        let platform = MockPlatformService::new().with_transport_type("ETHERNET||");
 
         let link = detect_phone_link(&network, &platform);
         assert_eq!(link, NetworkLink::Unknown);
     }
 
     #[test]
-    fn detect_phone_link_does_not_use_legacy_usb_mode() {
+    fn detect_phone_link_ignores_non_wifi_transport() {
         let network = MockNetworkInfoProvider::new();
         let platform = MockPlatformService::new(); // get_transport_type returns Err
 
-        let link = detect_phone_link(&network, &platform, "usb");
+        let link = detect_phone_link(&network, &platform);
         assert_eq!(link, NetworkLink::Unknown);
     }
 
@@ -569,11 +566,10 @@ mod tests {
             ipv4: vec!["192.168.1.100".parse().unwrap()],
             ipv6: vec![],
             is_wifi: true,
-            is_usb: false,
         }]);
         let platform = MockPlatformService::new(); // get_transport_type returns Err
 
-        let link = detect_phone_link(&network, &platform, "wifi");
+        let link = detect_phone_link(&network, &platform);
         assert_eq!(link, NetworkLink::WifiUnknown);
     }
 
@@ -582,7 +578,7 @@ mod tests {
         let network = MockNetworkInfoProvider::new();
         let platform = MockPlatformService::new(); // get_transport_type returns Err
 
-        let link = detect_phone_link(&network, &platform, "wifi");
+        let link = detect_phone_link(&network, &platform);
         assert_eq!(link, NetworkLink::Unknown);
     }
 }
