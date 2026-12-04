@@ -54,11 +54,6 @@ jobs:
       - name: Install Dependencies
         working-directory: ./gemacast-mobile
         run: bun install --frozen-lockfile
-      - name: Temporary Prettier diagnostic
-        working-directory: ./gemacast-mobile
-        run: |
-          bunx prettier --write src/components/streamers/StreamerCard.tsx
-          git diff -- src/components/streamers/StreamerCard.tsx
       - name: Prettier Format Check
         working-directory: ./gemacast-mobile
         run: bun run format:check

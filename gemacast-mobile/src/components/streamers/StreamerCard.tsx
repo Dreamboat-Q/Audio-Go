@@ -66,9 +66,7 @@ export function StreamerCard({
 
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="truncate text-sm font-medium text-card-foreground">{streamer.deviceName}</p>
-          <p className="truncate text-xs text-muted-foreground">
-            {streamer.addr.split(':')[0]}
-          </p>
+          <p className="truncate text-xs text-muted-foreground">{streamer.addr.split(':')[0]}</p>
         </div>
       </div>
 
