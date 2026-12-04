@@ -144,7 +144,7 @@ impl AudioStreamPlayer {
         let streamer_port = Arc::new(AtomicU16::new(Ports::AUDIO_UDP));
 
         let heartbeat_thread = match (target_ip, heartbeat_socket) {
-            (Some(target), Some(hb_socket)) => Some(
+            (Some(target), hb_socket) => Some(
                 KeepaliveHeartbeat::new(
                     target,
                     streamer_port.clone(),

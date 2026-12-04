@@ -366,7 +366,7 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
                 let device_id = self
                     .active_player_sessions
                     .iter()
-                    .find(|(_, session)| session.target_addr == Some(target))
+                    .find(|(_, session)| session.target_addr == target)
                     .map(|(device_id, _)| device_id.clone());
                 if let Some(device_id) = device_id {
                     let generation = self.session_generations.remove(&device_id);
