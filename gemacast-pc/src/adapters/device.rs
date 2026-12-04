@@ -14,18 +14,18 @@ use crate::traits::DeviceNotifier;
 pub type WsConnectionMap = Arc<Mutex<HashMap<DeviceId, mpsc::Sender<WsEvent>>>>;
 
 /// Notifies connected devices through their authenticated WebSocket control channel.
-pub struct MultiTransportDeviceNotifier {
+pub struct WebSocketDeviceNotifier {
     ws_connections: WsConnectionMap,
 }
 
-impl MultiTransportDeviceNotifier {
+impl WebSocketDeviceNotifier {
     pub fn new(ws_connections: WsConnectionMap) -> Self {
         Self { ws_connections }
     }
 }
 
 #[async_trait]
-impl DeviceNotifier for MultiTransportDeviceNotifier {
+impl DeviceNotifier for WebSocketDeviceNotifier {
     async fn notify_disconnect(&self, device_id: &DeviceId, addr: Option<SocketAddr>) {
         // Try WSS first.
         let ws_ok = ControlEventBus::send(&self.ws_connections, device_id, WsEvent::Disconnect)
