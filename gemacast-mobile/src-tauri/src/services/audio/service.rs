@@ -407,6 +407,12 @@ impl AudioService {
         Ok(())
     }
 
+    pub async fn apply_pc_output_state(&self, level: f32, muted: bool) -> Result<(), String> {
+        VolumeController::apply_pc_state(&self.volume_mix, self.session.as_ref(), level, muted)
+            .await;
+        Ok(())
+    }
+
     #[cfg(test)]
     pub fn volume_mix(&self) -> VolumeMix {
         *self.volume_mix.lock().unwrap()
