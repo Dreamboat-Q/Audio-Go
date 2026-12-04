@@ -9,11 +9,11 @@ Status key: **Baseline** = inherited capability, acceptance still required; **Pa
 
 | # | Work item | Snapshot status | Remaining acceptance |
 |---|---|---|---|
-| 1 | Windows system + Audio-Go app volume controls phone stream | Partial | Retry/resync, startup gain, real scaling, CPAL fallback double-application |
-| 2 | Independent Android playback volume | Baseline | Verify ratio remains independent through PC gain/mute changes |
-| 3 | Independent Audio Gain control | Baseline | Verify independence from PC master and Android system volume |
-| 4 | PC mute synchronization | Partial | Automated transitions, mute vs zero-volume distinction, real Windows behavior |
-| 5 | Silent render-session keepalive | Partial | Verify Volume Mixer session persistence, inaudibility, device changes, background playback |
+| 1 | Windows system + Audio-Go app volume controls phone stream | Partial — source and automated tests implemented | Validate startup/ongoing gain, mute, reconnect resync, and no double-application on CPAL fallback on real Windows hardware |
+| 2 | Independent Android playback volume | Implemented in source; field acceptance pending | Verify the independent user gain remains unchanged through PC gain/mute changes on an Android device |
+| 3 | Independent Audio Gain control | Implemented in source; field acceptance pending | Verify gain remains independent from PC master volume and Android system volume on devices |
+| 4 | PC mute synchronization | Implemented in source; automated tests passed | Verify real Windows mute/unmute transitions on hardware; mute and zero volume remain distinct |
+| 5 | Silent render-session keepalive | Implemented in source as digital silence; automated sample-format tests passed | Verify Volume Mixer session persistence, inaudibility, device changes, and background playback on Windows hardware |
 
 ## Group B — Latency diagnostics (2)
 

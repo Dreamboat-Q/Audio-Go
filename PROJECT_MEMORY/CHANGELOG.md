@@ -60,3 +60,9 @@
 - Confirmed Windows CPAL loopback polls the default output endpoint and restarts capture on endpoint changes/removal; Android playback routes CPAL `DeviceNotAvailable` through the link-loss recovery path. No proactive Android Bluetooth route callback was found.
 - Confirmed `GemaCastService` owns playback independently of the Activity task, holds wake/Wi-Fi locks and a media session, and deliberately keeps playback running after recents swipe. `START_NOT_STICKY` does not guarantee automatic recovery after process death.
 - Updated #24/#26 as implementation-present but physical-device acceptance pending.
+
+## 2026-12-04 — Volume synchronization and silent keepalive audit
+
+- Audited Windows endpoint dB + Audio-Go process-session gain capture, 250ms volume watcher/resync, Android `VolumeMix` application, mute/zero-volume distinction, and Match Volume With PC capability gating.
+- Confirmed keepalive emits digital silence only (F32/I16 zeros; U16 midpoint), not the legacy 20Hz pilot tone. Updated stale roadmap text that incorrectly described a tone.
+- Updated #1–#5 implementation status; Windows/Android physical acceptance remains outstanding, especially CPAL fallback gain behavior and actual Mixer session persistence.

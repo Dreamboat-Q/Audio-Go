@@ -109,3 +109,10 @@ Continue non-microphone work. Verify Wi-Fi/AP/hotspot/cellular transitions on a 
 - Reviewed Windows `CpalLoopbackCapture` default-output monitor and Android `SessionPlayer` device-unavailable handling. Windows route changes restart capture; Android CPAL device-unavailable errors enter link-loss/reconnect handling. A proactive Android Bluetooth route callback is not present.
 - Reviewed `GemaCastService`: foreground service owns playback independently of Activity, holds wake/Wi-Fi locks, retains media session, and `onTaskRemoved` does not stop playback. `START_NOT_STICKY` means process-death restart is not guaranteed.
 - Marked #24 partial and #26 implementation-present/field-acceptance-pending. Physical route, screen-off, Doze, and vendor battery tests remain outstanding.
+
+## 2026-12-04 — Volume and keepalive implementation audit
+
+- Confirmed PC volume state combines default render endpoint master dB with the Audio-Go process-session level, sends linear gain and mute over the websocket, and Android applies it only when Match Volume With PC is enabled while preserving independent user gain.
+- Confirmed mute is distinct from zero volume and has automated transition tests.
+- Confirmed `session_keepalive.rs` fills F32/I16 buffers with zeros and U16 buffers with midpoint values. It emits digital silence; the roadmap's old 20Hz tone description was stale and has been corrected.
+- Marked #2/#3/#4/#5 as source-implemented with physical acceptance pending; #1 remains partial until CPAL fallback double-application and Windows hardware behavior are verified.
