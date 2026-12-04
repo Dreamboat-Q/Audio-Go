@@ -48,7 +48,7 @@ Next: include jitter-buffer and encoder adaptation in the unified Windows + Andr
 
 Windows volume/mute/keepalive physical behavior is unverified. Latency metrics are partial estimates. Route switching and background playback still need the unified device acceptance pass.
 
-## 5. Physical-device gate
+## 7. Physical-device gate
 
 PR #2 CI and Windows/Android test builds passed at recorded SHAs, but neither Windows nor Android has physical-device acceptance evidence. Do not ask for piecemeal testing. Schedule one coordinated playback acceptance pass after all non-microphone implementation and automated checks are complete.
 

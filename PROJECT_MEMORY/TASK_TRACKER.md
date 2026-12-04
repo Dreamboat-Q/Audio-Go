@@ -19,8 +19,8 @@ Status key: **Baseline** = inherited capability, acceptance still required; **Pa
 
 | # | Work item | Snapshot status | Remaining acceptance |
 |---|---|---|---|
-| 6 | Main latency number and graph | Partial | Correct estimate labelling; validate stability and usefulness |
-| 7 | Expandable latency breakdown | Partial | Verify metrics and measured-vs-estimated labelling; capture/encode stages unavailable |
+| 6 | Main latency number and graph | Implemented in source; UI tests passed; field calibration pending | Validate estimate against physical loopback/recording and characterize excluded PC/DAC/Bluetooth components |
+| 7 | Expandable latency breakdown | Implemented in source; UI tests passed | Add PC capture/encode and final DAC/Bluetooth measurements only if reliable instrumentation is available; preserve estimated vs measured labels |
 
 The current latency figure is a partial path estimate based on phone buffer residence, RTT/2, and granted Android output queue. RTT/2 assumes approximate path symmetry. It is not calibrated acoustic ear-to-ear latency; PC capture/encode and final DAC/Bluetooth delay are not measured.
 
