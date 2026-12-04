@@ -10,14 +10,16 @@ import { useAppStore } from '../stores/app-store';
 import { NetworkController } from './network-controller';
 
 let wifiAvailable = true;
+let networkId = 'wifi-test-network';
 
 beforeEach(() => {
   wifiAvailable = true;
+  networkId = 'wifi-test-network';
   const deviceInfo = makeDeviceInfo();
   setupInvokeMock({
     get_network_state: () => ({
       localIp: deviceInfo.ip,
-      networkId: 'wifi-test-network',
+      networkId,
       modes: { wifi: wifiAvailable, usb: false, adb: false },
     }),
     start_listening_for_streamers: undefined,
@@ -61,6 +63,21 @@ describe('NetworkController', () => {
     expect(useAppStore.getState().lastConnectedStreamer?.deviceId).toBe(streamer.deviceId);
     expect(useAppStore.getState().status).toBe(Status.Listening);
     expect(useAppStore.getState().isSuspended).toBe(false);
+  });
+
+  it('rebinds discovery when the active network changes but the local IP is reused', async () => {
+    const controller = new NetworkController();
+    await controller.refresh();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    invokeCalls.length = 0;
+    networkId = 'wifi-test-network-2';
+    await controller.refresh();
+
+    const commands = invokeCalls.map((call) => call.cmd);
+    expect(commands).toContain('stop_listening_for_streamers');
+    expect(commands).toContain('start_listening_for_streamers');
+    expect(useAppStore.getState().deviceInfo.ip).toBe(makeDeviceInfo().ip);
   });
 
   it('preserves the auto-reconnect target after temporary Wi-Fi loss', async () => {

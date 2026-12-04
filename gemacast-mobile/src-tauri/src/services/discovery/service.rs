@@ -178,8 +178,7 @@ fn get_network_state(
         .map(|ip| ip.to_string())
         .unwrap_or_else(|_| "127.0.0.1".to_string());
 
-    let network_id =
-        get_network_identifier(network, platform).unwrap_or_else(|_| local_ip.clone());
+    let network_id = get_network_identifier(network, platform).unwrap_or_else(|_| local_ip.clone());
 
     let modes = get_connection_status(network, platform).unwrap_or(ConnectionModes {
         wifi: true,
@@ -348,7 +347,6 @@ mod tests {
         assert!(result.contains("00:00:00:00:00:00"));
         assert!(result.ends_with("NET_UNKNOWN"));
     }
-
 
     #[test]
     fn network_identifier_changes_when_android_active_network_changes_with_the_same_ip() {
