@@ -100,7 +100,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         OPUS_SAMPLE_RATE, OPUS_CHANNELS, OPUS_BITRATE, TRIALS, MEASURE_SECONDS, WARMUP_SECONDS
     );
     println!(
-        "frame_ms,packets_per_second,p50_encode_us,p95_encode_us,mean_opus_payload_B,opus_payload_kbps,estimated_IPv4_UDP_kbps,estimated_single_core_pct,max_payload_B"
+        "frame_ms,packets_per_second,p50_encode_us,p95_encode_us,mean_opus_payload_B,opus_payload_kbps,estimated_IPv4_UDP_kbps,encode_wall_pct_media_time,max_payload_B"
     );
 
     for (label, samples_per_channel) in FRAME_SIZES_PER_CHANNEL {
@@ -115,19 +115,22 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 * 8.0
                 / result.media_seconds
                 / 1_000.0;
-        let estimated_single_core_pct =
+        let encode_wall_pct_media_time =
             result.encode_elapsed_seconds / result.media_seconds * 100.0;
         let p50 = percentile_us(&mut result.encode_times_ns, 0.50);
         let p95 = percentile_us(&mut result.encode_times_ns, 0.95);
 
         println!(
-            "{label},{packets_per_second:.1},{p50:.2},{p95:.2},{mean_payload_bytes:.2},{opus_payload_kbps:.2},{estimated_ipv4_udp_kbps:.2},{estimated_single_core_pct:.2},{}",
+            "{label},{packets_per_second:.1},{p50:.2},{p95:.2},{mean_payload_bytes:.2},{opus_payload_kbps:.2},{estimated_ipv4_udp_kbps:.2},{encode_wall_pct_media_time:.2},{}",
             result.max_payload_bytes
         );
     }
 
     println!(
         "Notes: IPv4/UDP estimate includes the 9-byte Audio-Go sequence/format header and 28-byte IPv4+UDP header per packet. It excludes Wi-Fi MAC/security overhead and retransmissions."
+    );
+    println!(
+        "encode_wall_pct_media_time is cumulative encode-call wall time divided by media duration, not an OS thread-CPU counter; scheduling can affect it."
     );
     println!(
         "This isolates Opus encoding. It does not measure capture aggregation, packet pacing, receive jitter, decoding, or end-to-end latency; production remains on the fixed 10 ms frame contract."
