@@ -154,9 +154,7 @@ fn get_network_state(
 
     let network_id = get_network_identifier(network, platform).unwrap_or_else(|_| local_ip.clone());
 
-    let modes = get_connection_status(network, platform).unwrap_or(ConnectionModes {
-        wifi: true,
-    });
+    let modes = get_connection_status(network, platform).unwrap_or(ConnectionModes { wifi: true });
 
     Ok(NetworkState {
         local_ip,
@@ -277,8 +275,7 @@ mod tests {
             is_wifi: true,
         });
 
-        let platform =
-            MockPlatformService::new().with_transport_type("WIFI:5180||NONE|NET:1001");
+        let platform = MockPlatformService::new().with_transport_type("WIFI:5180||NONE|NET:1001");
         let result = get_network_identifier(&network, &platform).unwrap();
         assert_eq!(result, "wlan0_AA:BB:CC:DD:EE:FF_192.168.1.100_NET:1001");
     }
@@ -327,7 +324,7 @@ mod tests {
 
         let modes = get_connection_status(&network, &platform).unwrap();
         assert!(modes.wifi);
-                    }
+    }
 
     #[test]
     fn forget_pc_identity_delegates_to_platform() {
@@ -362,7 +359,7 @@ mod tests {
 
         let modes = get_connection_status(&network, &platform).unwrap();
         assert!(modes.wifi);
-            }
+    }
 
     #[test]
     fn get_connection_status_does_not_accept_ethernet_as_phone_transport() {
@@ -371,7 +368,7 @@ mod tests {
 
         let modes = get_connection_status(&network, &platform).unwrap();
         assert!(!modes.wifi);
-            }
+    }
 
     #[test]
     fn get_connection_status_enriches_from_interfaces() {
@@ -395,7 +392,7 @@ mod tests {
 
         let modes = get_connection_status(&network, &platform).unwrap();
         assert!(modes.wifi);
-                    }
+    }
 
     #[test]
     fn get_connection_status_handles_wifi_with_frequency() {
@@ -404,7 +401,7 @@ mod tests {
 
         let modes = get_connection_status(&network, &platform).unwrap();
         assert!(modes.wifi, "WIFI:5180 should still enable wifi mode");
-            }
+    }
 
     // ---------------------------------------------------------------
     // Wi-Fi hotspot classification
@@ -433,9 +430,8 @@ mod tests {
 
         let modes = get_connection_status(&network, &platform).unwrap();
         assert!(modes.wifi, "A Wi-Fi hotspot must enable Wi-Fi mode");
-            }
+    }
 
-    
     #[test]
     fn detect_phone_link_reports_unknown_band_for_a_hotspot_so_the_pc_measurement_wins() {
         // In Wi-Fi+hotspot concurrent mode the STA frequency describes the

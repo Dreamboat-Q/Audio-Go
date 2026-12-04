@@ -73,8 +73,7 @@ export class NetworkController {
       }
 
       useAppStore.getState().setAvailableModes(network.modes);
-      const selectedModeUnavailable =
-        !network.modes.wifi;
+      const selectedModeUnavailable = !network.modes.wifi;
       if (selectedModeUnavailable && hasActiveSession(state.status)) {
         // A temporarily unavailable transport is not an explicit user disconnect.
         // Keep the last PC as the auto-reconnect target when Wi-Fi returns.

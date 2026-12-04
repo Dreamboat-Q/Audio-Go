@@ -16,9 +16,7 @@ use gemacast_core::domain::types::DeviceId;
 use gemacast_core::stream::streamer::{AudioStreamEngine, StreamSessionFailure};
 
 use crate::adapters::device::WsConnectionMap;
-use crate::adapters::{
-    ChannelAudioController, EventLoopTrayNotifier, WebSocketDeviceNotifier,
-};
+use crate::adapters::{ChannelAudioController, EventLoopTrayNotifier, WebSocketDeviceNotifier};
 use crate::events::{AppCommand, TrayEvent};
 use crate::state::SharedMapDeviceRegistry;
 use crate::tasks::{

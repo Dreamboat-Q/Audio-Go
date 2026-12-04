@@ -43,7 +43,10 @@ impl<F: CaptureFactory> CapturePool<F> {
     ) -> Result<(), GemaCastError> {
         if !self.instances.contains_key(&source) {
             if self.instances.len() >= self.max_instances {
-                return Err(AudioError::CapturePoolExhausted { max: self.max_instances }.into());
+                return Err(AudioError::CapturePoolExhausted {
+                    max: self.max_instances,
+                }
+                .into());
             }
             let handle = match &source {
                 AudioSource::Desktop => self.factory.create_desktop_capture()?,
@@ -64,10 +67,18 @@ impl<F: CaptureFactory> CapturePool<F> {
             self.instances.insert(source.clone(), instance);
         }
         let TargetId::Udp(addr) = target;
-        self.instances.get_mut(&source).unwrap().spawn_target_encoder(addr, bitrate).await
+        self.instances
+            .get_mut(&source)
+            .unwrap()
+            .spawn_target_encoder(addr, bitrate)
+            .await
     }
 
-    pub async fn unsubscribe(&mut self, source: &AudioSource, target: TargetId) -> Result<(), GemaCastError> {
+    pub async fn unsubscribe(
+        &mut self,
+        source: &AudioSource,
+        target: TargetId,
+    ) -> Result<(), GemaCastError> {
         if let Some(instance) = self.instances.get_mut(source) {
             let TargetId::Udp(addr) = target;
             instance.remove_target_encoder(&addr).await;
@@ -127,7 +138,11 @@ impl<F: CaptureFactory> CapturePool<F> {
     }
 
     pub async fn evict_failed_source(&mut self, source: &AudioSource, generation: u64) -> bool {
-        if self.instances.get(source).is_none_or(|instance| instance.generation != generation) {
+        if self
+            .instances
+            .get(source)
+            .is_none_or(|instance| instance.generation != generation)
+        {
             return false;
         }
         if let Some(mut instance) = self.instances.remove(source) {
@@ -145,10 +160,21 @@ impl<F: CaptureFactory> CapturePool<F> {
 
     pub(crate) async fn remove_failed_target(&mut self, failure: &StreamTaskFailure) -> bool {
         match failure {
-            StreamTaskFailure::UdpEncoder { source, generation, encoder_generation, target, .. } => {
-                let Some(instance) = self.instances.get_mut(source) else { return false };
+            StreamTaskFailure::UdpEncoder {
+                source,
+                generation,
+                encoder_generation,
+                target,
+                ..
+            } => {
+                let Some(instance) = self.instances.get_mut(source) else {
+                    return false;
+                };
                 if instance.generation != *generation
-                    || instance.per_target_encoders.get(target).is_none_or(|encoder| encoder.generation != *encoder_generation)
+                    || instance
+                        .per_target_encoders
+                        .get(target)
+                        .is_none_or(|encoder| encoder.generation != *encoder_generation)
                 {
                     return false;
                 }

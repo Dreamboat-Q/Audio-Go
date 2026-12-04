@@ -151,12 +151,7 @@ export function ConnectionMetrics({ renderHelpButton }: ConnectionMetricsProps =
 
   if (!visible) return null;
 
-  return (
-    <VisibleConnectionMetrics
-      metrics={metrics}
-      renderHelpButton={renderHelpButton}
-    />
-  );
+  return <VisibleConnectionMetrics metrics={metrics} renderHelpButton={renderHelpButton} />;
 }
 
 function VisibleConnectionMetrics({

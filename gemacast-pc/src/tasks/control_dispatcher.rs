@@ -477,13 +477,7 @@ pub async fn register_device(
     }
 
     if let Err(error) = audio
-        .subscribe(
-            device_id.clone(),
-            generation,
-            audio_addr,
-            source,
-            bitrate,
-        )
+        .subscribe(device_id.clone(), generation, audio_addr, source, bitrate)
         .await
     {
         tracing::warn!("Audio subscription failed: {error}");
@@ -1291,7 +1285,6 @@ mod tests {
         assert!(challenge.requires_approval);
     }
 
-    
     #[tokio::test]
     async fn ordinary_disconnect_should_preserve_persistent_device_trust() {
         let registry = Arc::new(MockDeviceRegistry::with_device(

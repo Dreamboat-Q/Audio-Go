@@ -355,7 +355,6 @@ mod tests {
         }
     }
 
-    
     #[tokio::test]
     async fn capture_instance_should_encode_and_send_udp_packets() {
         // 1. Setup ringbuffer and mock handle
@@ -602,8 +601,6 @@ mod tests {
         assert!(pool.instances.contains_key(&new_source));
     }
 
-    
-    
     #[tokio::test]
     async fn stale_capture_failure_should_not_evict_a_recreated_source() {
         let mut pool = CapturePool::new(MockCaptureFactory, true);

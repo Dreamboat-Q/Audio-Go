@@ -78,6 +78,4 @@ impl AudioTransportFactory {
 
         Ok((UdpTransport { socket: std_socket }, heartbeat_socket))
     }
-
-
 }

@@ -10,11 +10,7 @@ pub(crate) struct StreamSession {
 }
 
 impl StreamSession {
-    pub(crate) fn new(
-        target_addr: SocketAddr,
-        source: AudioSource,
-        bitrate: Option<i32>,
-    ) -> Self {
+    pub(crate) fn new(target_addr: SocketAddr, source: AudioSource, bitrate: Option<i32>) -> Self {
         Self {
             target_addr,
             source,

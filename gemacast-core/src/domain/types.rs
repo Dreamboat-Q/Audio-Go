@@ -217,11 +217,11 @@ impl NetworkLink {
     /// to pick the weaker side.
     pub fn quality_rank(self) -> u8 {
         match self {
-            Self::Ethernet => 1,              // PC may be wired to the LAN
-            Self::Wifi5Ghz => 2,              // Great: clean RF band
-            Self::WifiUnknown => 3,           // Unknown WiFi: assume mediocre
-            Self::Wifi2_4Ghz => 4,            // Poor: congested 2.4 GHz
-            Self::Unknown => 5,               // Worst: no information
+            Self::Ethernet => 1,    // PC may be wired to the LAN
+            Self::Wifi5Ghz => 2,    // Great: clean RF band
+            Self::WifiUnknown => 3, // Unknown WiFi: assume mediocre
+            Self::Wifi2_4Ghz => 4,  // Poor: congested 2.4 GHz
+            Self::Unknown => 5,     // Worst: no information
         }
     }
 }
@@ -502,7 +502,6 @@ mod tests {
             assert!(NetworkLink::Wifi2_4Ghz.quality_rank() < NetworkLink::Unknown.quality_rank());
         }
 
-        
         #[test]
         fn serde_should_round_trip_all_variants() {
             let variants = [
@@ -557,7 +556,6 @@ mod tests {
             assert_eq!(pair.effective_link(), NetworkLink::Wifi5Ghz);
         }
 
-        
         #[test]
         fn effective_link_ethernet_pc_with_unknown_phone() {
             let pair = LinkPair {
@@ -585,8 +583,6 @@ mod tests {
     mod for_link_pair {
         use super::*;
 
-        
-        
         #[test]
         fn both_5ghz_should_produce_aggressive() {
             let pair = LinkPair {

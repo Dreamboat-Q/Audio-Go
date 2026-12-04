@@ -139,7 +139,8 @@ impl AudioStreamPlayer {
         rtt_tx: Option<mpsc::Sender<f32>>,
         target_ip: Option<std::net::IpAddr>,
     ) -> Result<(), GemaCastError> {
-        let (transport, heartbeat_socket) = super::transport::AudioTransportFactory::create_udp(target_ip)?;
+        let (transport, heartbeat_socket) =
+            super::transport::AudioTransportFactory::create_udp(target_ip)?;
         let heartbeat_active = Arc::new(AtomicBool::new(true));
         let streamer_port = Arc::new(AtomicU16::new(Ports::AUDIO_UDP));
 

@@ -318,7 +318,6 @@ describe('reconnectOnAppOpen', () => {
     expect(useAppStore.getState().status).toBe(Status.Listening);
   });
 
-
   it('does nothing when the toggle is off', async () => {
     const streamer = makeDiscoveredStreamer({ deviceId: 'pc-1' });
     mockBridge(ALL_MODES);

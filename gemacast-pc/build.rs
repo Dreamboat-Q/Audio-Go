@@ -14,5 +14,4 @@ fn main() {
         .set_manifest(&manifest)
         .compile()
         .expect("unable to embed Windows application resources");
-
 }

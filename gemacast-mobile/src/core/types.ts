@@ -72,8 +72,7 @@ export type JitterConfig = {
   staticTargetMs?: number | null;
 };
 
-export type NetworkLink =
-  'wifi5Ghz' | 'wifi2_4Ghz' | 'ethernet' | 'wifiUnknown' | 'unknown';
+export type NetworkLink = 'wifi5Ghz' | 'wifi2_4Ghz' | 'ethernet' | 'wifiUnknown' | 'unknown';
 
 export type NetworkLinkPairInfo = {
   phone: NetworkLink;

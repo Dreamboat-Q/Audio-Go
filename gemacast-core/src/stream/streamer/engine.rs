@@ -20,7 +20,10 @@ struct CaptureRecoveryState {
 
 impl CaptureRecoveryState {
     fn new() -> Self {
-        Self { attempts: 0, next_retry_at: Instant::now() + capture_recovery_delay(0) }
+        Self {
+            attempts: 0,
+            next_retry_at: Instant::now() + capture_recovery_delay(0),
+        }
     }
 }
 
@@ -406,7 +409,10 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
             let mut retry_error = None;
             for (_, session) in &sessions {
                 let target = session.target();
-                if let Err(error) = self.pool.subscribe(source.clone(), target, session.bitrate).await
+                if let Err(error) = self
+                    .pool
+                    .subscribe(source.clone(), target, session.bitrate)
+                    .await
                 {
                     retry_error = Some(error.to_string());
                     break;
@@ -666,7 +672,6 @@ mod tests {
         engine_task.await.unwrap();
     }
 
-    
     #[tokio::test]
     async fn should_remove_session_on_unsubscribe() {
         let mut engine = AudioStreamEngine::new(MockCaptureFactory, true, MockErrorNotifier);

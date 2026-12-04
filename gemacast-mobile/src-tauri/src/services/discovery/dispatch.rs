@@ -2,8 +2,8 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use gemacast_core::domain::types::{ConnectionMode, DeviceId, DiscoveredDevice, TransportType};
 use crate::traits::FrontendNotifier;
+use gemacast_core::domain::types::{ConnectionMode, DeviceId, DiscoveredDevice, TransportType};
 
 /// Discovery accepts only peers reached over the Wi-Fi/LAN UDP path.
 pub struct DispatchContext {
@@ -70,13 +70,8 @@ impl DispatchContext {
         }
 
         addr.set_port(gemacast_core::network::Ports::AUDIO_UDP);
-        let device = DiscoveredDevice::from_presence(
-            device_id,
-            streamer_name,
-            is_offline,
-            addr,
-            transport,
-        );
+        let device =
+            DiscoveredDevice::from_presence(device_id, streamer_name, is_offline, addr, transport);
         self.notifier.emit_streamer_discovered(device);
     }
 }
@@ -150,7 +145,12 @@ mod tests {
         };
         let addr: std::net::SocketAddr = "10.99.99.5:23555".parse().unwrap();
         ctx.dispatch(msg, addr, ConnectionMode::Wifi);
-        assert!(!ctx.streamer_last_seen.lock().unwrap().contains_key(&DeviceId("pc1".into())));
+        assert!(
+            !ctx.streamer_last_seen
+                .lock()
+                .unwrap()
+                .contains_key(&DeviceId("pc1".into()))
+        );
         assert_eq!(notifier.take_events().len(), 1);
     }
 }
