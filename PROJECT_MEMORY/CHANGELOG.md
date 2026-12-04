@@ -82,3 +82,9 @@
 
 - Microsoft documents the default WASAPI loopback tap as pre-volume/pre-mute; post-volume loopback requires an explicit opt-in path and is not requested by this project. This supports applying the endpoint master gain once to captured PCM rather than assuming CPAL fallback has already applied it.
 - Reclassified task #1 as implemented in source with physical Windows acceptance pending; retain a driver-specific verification on the target PC.
+
+## 2026-12-04 — Wireless-only connection policy
+
+- User explicitly rejected daily cable insertion, USB/ADB, recurring pairing/authorization, and all wired phone-to-PC connection modes.
+- Wi-Fi/LAN wireless (including hotspot) is the only approved transport. Additional wireless transport requires one-time setup, automatic persistent reconnection, and explicit approval.
+- Started a full end-to-end removal gate for USB/ADB, USB tether/RNDIS and wired Ethernet paths, including UI, settings, backend, helper binaries, assets, docs and tests.

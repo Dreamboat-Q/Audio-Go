@@ -24,3 +24,10 @@ Last reconciled: 2026-12-04
 - Windows watcher reads default endpoint master level in dB and Audio-Go session scalar; endpoint dB is converted to linear amplitude gain before combination.
 - Adaptive code on `work/audio-go-adaptive` includes CPU EWMA/trend prediction, three pressure tiers, queue/drop signals, and slower recovery hysteresis. Inspect exact source before porting; branch snapshot includes Windows process CPU sampling.
 - Android playback service is intended to own playback independently of Activity; recents swipe should not disconnect. System foreground-service notification behavior is distinct from optional app status UI.
+
+## 2026-12-04 — Connection transport policy
+
+- Product transport is Wi-Fi/LAN wireless only. Wi-Fi hotspot is acceptable because the audio connection remains wireless.
+- Remove USB cable, ADB-over-USB, USB tether/RNDIS, Ethernet tether, and all other wired phone-to-PC transport paths end-to-end; no fallback or debug mode.
+- Additional wireless transports are not approved unless one-time setup and unattended persistence/reconnect are demonstrated, and the user explicitly approves them.
+- Manual IP entry may remain as a Wi-Fi/LAN discovery alternative only; it does not justify a wired transport.

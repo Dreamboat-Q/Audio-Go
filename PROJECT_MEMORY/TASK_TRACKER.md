@@ -1,7 +1,7 @@
 # Audio-Go task tracker
 
 Last reconciled: 2026-12-04
-Scope: 26 implementation items across four feature groups. Competitor audit and unified acceptance are cross-cutting gates, not additional numbered items.
+Scope: 26 implementation items across four feature groups. Competitor audit, wireless-only transport cleanup, and unified acceptance are cross-cutting gates, not additional numbered items.
 
 Status key: **Baseline** = inherited capability, acceptance still required; **Partial** = some code exists but gaps/acceptance remain; **Deferred** = intentionally postponed; **Not verified** = no physical-device evidence.
 
@@ -47,17 +47,17 @@ Microphone code exists in places, but is not accepted and must not be used as a 
 |---|---|---|---|
 | 18 | Low-latency transport/frame tuning | Baseline | Benchmark frame sizes/codecs; preserve latency and stability |
 | 19 | Jitter monitoring/adaptive degradation | Implemented in source; Windows/Android CI and builds passed | Run congested-LAN and physical-device acceptance for jitter-buffer and Opus adaptation; verify no latency/quality regressions |
-| 20 | Disconnect recovery/automatic reconnect | Implemented in source; automated tests passed | Validate transient Wi-Fi/USB/ADB loss, 2-second probes, 60-second recovery budget, and reconnection on physical devices |
+| 20 | Disconnect recovery/automatic reconnect | Implemented in source; automated tests passed | Validate transient Wi-Fi/LAN loss, 2-second probes, 60-second recovery budget, and automatic wireless reconnection on physical devices |
 | 21 | Reverse microphone transport | Deferred with microphone phase | Authentication/security, reconnect and device validation |
 | 22 | Wi-Fi/network-interface switch recovery | Implementation and regression tests passed; physical-device acceptance pending | Validate AP/hotspot/cellular transitions and discovery rebind on Android hardware |
 | 23 | Packet-loss detection/recovery | Implemented in source; Windows/Android CI and builds passed | Validate real loss/reordering/PLC under congested Wi-Fi; verify audio recovery and bounded latency on devices |
-| 24 | Audio device/Bluetooth route changes | Partial — Windows default-output monitor and Android device-unavailable recovery path exist | Validate Windows endpoint swaps and Android wired/Bluetooth route changes on physical devices; verify recovery without manual restart |
+| 24 | Audio device/Bluetooth route changes | Partial — Windows default-output monitor and Android device-unavailable recovery path exist | Validate Windows endpoint swaps and Android wireless audio-route changes on physical devices; verify recovery without manual restart |
 | 25 | Sample-rate/channel conversion | Baseline | Resampling quality, clock drift, no unnecessary resampling |
 | 26 | Android lock-screen/background playback | Foreground-service/lock lifecycle implemented; physical acceptance pending | Verify screen-off, recents swipe, Doze, vendor battery behavior; process-death auto-restart is not guaranteed (`START_NOT_STICKY`) |
 
 ## Cross-cutting gates (not counted in 26)
 1. Competitor audit: LAN Audio (MIT), Audio Share (Apache-2.0), AudioRelay (proprietary; behavior reference only), Audio Plus/AS2P (user comparison; no verified reusable source/license). Preserve notices/attribution.
-2. Platform scope cleanup: Windows + Android only; remove macOS/Linux delivery matrix and platform-only assets/config only after dependency checks.
+2. Platform/transport scope cleanup: Windows + Android only; phone-to-PC transport is Wi-Fi/LAN wireless only. Remove USB/ADB/USB tether/Ethernet phone transport code, helper binaries, modes, docs, demos and tests.
 3. Automated checks and Windows/Android test builds on final non-microphone integration SHA.
 4. One coordinated physical-device playback acceptance pass after all non-microphone work and automated checks.
 5. Microphone phase begins only after playback acceptance is complete.

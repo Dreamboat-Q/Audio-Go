@@ -29,3 +29,11 @@ Last reconciled: 2026-12-04
 - Give total tracked task count, current task number, current-task completion estimate, current-task remaining time, and total project remaining time.
 - Base estimates on inspected remaining work and recent throughput. Mark uncertainty; never fabricate precision.
 - Distinguish discussed/planned, implemented, automated-test passed, build passed, and physical-device verified.
+
+## Connection policy — hard requirement (added 2026-12-04)
+- Supported phone-to-PC connection is wireless Wi-Fi / local network (including ordinary Wi-Fi access point/hotspot connectivity).
+- Any additional wireless transport may be considered only if it can be configured once and then reconnect/use automatically without recurring daily user action. No such additional transport is approved by default; prove the one-time setup and persistence before proposing it.
+- Reject and remove wired phone-to-PC transports and their user-facing modes: USB data cable, ADB-over-USB, USB tethering/RNDIS, Ethernet tethering or any other cable-dependent path. No daily plug/unplug, manual ADB start, repeated pairing/authorization, or recurring setup.
+- This applies end-to-end: UI/settings, persisted modes, discovery/classification, control and audio transports, helper processes/binaries, packaging, docs, demos/assets, CI checks and tests. Delete dead code and dependencies that exist solely for rejected transports.
+- Do not preserve wired transports as fallback, debug convenience, or performance option. Do not implement new alternate transports unless they satisfy the one-time-setup/automatic-reconnect rule and the user explicitly approves them.
+- Manual IP entry is not a separate transport: retain only if it remains an optional way to discover/connect to a Wi-Fi/LAN peer and does not require recurring reconfiguration.

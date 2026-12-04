@@ -62,3 +62,10 @@ PR #2 CI and Windows/Android test builds passed at recorded SHAs, but neither Wi
 ## Blocker policy
 
 For one blocker, try at most three distinct approaches. Record each approach and result. Then park it and proceed to an independent task.
+
+
+## 8. Wireless-only transport cleanup (new hard scope gate)
+
+User clarified on 2026-12-04 that daily operation must be entirely wireless and unobtrusive. Wi-Fi/LAN (including Wi-Fi hotspot) is the supported connection. Remove USB cable, ADB-over-USB, USB tether/RNDIS and wired Ethernet/tether modes end-to-end; no fallback/debug retention. Additional wireless methods require proof of one-time setup and unattended persistence/reconnect plus explicit user approval. Manual IP is permitted only as an optional Wi-Fi/LAN peer discovery method.
+
+Next: remove the USB/ADB/TCP transport stack and USB tether classification/UI/config/assets/tests without disturbing UDP Wi-Fi streaming, discovery, reconnect, volume, jitter and background playback. Re-run Windows + Android CI/builds.

@@ -134,3 +134,10 @@ Continue non-microphone work. Verify Wi-Fi/AP/hotspot/cellular transitions on a 
 
 - Checked Microsoft Learn's WASAPI loopback and audio endpoint documentation. Default loopback taps before endpoint volume/mute; post-volume loopback is a separate opt-in path. The current project does not request post-volume loopback.
 - This supports the existing design of multiplying the captured stream by endpoint master gain once, then combining it with the Audio-Go process-session gain. No code change was required. Marked #1 implemented in source; target-driver/real-Windows acceptance remains pending.
+
+## 2026-12-04 — User clarified wireless-only connection requirement
+
+- User clarified that unobtrusive operation includes the connection itself: Wi-Fi/LAN wireless only by default; other wireless paths are eligible only if configured once and then work persistently without daily actions.
+- Explicitly rejected USB data cable, daily plug/unplug, manual ADB, repeated pairing/authorization, USB tether/RNDIS, Ethernet tether and all other recurring/wired paths. Remove code and UI rather than retain as fallback.
+- Manual IP entry may remain only as a Wi-Fi/LAN discovery alternative.
+- This is now a hard cross-cutting product requirement; next work is systematic source/asset/dependency/test cleanup, preserving UDP Wi-Fi streaming.

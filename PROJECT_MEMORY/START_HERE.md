@@ -8,6 +8,10 @@ Primary integration PR: [#2](https://github.com/Dreamboat-Q/Audio-Go/pull/2)
 Code snapshot before memory documentation commit: `ac8cc84d1fbd4d3d6e58ac27ee2beea4b8256919`.
 Memory documentation commit: `227d64e51f48b6f1ca7b8e5d3567bdf5b3c61114`.
 
+## Hard connection policy
+
+Phone-to-PC connection is Wi-Fi/LAN wireless only (including Wi-Fi hotspot). Do not retain USB cable, ADB-over-USB, USB tether/RNDIS, wired Ethernet/tether, daily cable insertion, manual ADB, or recurring pairing/authorization as fallback/debug modes. Remove their code/UI/dependencies/assets/docs/tests. Other wireless methods require one-time setup, unattended persistence/reconnect, and explicit user approval. Manual IP is allowed only for Wi-Fi/LAN discovery.
+
 ## Start every new session here
 
 1. Read this file, then `CURRENT_STATUS.md`, `REQUIREMENTS.md`, `TASK_TRACKER.md`, `DECISIONS.md`, `BLOCKERS.md`, `TEST_RESULTS.md`, and the newest entry in `SESSION_LOG.md`.
