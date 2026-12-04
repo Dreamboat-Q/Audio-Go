@@ -34,7 +34,6 @@ impl DispatchContext {
         addr: std::net::SocketAddr,
         mode: ConnectionMode,
     ) {
-        // Legacy USB/ADB mode values are intentionally rejected.
         if mode != ConnectionMode::Wifi || addr.ip().is_loopback() {
             return;
         }

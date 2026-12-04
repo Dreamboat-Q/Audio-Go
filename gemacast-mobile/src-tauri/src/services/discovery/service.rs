@@ -411,7 +411,7 @@ mod tests {
     // ---------------------------------------------------------------
 
     #[test]
-    fn parse_tether_state_reads_the_third_field() {
+    fn parse_wifi_hotspot_state_reads_the_hotspot_field() {
         assert_eq!(
             WifiHotspotState::from_transport("NONE||HOTSPOT|NET:1"),
             WifiHotspotState::Hotspot
@@ -425,7 +425,7 @@ mod tests {
 
     #[test]
     fn a_hotspot_enables_wifi_mode() {
-        // The reported bug. A tethering phone's active network is its cellular
+        // The reported bug. A phone's hotspot upstream network is its cellular
         // upstream, so neither WIFI nor ETHERNET is reported and `wifi` used to
         // remain false because Wi-Fi/LAN is the only supported connection.
         let network = MockNetworkInfoProvider::new();
