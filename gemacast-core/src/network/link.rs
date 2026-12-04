@@ -2,7 +2,7 @@ use std::net::IpAddr;
 use std::sync::Mutex;
 use std::time::Instant;
 
-use crate::domain::types::{ConnectionMode, NetworkLink};
+use crate::domain::types::NetworkLink;
 
 use super::{InterfaceClassifier, NetworkInterfaces};
 
@@ -18,10 +18,8 @@ struct CachedWifiLink {
 pub struct NetworkLinkDetector;
 
 impl NetworkLinkDetector {
-    pub fn detect(mode: ConnectionMode, client_ip: IpAddr) -> NetworkLink {
-        tracing::info!(?mode, %client_ip, "Detecting PC network link");
-
-        let _ = mode;
+    pub fn detect(client_ip: IpAddr) -> NetworkLink {
+        tracing::info!(%client_ip, "Detecting PC network link");
         Self::wifi_or_ethernet_link(client_ip)
     }
 
