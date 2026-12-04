@@ -1,6 +1,6 @@
 use crate::state::AppState;
 use crate::traits::{ConnectParams, ResumeParams};
-use gemacast_core::domain::types::{DeviceId, TransportType};
+use gemacast_core::domain::types::{ConnectionMode, DeviceId};
 use tauri::State;
 
 #[tauri::command]
@@ -19,26 +19,19 @@ pub async fn connect_to_streamer(
     exclusive_mode: bool,
     jitter_config: gemacast_core::domain::types::JitterConfig,
     bitrate: Option<i32>,
-    _transport: Option<TransportType>,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
     tracing::info!(
-        "[Cmd] connect_to_streamer: ip={}, device={:?}, mode={:?}, exclusive={}",
+        "[Cmd] connect_to_streamer: ip={}, device={:?}, exclusive={}",
         ip,
         device_id,
-        mode,
         exclusive_mode,
     );
-    let mode_str = match mode {
-        gemacast_core::domain::types::ConnectionMode::Adb => "adb",
-        gemacast_core::domain::types::ConnectionMode::Usb => "usb",
-        gemacast_core::domain::types::ConnectionMode::Wifi => "wifi",
-    };
     let phone_link = crate::services::discovery::DiscoveryService::new(
         state.network.as_ref(),
         state.platform.as_ref(),
     )
-    .phone_link(mode_str);
+    .phone_link("wifi");
 
     state
         .audio

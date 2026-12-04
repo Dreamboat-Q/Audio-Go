@@ -157,7 +157,6 @@ impl AudioService {
             params.jitter_config
         };
 
-        let is_tcp = params.mode == ConnectionMode::Adb;
         let pc_output_state = response
             .pc_output_volume
             .map(|level| (level, response.pc_output_muted.unwrap_or(false)));
@@ -174,16 +173,12 @@ impl AudioService {
             .session
             .start_session(SessionParams {
                 jitter_config: effective_jitter_config,
-                is_tcp,
                 exclusive_mode: params.exclusive_mode,
                 initial_volume,
                 target_ip: Some(ip_addr),
-                mode: params.mode,
                 device_id: params.device_id.to_string(),
                 bitrate: params.bitrate,
                 network_link: link_pair.effective_link(),
-                session_token: response.session_token.clone(),
-                session_generation: response.session_generation,
             })
             .await
         {
@@ -328,7 +323,6 @@ impl AudioService {
             info.jitter_config
         };
 
-        let is_tcp = info.mode == ConnectionMode::Adb;
         let initial_volume = self.volume_mix.lock().unwrap().effective();
 
         tracing::info!(
@@ -340,16 +334,12 @@ impl AudioService {
         self.session
             .start_session(SessionParams {
                 jitter_config,
-                is_tcp,
                 exclusive_mode,
                 initial_volume,
                 target_ip: info.target_ip,
-                mode: info.mode,
                 device_id: info.device_id,
                 bitrate: info.bitrate,
                 network_link: info.network_link,
-                session_token: info.session_token,
-                session_generation: info.session_generation,
             })
             .await?;
 

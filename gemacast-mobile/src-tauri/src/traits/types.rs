@@ -1,4 +1,4 @@
-use gemacast_core::domain::types::{DeviceId, JitterConfig, NetworkLink};
+use gemacast_core::domain::types::{ConnectionMode, DeviceId, JitterConfig, NetworkLink};
 use std::net::IpAddr;
 
 /// Parameters for starting a new audio playback session.
@@ -46,6 +46,7 @@ pub struct ConnectParams {
     pub ip: String,
     pub device_id: DeviceId,
     pub device_name: String,
+    pub mode: ConnectionMode,
     pub mode: ConnectionMode,
     pub exclusive_mode: bool,
     pub jitter_config: JitterConfig,
