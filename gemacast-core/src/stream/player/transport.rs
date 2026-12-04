@@ -1,12 +1,6 @@
-//! Player-side transport orchestration.
-//!
-//! Creates and configures audio transport connections (UDP/TCP) for the
-//! player. The `AudioTransport` enum adapter and underlying transport
-//! structs live in [`crate::adapters::transport`].
-
-use crate::adapters::transport::{AudioTransport, TcpTransport, UdpTransport};
-use crate::control::SessionGeneration;
-use crate::domain::error::{GemaCastError, NetworkError, ProtocolError};
+//! UDP-only player transport for Wi-Fi/LAN streaming.
+use crate::adapters::transport::UdpTransport;
+use crate::domain::error::NetworkError;
 use crate::network::Ports;
 use std::net::{Ipv4Addr, SocketAddrV4};
 
