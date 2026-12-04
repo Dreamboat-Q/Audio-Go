@@ -102,12 +102,11 @@ Repository instructions for changes to Gemacast. Architecture is documented in
   checks from [CONTRIBUTING.md](CONTRIBUTING.md#validate).
 - Pairing/session changes require LAN and ADB coverage. JNI changes require a
   release APK; JVM tests do not exercise R8.
-- Inject time in timing tests. Tests sharing PipeWire use `#[serial(pipewire)]`.
+- Inject time in timing tests. Tests that share a real Windows audio device must be serialized.
   Shared mocks belong in each crate's `testing.rs` under `#[cfg(test)]`.
 - Check regressions against the prior behavior. Rate-limit tests must also
   establish that the operation ran.
-- Run `git diff --check`. Report untested platforms and distinguish automated
-  checks from device measurements.
+- Run `git diff --check`. Report untested Windows/Android device scenarios and distinguish automated checks from physical-device measurements.
 
 ## Dependencies and configuration
 
@@ -115,7 +114,6 @@ Repository instructions for changes to Gemacast. Architecture is documented in
   exceptions require documented dependency reachability.
 - Preserve Tauri IPC endpoints in `connect-src` and the Vite HMR WebSocket in
   development CSP. Validate CSP changes in the native app.
-- The PC macOS bundle uses `macos/Info.plist`; Screen Recording and Microphone
-  permissions are separate. Preserve the Swift runtime linker configuration.
+- The Windows PC installer uses WiX resources. Preserve the Windows icon and application manifest when changing installer packaging.
 - Versions are managed by release-please from the root `Cargo.toml`; release
   automation synchronizes frontend and Tauri versions.
