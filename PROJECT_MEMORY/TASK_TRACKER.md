@@ -51,9 +51,9 @@ Microphone code exists in places, but is not accepted and must not be used as a 
 | 21 | Reverse microphone transport | Deferred with microphone phase | Authentication/security, reconnect and device validation |
 | 22 | Wi-Fi/network-interface switch recovery | Implementation and regression tests passed; physical-device acceptance pending | Validate AP/hotspot/cellular transitions and discovery rebind on Android hardware |
 | 23 | Packet-loss detection/recovery | Implemented in source; Windows/Android CI and builds passed | Validate real loss/reordering/PLC under congested Wi-Fi; verify audio recovery and bounded latency on devices |
-| 24 | Audio device/Bluetooth route changes | Partial | Windows capture/output and Android wired/Bluetooth transitions |
+| 24 | Audio device/Bluetooth route changes | Partial — Windows default-output monitor and Android device-unavailable recovery path exist | Validate Windows endpoint swaps and Android wired/Bluetooth route changes on physical devices; verify recovery without manual restart |
 | 25 | Sample-rate/channel conversion | Baseline | Resampling quality, clock drift, no unnecessary resampling |
-| 26 | Android lock-screen/background playback | Partial | Screen-off, recents swipe, process recreation, Doze, vendor battery behavior |
+| 26 | Android lock-screen/background playback | Foreground-service/lock lifecycle implemented; physical acceptance pending | Verify screen-off, recents swipe, Doze, vendor battery behavior; process-death auto-restart is not guaranteed (`START_NOT_STICKY`) |
 
 ## Cross-cutting gates (not counted in 26)
 1. Competitor audit: LAN Audio (MIT), Audio Share (Apache-2.0), AudioRelay (proprietary; behavior reference only), Audio Plus/AS2P (user comparison; no verified reusable source/license). Preserve notices/attribution.

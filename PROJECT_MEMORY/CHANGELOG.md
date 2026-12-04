@@ -54,3 +54,9 @@
 - Audited `ReceiveDiagnostics`, `JitterBuffer`, `JitterBufferManager`, and `FrameDecoder`.
 - Confirmed source implementation for sequence-gap/loss diagnostics, duplicate and reorder detection, stale rejection, link-specific reorder tolerance, Opus PLC, and audible concealment; unit tests cover the principal paths.
 - Updated task #23 to implemented in source; real congested-Wi-Fi and physical-device acceptance remain open.
+
+## 2026-12-04 — Route-change and background-playback audit
+
+- Confirmed Windows CPAL loopback polls the default output endpoint and restarts capture on endpoint changes/removal; Android playback routes CPAL `DeviceNotAvailable` through the link-loss recovery path. No proactive Android Bluetooth route callback was found.
+- Confirmed `GemaCastService` owns playback independently of the Activity task, holds wake/Wi-Fi locks and a media session, and deliberately keeps playback running after recents swipe. `START_NOT_STICKY` does not guarantee automatic recovery after process death.
+- Updated #24/#26 as implementation-present but physical-device acceptance pending.

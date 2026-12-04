@@ -103,3 +103,9 @@ Continue non-microphone work. Verify Wi-Fi/AP/hotspot/cellular transitions on a 
 - Confirmed bounded sequence history and loss/duplicate/reorder/too-late/queue-drop diagnostics; 512-slot reorder buffer; 30ms clean-link and 60ms 2.4GHz tolerance; stale-packet rejection; Opus PLC and concealment state management.
 - Confirmed automated unit tests cover reordering, missing sequences, duplicates, too-late packets, local queue drops, stale rejects, and concealment behaviour. CI run `47311470794` and Windows/Android Test Builds run `47311461366` passed.
 - Marked task #23 implemented in source; congested-LAN and physical-device acceptance remain open.
+
+## 2026-12-04 — Audio-route and background-playback audit
+
+- Reviewed Windows `CpalLoopbackCapture` default-output monitor and Android `SessionPlayer` device-unavailable handling. Windows route changes restart capture; Android CPAL device-unavailable errors enter link-loss/reconnect handling. A proactive Android Bluetooth route callback is not present.
+- Reviewed `GemaCastService`: foreground service owns playback independently of Activity, holds wake/Wi-Fi locks, retains media session, and `onTaskRemoved` does not stop playback. `START_NOT_STICKY` means process-death restart is not guaranteed.
+- Marked #24 partial and #26 implementation-present/field-acceptance-pending. Physical route, screen-off, Doze, and vendor battery tests remain outstanding.

@@ -37,9 +37,16 @@ Next: include jitter-buffer and encoder adaptation in the unified Windows + Andr
 - `FrameDecoder` warms or resets Opus PLC state based on gap size and packet format; tests cover missing, late, reordered, stale, duplicate, and concealment paths.
 - Windows/Android CI and builds passed. Congested-LAN and physical-device acceptance remain outstanding.
 
-## 5. Remaining non-microphone acceptance
+## 5. Audio route and background playback (#24/#26): implementation exists; field acceptance remains open
 
-Windows volume/mute/keepalive physical behavior is unverified. Latency metrics are partial estimates. Network recovery, interface switching, route switching, and background playback still need the unified device acceptance pass.
+- Windows CPAL loopback polls the default output endpoint and turns endpoint changes/removal into the capture recovery path.
+- Android playback maps CPAL `DeviceNotAvailable` into link-loss recovery; no separate proactive Bluetooth route callback is wired.
+- Android `GemaCastService` owns playback independently of the Activity task, holds wake/Wi-Fi locks, and retains the media session; `onTaskRemoved` deliberately does not stop playback. `START_NOT_STICKY` means process-death auto-restart is not guaranteed.
+- Physical route, screen-off, Doze, and vendor battery acceptance remain outstanding.
+
+## 6. Remaining non-microphone acceptance
+
+Windows volume/mute/keepalive physical behavior is unverified. Latency metrics are partial estimates. Route switching and background playback still need the unified device acceptance pass.
 
 ## 5. Physical-device gate
 
