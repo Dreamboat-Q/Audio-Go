@@ -5,6 +5,7 @@ Append a dated entry for each substantial work session. Keep prior entries; do n
 ## 2026-12-04 — Persistent memory setup
 
 ### Work completed
+- Committed the nine-file memory bootstrap as `227d64e51f48b6f1ca7b8e5d3567bdf5b3c61114` on `work/audio-go-integration`; PR #2 now points to this commit.
 - Recovered available project context from prior session summaries and current GitHub state. Full historical chat transcripts for every Audio Share comparison session were not available; do not claim complete transcript recovery.
 - Rechecked integration branch head and PR #2 head: both `ac8cc84d1fbd4d3d6e58ac27ee2beea4b8256919`.
 - Rechecked PR #4: open draft, head `87e3e6eaa8265c080b788fda25ca04dabbd82cb0`, currently targets `main`.

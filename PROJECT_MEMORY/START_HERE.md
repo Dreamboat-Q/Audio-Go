@@ -4,7 +4,8 @@ Last reconciled: 2026-12-04
 Repository: https://github.com/Dreamboat-Q/Audio-Go
 Primary development branch: `work/audio-go-integration`
 Primary integration PR: [#2](https://github.com/Dreamboat-Q/Audio-Go/pull/2)
-Integration head at memory creation: `ac8cc84d1fbd4d3d6e58ac27ee2beea4b8256919`
+Code snapshot before memory documentation commit: `ac8cc84d1fbd4d3d6e58ac27ee2beea4b8256919`.
+Memory documentation commit: `227d64e51f48b6f1ca7b8e5d3567bdf5b3c61114`.
 
 ## Start every new session here
 

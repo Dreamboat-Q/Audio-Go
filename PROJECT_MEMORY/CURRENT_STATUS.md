@@ -8,7 +8,8 @@ Repository: `Dreamboat-Q/Audio-Go`
 | Item | Verified value |
 |---|---|
 | Main | `6f49a5b5686f00f4af9000dff4280dee07767bea` |
-| Integration branch | `ac8cc84d1fbd4d3d6e58ac27ee2beea4b8256919` |
+| Integration branch code snapshot before memory docs | `ac8cc84d1fbd4d3d6e58ac27ee2beea4b8256919` |
+| Memory bootstrap commit on integration | `227d64e51f48b6f1ca7b8e5d3567bdf5b3c61114` |
 | Integration PR | [#2](https://github.com/Dreamboat-Q/Audio-Go/pull/2), open draft, base `main`, head `work/audio-go-integration` |
 | Adaptive branch | `87e3e6eaa8265c080b788fda25ca04dabbd82cb0` |
 | Adaptive PR | [#4](https://github.com/Dreamboat-Q/Audio-Go/pull/4), open draft, currently targets `main` |
