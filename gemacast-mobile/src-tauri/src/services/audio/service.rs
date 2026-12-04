@@ -611,6 +611,7 @@ mod tests {
                 ip: "192.168.1.5".to_string(),
                 device_id: DeviceId("phone-1".into()),
                 device_name: "My Phone".into(),
+                mode: ConnectionMode::Wifi,
                 exclusive_mode: false,
                 jitter_config: JitterConfig::default(),
                 bitrate: None,

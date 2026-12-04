@@ -593,7 +593,7 @@ mod tests {
         let tray = MockTrayNotifier::new();
         let audio = MockAudioController::new();
 
-        let result = register_device(
+        register_device(
             &registry,
             &tray,
             &audio,
@@ -606,7 +606,8 @@ mod tests {
             None,
             None,
         )
-        .await;
+        .await
+        .unwrap();
 
         let tray_calls = tray.take_calls();
         assert_eq!(tray_calls.len(), 1);
@@ -627,7 +628,7 @@ mod tests {
         let tray = MockTrayNotifier::new();
         let audio = MockAudioController::new();
 
-        let result = register_device(
+        register_device(
             &registry,
             &tray,
             &audio,
@@ -640,7 +641,8 @@ mod tests {
             None,
             None,
         )
-        .await;
+        .await
+        .unwrap();
 
         let tray_calls = tray.take_calls();
         assert_eq!(tray_calls.len(), 2);
@@ -665,7 +667,7 @@ mod tests {
         let tray = MockTrayNotifier::new();
         let audio = MockAudioController::new();
 
-        let _ = register_device(
+        let result = register_device(
             &registry,
             &tray,
             &audio,
