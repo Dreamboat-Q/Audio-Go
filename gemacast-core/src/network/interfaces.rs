@@ -3,10 +3,7 @@ fn unique_multicast_ipv4_addresses(
 ) -> Vec<Ipv4Addr> {
     let mut unique = Vec::new();
     for address in addresses {
-        if !address.is_loopback()
-            && !address.is_unspecified()
-            && !unique.contains(&address)
-        {
+        if !address.is_loopback() && !address.is_unspecified() && !unique.contains(&address) {
             unique.push(address);
         }
     }
