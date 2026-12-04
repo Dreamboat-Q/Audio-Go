@@ -154,7 +154,9 @@ impl AudioOutputCallback for OboeCallbackI16 {
         error: oboe::Error,
     ) {
         tracing::warn!(%error, "[Oboe] Playback route disconnected; reporting stream failure");
-        let _ = self.stream_error_tx.try_send(StreamError::DeviceNotAvailable);
+        let _ = self
+            .stream_error_tx
+            .try_send(StreamError::DeviceNotAvailable);
     }
 }
 
