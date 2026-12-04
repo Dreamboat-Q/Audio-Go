@@ -1,4 +1,4 @@
-use crate::domain::types::{AudioSource, DeviceId, TargetId};
+use crate::domain::types::{AudioSource, TargetId};
 use std::net::SocketAddr;
 
 /// Describes one player's active capture subscription.

@@ -404,8 +404,8 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
             }
 
             let mut retry_error = None;
-            for (device_id, session) in &sessions {
-                let target = session.target(device_id);
+            for (_, session) in &sessions {
+                let target = session.target();
                 if let Err(error) = self.pool.subscribe(source.clone(), target, session.bitrate).await
                 {
                     retry_error = Some(error.to_string());
