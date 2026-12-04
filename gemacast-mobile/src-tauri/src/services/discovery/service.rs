@@ -87,17 +87,11 @@ fn get_network_identifier(
 }
 
 /// Tethering state reported by the Android layer, third field of the transport
-/// string (`"<transports>|<adb>|<tether>"`).
-///
-/// Present because a tethering phone's *active* network is its upstream — often
-/// cellular — so `NetworkCapabilities` reports neither WIFI nor ETHERNET, and a
-/// Wi-Fi hotspot is otherwise indistinguishable from a USB cable. Classified in
-/// Kotlin by `TetherClassifier` (a pure function with JVM tests) because the
-/// Android APIs that would answer directly are all `@SystemApi`.
+/// The Android active network may be the hotspot host's upstream (often cellular),
+/// so the Wi-Fi hotspot itself is detected from its SoftAP interface.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TetherState {
     Hotspot,
-    UsbTether,
     None,
 }
 
@@ -107,7 +101,6 @@ impl TetherState {
     pub fn from_transport(transport: &str) -> Self {
         match transport.split('|').nth(2).unwrap_or("") {
             "HOTSPOT" => Self::Hotspot,
-            "USB_TETHER" => Self::UsbTether,
             _ => Self::None,
         }
     }
@@ -127,8 +120,6 @@ fn get_connection_status(
     if let Ok(transport_str) = platform.get_transport_type() {
         modes.wifi = false;
         // Wi-Fi/LAN is the only supported phone-to-PC transport.
-        modes.usb = false;
-        modes.adb = false;
         let network_type = transport_str.split('|').next().unwrap_or("");
         for transport in network_type.split(',') {
             if transport == "WIFI" || transport.starts_with("WIFI:") {
@@ -141,7 +132,7 @@ fn get_connection_status(
         // forced the cable jitter profile onto a radio link.
         match TetherState::from_transport(&transport_str) {
             TetherState::Hotspot => modes.wifi = true,
-            TetherState::UsbTether | TetherState::None => {}
+            TetherState::None => {}
         }
     }
 
@@ -170,8 +161,6 @@ fn get_network_state(
 
     let modes = get_connection_status(network, platform).unwrap_or(ConnectionModes {
         wifi: true,
-        usb: false,
-        adb: false,
     });
 
     Ok(NetworkState {
@@ -349,9 +338,7 @@ mod tests {
 
         let modes = get_connection_status(&network, &platform).unwrap();
         assert!(modes.wifi);
-        assert!(!modes.usb);
-        assert!(!modes.adb);
-    }
+                    }
 
     #[test]
     fn forget_pc_identity_delegates_to_platform() {
@@ -380,24 +367,22 @@ mod tests {
     }
 
     #[test]
-    fn get_connection_status_parses_adb_off() {
+    fn get_connection_status_uses_wifi_even_if_legacy_adb_flag_is_present() {
         let network = MockNetworkInfoProvider::new();
         let platform = MockPlatformService::new().with_transport_type("WIFI|ADB_OFF");
 
         let modes = get_connection_status(&network, &platform).unwrap();
         assert!(modes.wifi);
-        assert!(!modes.adb);
-    }
+            }
 
     #[test]
-    fn get_connection_status_detects_ethernet_as_usb() {
+    fn get_connection_status_does_not_accept_ethernet_as_phone_transport() {
         let network = MockNetworkInfoProvider::new();
         let platform = MockPlatformService::new().with_transport_type("ETHERNET|ADB_ON");
 
         let modes = get_connection_status(&network, &platform).unwrap();
         assert!(!modes.wifi);
-        assert!(!modes.usb);
-    }
+            }
 
     #[test]
     fn get_connection_status_enriches_from_interfaces() {
@@ -422,9 +407,7 @@ mod tests {
 
         let modes = get_connection_status(&network, &platform).unwrap();
         assert!(modes.wifi);
-        assert!(modes.usb);
-        assert!(modes.adb);
-    }
+                    }
 
     #[test]
     fn get_connection_status_handles_wifi_with_frequency() {
@@ -433,11 +416,10 @@ mod tests {
 
         let modes = get_connection_status(&network, &platform).unwrap();
         assert!(modes.wifi, "WIFI:5180 should still enable wifi mode");
-        assert!(!modes.adb);
-    }
+            }
 
     // ---------------------------------------------------------------
-    // Hotspot vs USB tether
+    // Wi-Fi hotspot classification
     // ---------------------------------------------------------------
 
     #[test]
@@ -447,10 +429,6 @@ mod tests {
             TetherState::Hotspot
         );
         assert_eq!(
-            TetherState::from_transport("WIFI:5180|ADB_ON|USB_TETHER"),
-            TetherState::UsbTether
-        );
-        assert_eq!(
             TetherState::from_transport("WIFI|ADB_ON"),
             TetherState::None
         );
@@ -458,27 +436,18 @@ mod tests {
     }
 
     #[test]
-    fn a_hotspot_enables_wifi_mode_rather_than_usb() {
+    fn a_hotspot_enables_wifi_mode() {
         // The reported bug. A tethering phone's active network is its cellular
         // upstream, so neither WIFI nor ETHERNET is reported and `wifi` used to
-        // stay false — leaving USB as the only selectable mode for a radio link.
+        // remain false because Wi-Fi/LAN is the only supported connection.
         let network = MockNetworkInfoProvider::new();
         let platform = MockPlatformService::new().with_transport_type("NONE|ADB_OFF|HOTSPOT");
 
         let modes = get_connection_status(&network, &platform).unwrap();
         assert!(modes.wifi, "A Wi-Fi hotspot must enable Wi-Fi mode");
-        assert!(!modes.usb, "A Wi-Fi hotspot is not a cable");
-    }
+            }
 
-    #[test]
-    fn usb_tether_does_not_enable_a_supported_connection_mode() {
-        let network = MockNetworkInfoProvider::new();
-        let platform = MockPlatformService::new().with_transport_type("NONE|ADB_OFF|USB_TETHER");
-
-        let modes = get_connection_status(&network, &platform).unwrap();
-        assert!(!modes.usb, "USB tethering is not an accepted transport");
-    }
-
+    
     #[test]
     fn detect_phone_link_reports_unknown_band_for_a_hotspot_so_the_pc_measurement_wins() {
         // In Wi-Fi+hotspot concurrent mode the STA frequency describes the
