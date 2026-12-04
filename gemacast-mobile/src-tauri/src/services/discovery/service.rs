@@ -90,14 +90,14 @@ fn get_network_identifier(
 /// The Android active network may be the hotspot host's upstream (often cellular),
 /// so the Wi-Fi hotspot itself is detected from its SoftAP interface.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TetherState {
+pub enum WifiHotspotState {
     Hotspot,
     None,
 }
 
 /// Parse the tether field out of a transport string. Absent field → `None`, so
 /// an older Kotlin layer that does not send it still behaves as before.
-impl TetherState {
+impl WifiHotspotState {
     pub fn from_transport(transport: &str) -> Self {
         match transport.split('|').nth(2).unwrap_or("") {
             "HOTSPOT" => Self::Hotspot,
@@ -125,9 +125,9 @@ fn get_connection_status(
         }
 
         // A phone-hosted Wi-Fi hotspot is also a supported wireless LAN path.
-        match TetherState::from_transport(&transport_str) {
-            TetherState::Hotspot => modes.wifi = true,
-            TetherState::None => {}
+        match WifiHotspotState::from_transport(&transport_str) {
+            WifiHotspotState::Hotspot => modes.wifi = true,
+            WifiHotspotState::None => {}
         }
     }
 
@@ -203,7 +203,7 @@ fn detect_phone_link(
         // its rule 3 returns `Wifi5Ghz` when the other side is `WifiUnknown`.
         // Asserting `Wifi2_4Ghz` here would instead hit rule 2 and let a guess
         // override that measurement, costing latency on a clean 5 GHz hotspot.
-        if TetherState::from_transport(&transport_str) == TetherState::Hotspot {
+        if WifiHotspotState::from_transport(&transport_str) == WifiHotspotState::Hotspot {
             tracing::info!(
                 link = ?NetworkLink::WifiUnknown,
                 "Phone link detected (Wi-Fi hotspot; band is measured by the PC side)"
@@ -413,14 +413,14 @@ mod tests {
     #[test]
     fn parse_tether_state_reads_the_third_field() {
         assert_eq!(
-            TetherState::from_transport("NONE||HOTSPOT|NET:1"),
-            TetherState::Hotspot
+            WifiHotspotState::from_transport("NONE||HOTSPOT|NET:1"),
+            WifiHotspotState::Hotspot
         );
         assert_eq!(
-            TetherState::from_transport("WIFI||"),
-            TetherState::None
+            WifiHotspotState::from_transport("WIFI||"),
+            WifiHotspotState::None
         );
-        assert_eq!(TetherState::from_transport(""), TetherState::None);
+        assert_eq!(WifiHotspotState::from_transport(""), WifiHotspotState::None);
     }
 
     #[test]

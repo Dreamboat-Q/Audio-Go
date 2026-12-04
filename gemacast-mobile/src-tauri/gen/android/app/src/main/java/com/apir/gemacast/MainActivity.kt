@@ -217,7 +217,7 @@ class MainActivity : TauriActivity() {
                                 ?.toList()
                                 ?.filter { it.isUp && !it.isLoopback }
                                 ?.map { iface ->
-                                    TetherClassifier.Iface(
+                                    WifiHotspotClassifier.Iface(
                                             iface.name ?: "",
                                             iface.inetAddresses
                                                     .toList()
@@ -226,13 +226,13 @@ class MainActivity : TauriActivity() {
                                     )
                                 }
                                 ?: emptyList()
-                TetherClassifier.classify(ifaces)
+                WifiHotspotClassifier.classify(ifaces)
             } catch (e: Exception) {
-                TetherClassifier.Tether.NONE
+                WifiHotspotClassifier.State.NONE
             }
 
             val tetherStatus =
-                    if (tether == TetherClassifier.Tether.HOTSPOT) "|HOTSPOT" else ""
+                    if (tether == WifiHotspotClassifier.State.HOTSPOT) "|HOTSPOT" else ""
 
             "${networkType}||${tetherStatus}|NET:${networkHandle}"
         } catch (e: Exception) {

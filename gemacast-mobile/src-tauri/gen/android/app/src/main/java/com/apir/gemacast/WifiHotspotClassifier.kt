@@ -6,10 +6,10 @@ package com.apir.gemacast
  * available without treating USB/RNDIS or Ethernet interfaces as supported
  * phone-to-PC transports.
  */
-object TetherClassifier {
+object WifiHotspotClassifier {
     data class Iface(val name: String, val ipv4: List<String>)
 
-    enum class Tether { HOTSPOT, NONE }
+    enum class State { HOTSPOT, NONE }
 
     private const val HOTSPOT_SUBNET = "192.168.43."
 

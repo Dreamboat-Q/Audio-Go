@@ -1,16 +1,16 @@
 package com.apir.gemacast
 
-import com.apir.gemacast.TetherClassifier.Iface
-import com.apir.gemacast.TetherClassifier.Tether
+import com.apir.gemacast.WifiHotspotClassifier.Iface
+import com.apir.gemacast.WifiHotspotClassifier.State
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class TetherClassifierTest {
+class WifiHotspotClassifierTest {
     @Test
     fun hotspotSubnetIsRecognisedAsWireless() {
         assertEquals(
-            Tether.HOTSPOT,
-            TetherClassifier.classify(listOf(Iface("ap0", listOf("192.168.43.1")))),
+            State.HOTSPOT,
+            WifiHotspotClassifier.classify(listOf(Iface("ap0", listOf("192.168.43.1")))),
         )
     }
 
@@ -20,7 +20,7 @@ class TetherClassifierTest {
             assertEquals(
                 "$name should classify as HOTSPOT",
                 Tether.HOTSPOT,
-                TetherClassifier.classify(listOf(Iface(name, listOf("10.42.7.1")))),
+                WifiHotspotClassifier.classify(listOf(Iface(name, listOf("10.42.7.1")))),
             )
         }
     }
@@ -28,8 +28,8 @@ class TetherClassifierTest {
     @Test
     fun ordinaryClientInterfacesAreNotTethering() {
         assertEquals(
-            Tether.NONE,
-            TetherClassifier.classify(
+            State.NONE,
+            WifiHotspotClassifier.classify(
                 listOf(
                     Iface("wlan0", listOf("192.168.1.70")),
                     Iface("lo", listOf("127.0.0.1")),
@@ -41,11 +41,11 @@ class TetherClassifierTest {
 
     @Test
     fun interfacesWithoutAnAddressAreIgnored() {
-        assertEquals(Tether.NONE, TetherClassifier.classify(listOf(Iface("ap0", emptyList()))))
+        assertEquals(Tether.NONE, WifiHotspotClassifier.classify(listOf(Iface("ap0", emptyList()))))
     }
 
     @Test
     fun anEmptyInterfaceListIsNotTethering() {
-        assertEquals(Tether.NONE, TetherClassifier.classify(emptyList()))
+        assertEquals(Tether.NONE, WifiHotspotClassifier.classify(emptyList()))
     }
 }
