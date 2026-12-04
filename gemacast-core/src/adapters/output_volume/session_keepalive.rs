@@ -51,10 +51,10 @@ impl SessionKeepalive {
 impl Drop for SessionKeepalive {
     fn drop(&mut self) {
         let _ = self.events.send(KeepaliveEvent::Shutdown);
-        if let Some(worker) = self.worker.take() {
-            if worker.join().is_err() {
-                tracing::warn!("Audio-Go render-session keepalive worker panicked");
-            }
+        if let Some(worker) = self.worker.take()
+            && worker.join().is_err()
+        {
+            tracing::warn!("Audio-Go render-session keepalive worker panicked");
         }
     }
 }
@@ -67,7 +67,12 @@ fn run_keepalive_worker(receiver: Receiver<KeepaliveEvent>, events: Sender<Keepa
         let default_device = host.default_output_device();
         let default_name = default_device
             .as_ref()
-            .and_then(|device| device.name().ok());
+            .and_then(|device| {
+                device
+                    .description()
+                    .ok()
+                    .map(|description| description.name().to_owned())
+            });
 
         let device_changed = match (&active, default_name.as_deref()) {
             (Some((active_name, _)), Some(default_name)) => active_name != default_name,
@@ -81,21 +86,21 @@ fn run_keepalive_worker(receiver: Receiver<KeepaliveEvent>, events: Sender<Keepa
             active = None;
         }
 
-        if active.is_none() {
-            if let (Some(device), Some(name)) = (default_device, default_name) {
-                match build_keepalive_stream(&device, events.clone()) {
-                    Ok(stream) => match stream.play() {
-                        Ok(()) => {
-                            tracing::info!(device = %name, "Started inaudible Audio-Go render-session keepalive");
-                            active = Some((name, stream));
-                        }
-                        Err(error) => {
-                            tracing::debug!(%error, device = %name, "Could not start render-session keepalive; retrying");
-                        }
-                    },
-                    Err(error) => {
-                        tracing::debug!(%error, device = %name, "Could not create render-session keepalive; retrying");
+        if active.is_none()
+            && let (Some(device), Some(name)) = (default_device, default_name)
+        {
+            match build_keepalive_stream(&device, events.clone()) {
+                Ok(stream) => match stream.play() {
+                    Ok(()) => {
+                        tracing::info!(device = %name, "Started inaudible Audio-Go render-session keepalive");
+                        active = Some((name, stream));
                     }
+                    Err(error) => {
+                        tracing::debug!(%error, device = %name, "Could not start render-session keepalive; retrying");
+                    }
+                },
+                Err(error) => {
+                    tracing::debug!(%error, device = %name, "Could not create render-session keepalive; retrying");
                 }
             }
         }
