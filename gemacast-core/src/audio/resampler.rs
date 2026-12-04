@@ -124,10 +124,9 @@ impl CaptureResampler {
 
     /// Discard buffered state so the next call starts from a clean filter.
     ///
-    /// Call this after a capture discontinuity — WASAPI's
-    /// `AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY`, or a PipeWire renegotiation — where
-    /// the samples on either side of the gap are not continuous and interpolating
-    /// across them produces a click. Not wired to the discontinuity flag yet: that is
+    /// Call this after a WASAPI capture discontinuity
+    /// (`AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY`) where samples on either side of the
+    /// gap are not continuous and interpolating across them produces a click. Not wired to the discontinuity flag yet: that is
     /// a behaviour change, and it waits on a field capture showing how often the flag
     /// is actually set.
     pub fn reset(&mut self) {

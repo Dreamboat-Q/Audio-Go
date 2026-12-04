@@ -576,9 +576,8 @@ unsafe fn drain_capture_packets(
             if rb_producer.vacant_len() >= final_samples.len() {
                 let _ = rb_producer.push_slice(final_samples);
             } else {
-                // Whole-packet drop, same policy as the PipeWire push. Counting it
-                // is the point; whether a partial push would be better is a
-                // decision for after a field capture shows how often this fires.
+                // Whole-packet drop. Counting it is the point; whether a partial push
+                // would be better is a decision for after a field capture shows how often this fires.
                 CaptureCounters::add(&counters.dropped_samples, final_samples.len() as u64);
             }
             Ok(())

@@ -16,7 +16,6 @@
 
 use crate::audio::{OPUS_CHANNELS, OPUS_SAMPLE_RATE};
 use crate::domain::error::{AudioError, GemaCastError};
-use crate::ports::capture::CaptureCounters;
 
 /// Validate a negotiated capture format against the pipeline contract.
 ///
