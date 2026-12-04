@@ -619,7 +619,7 @@ mod tests {
         tx.send(AudioStreamCommand::Subscribe {
             device_id: device_id.clone(),
             generation: 1,
-            target_addr: None, // TCP mode
+            target_addr: "127.0.0.1:1234".parse().unwrap(),
             source: Some(AudioSource::Desktop),
             bitrate: None,
             reply: subscribe_reply,
@@ -676,7 +676,7 @@ mod tests {
         tx.send(AudioStreamCommand::Subscribe {
             device_id: device_id.clone(),
             generation: 1,
-            target_addr: None,
+            target_addr: "127.0.0.1:1234".parse().unwrap(),
             source: Some(AudioSource::Desktop),
             bitrate: None,
             reply: tokio::sync::oneshot::channel().0,
