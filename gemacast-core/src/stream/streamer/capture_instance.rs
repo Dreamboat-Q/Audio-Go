@@ -178,7 +178,7 @@ impl AudioCaptureInstance {
                     }
 
                     // Produce frames if any UDP targets exist OR any PCM subscribers
-                    // (per-target or TCP encoder tasks) are listening.
+                    // per-target UDP encoder tasks are listening.
                     let has_pcm_listeners = pcm_broadcast_tx.receiver_count() > 0;
                     if !has_pcm_listeners {
                         while capture.consumer.try_pop().is_some() {}
@@ -548,7 +548,7 @@ mod tests {
     async fn pool_should_create_and_teardown_instances_on_subscribe_unsubscribe() {
         let factory = MockCaptureFactory;
         let mut pool = CapturePool::new(factory, true);
-        let target = TargetId::Tcp(DeviceId("dev1".into()));
+        let target = TargetId::Udp("127.0.0.1:1234".parse().unwrap());
 
         // 1. Subscribe to desktop
         let _tx = pool
@@ -607,7 +607,7 @@ mod tests {
     #[tokio::test]
     async fn stale_capture_failure_should_not_evict_a_recreated_source() {
         let mut pool = CapturePool::new(MockCaptureFactory, true);
-        let first_target = TargetId::Tcp(DeviceId("dev1".into()));
+        let first_target = TargetId::Udp("127.0.0.1:1111".parse().unwrap());
         pool.subscribe(AudioSource::Desktop, first_target.clone(), Some(128000))
             .await
             .unwrap();
@@ -620,7 +620,7 @@ mod tests {
             .await
             .unwrap();
 
-        let second_target = TargetId::Tcp(DeviceId("dev2".into()));
+        let second_target = TargetId::Udp("127.0.0.1:2222".parse().unwrap());
         pool.subscribe(AudioSource::Desktop, second_target.clone(), Some(128000))
             .await
             .unwrap();
