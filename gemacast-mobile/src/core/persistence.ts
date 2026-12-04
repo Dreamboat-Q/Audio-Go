@@ -1,9 +1,7 @@
 import type { AppSettings, DiscoveredStreamer, JitterConfig, SavedPreset } from './types';
-import { ConnectionMode } from './types';
 import { JITTER_PRESETS } from './presets';
 
 const LS_LAST_STREAMER = 'gemacast_last_streamer';
-const LS_LAST_MODE = 'gemacast_last_mode';
 const LS_SETTINGS = 'gemacast_settings';
 const LS_DEVICE_ID = 'gemacast_device_id';
 const LS_PC_NAMES = 'gemacast_pc_names';
@@ -19,7 +17,6 @@ const DEFAULT_AUTO_CONFIG = JITTER_PRESETS.find((p) => p.id === 'auto')!.config!
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'dark',
-  mode: ConnectionMode.Wifi,
   exclusiveMode: true,
   keepScreenOn: false,
   autoReconnect: true,
@@ -62,11 +59,11 @@ function sanitizeSettings(value: unknown): AppSettings {
           config: sanitizeJitterConfig(preset.config, DEFAULT_AUTO_CONFIG),
         }))
     : [];
+  const normalizedIncoming = { ...incoming };
+  delete (normalizedIncoming as Partial<AppSettings> & { mode?: unknown }).mode;
   return {
     ...DEFAULT_SETTINGS,
-    ...incoming,
-    // Legacy installs may have persisted USB/ADB. Always migrate to wireless Wi-Fi.
-    mode: ConnectionMode.Wifi,
+    ...normalizedIncoming,
     customBitrateKbps,
     customJitterConfig: sanitizeJitterConfig(incoming.customJitterConfig, DEFAULT_AUTO_CONFIG),
     savedPresets,
@@ -90,26 +87,9 @@ export function saveLastStreamer(streamer: DiscoveredStreamer | null) {
   }
 }
 
-export function loadLastMode(): ConnectionMode | null {
-  try {
-    const raw = localStorage.getItem(LS_LAST_MODE);
-    // Ignore legacy USB/ADB values: the product now supports Wi-Fi/LAN only.
-    return raw ? ConnectionMode.Wifi : null;
-  } catch {
-    return null;
-  }
-}
-
-export function saveLastMode(mode: ConnectionMode | null) {
-  if (mode) {
-    localStorage.setItem(LS_LAST_MODE, mode);
-  } else {
-    localStorage.removeItem(LS_LAST_MODE);
-  }
-}
-
 export function loadSettings(): AppSettings {
   try {
+    localStorage.removeItem('gemacast_last_mode');
     const raw = localStorage.getItem(LS_SETTINGS);
     if (raw) {
       return sanitizeSettings(JSON.parse(raw));

@@ -4,13 +4,11 @@ import { tauriBridge } from '../core/tauri-bridge';
 import { GemaCastError } from '../core/error';
 import { getPresetConfig } from '../core/presets';
 import {
-  loadLastMode,
   loadLastStreamer,
   rememberPcName,
-  saveLastMode,
   saveLastStreamer,
 } from '../core/persistence';
-import { ConnectionMode, Status } from '../core/types';
+import { Status } from '../core/types';
 import type { AudioSource, DiscoveredStreamer, Result } from '../core/types';
 import { ok, err } from '../core/types';
 
@@ -86,19 +84,14 @@ export class ConnectionController {
       const config = getPresetConfig(settings.bufferPreset, settings.customJitterConfig);
 
       // The only supported phone-to-PC transport is wireless Wi-Fi/LAN.
-      const connectionMode = ConnectionMode.Wifi;
-      const transport = 'wifi';
-
       const args = {
         ip,
         deviceId: state.deviceInfo.deviceId,
         deviceName: state.deviceInfo.deviceName,
-        mode: connectionMode,
         exclusiveMode: settings.exclusiveMode,
         jitterConfig: config,
         bitratePreset: settings.bitratePreset,
         customBitrateKbps: settings.customBitrateKbps,
-        transport,
       };
 
       await connectWithRetry(args, 0, 300);
@@ -108,7 +101,6 @@ export class ConnectionController {
         .catch((e) => console.warn('WebSocket setup failed (non-fatal):', e));
 
       saveLastStreamer(streamer);
-      saveLastMode(connectionMode);
       rememberPcName(streamer.deviceId, streamer.deviceName);
 
       store.getState().dismissError();
@@ -116,7 +108,6 @@ export class ConnectionController {
         connectedStreamer: streamer,
         connectingStreamerId: null,
         lastConnectedStreamer: streamer,
-        lastConnectedMode: connectionMode,
         status: Status.Connected,
         connectionHealth: 'ok',
         reconnectAttempts: 0,
@@ -283,22 +274,15 @@ export class ConnectionController {
     if (state.status !== Status.Listening && state.status !== Status.Idle) return;
 
     const streamer = loadLastStreamer();
-    const mode = loadLastMode();
-    if (!streamer || !mode) return;
+    if (!streamer) return;
 
-    const modes = await tauriBridge.getConnectionStatus().catch(() => state.availableModes);
-    if (!modes.wifi) return;
+    const wifiAvailable = await tauriBridge.getConnectionStatus().catch(() => state.wifiAvailable);
+    if (!wifiAvailable) return;
 
     store.getState().patch({
       lastConnectedStreamer: streamer,
-      lastConnectedMode: mode,
       isSuspended: false,
     });
-
-    if (mode !== state.settings.mode) {
-      store.getState().updateSettings({ mode });
-      return;
-    }
 
     const onList = state.discoveredStreamers.find((s) => s.deviceId === streamer.deviceId);
     if (onList) await this.connect(onList);
