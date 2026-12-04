@@ -49,6 +49,12 @@ impl ControlDispatcher {
                     device_id.clone(),
                     remote_addr
                 );
+                if remote_addr.ip().is_loopback() {
+                    let _ = response_tx.send(Err(
+                        "Wi-Fi/LAN connections require a non-loopback peer address".into(),
+                    ));
+                    return;
+                }
                 let mut audio_addr = remote_addr;
                 audio_addr.set_port(gemacast_core::network::Ports::AUDIO_UDP);
 
@@ -1285,53 +1291,7 @@ mod tests {
         assert!(challenge.requires_approval);
     }
 
-    #[tokio::test]
-    async fn loopback_adb_connect_should_not_create_persistent_trust() {
-        let registry = Arc::new(MockDeviceRegistry::new());
-        let tray = Arc::new(MockTrayNotifier::new());
-        let trusted_devices = TrustedDeviceStore::in_memory();
-        let dispatcher = ControlDispatcher {
-            registry: registry.clone(),
-            tray: tray.clone(),
-            audio: Arc::new(MockAudioController::new()),
-            notifier: Arc::new(MockDeviceNotifier::new()),
-            streamer_id: DeviceId("pc-1".into()),
-            streamer_name: "Test PC".into(),
-            pc_certificate_fingerprint: "pc-certificate".into(),
-            is_broadcasting: Arc::new(AtomicBool::new(true)),
-            authorizer: SessionAuthorizer::default(),
-            device_auth: DeviceAuthManager::default(),
-            trusted_devices: trusted_devices.clone(),
-        };
-        let device_id = DeviceId("adb-phone".into());
-        let (response_tx, response_rx) = tokio::sync::oneshot::channel();
-
-        dispatcher
-            .handle_command(ControlCommand::Connect {
-                device_id: device_id.clone(),
-                device_name: "ADB Phone".into(),
-                source: None,
-                remote_addr: make_addr("127.0.0.1:23559"),
-                bitrate: Some(128_000),
-                response_tx,
-                authorized: true,
-                pending_request_id: None,
-                device_auth: None,
-            })
-            .await;
-        let connected = response_rx.await.unwrap().unwrap();
-
-        assert_eq!(connected.device_registered, Some(true));
-        assert!(connected.session_token.is_some());
-        assert!(registry.contains("adb-phone"));
-        assert!(trusted_devices.public_key(&device_id).is_none());
-        assert!(
-            tray.take_calls()
-                .iter()
-                .all(|call| !matches!(call, TrayCall::ApprovalRequested { .. }))
-        );
-    }
-
+    
     #[tokio::test]
     async fn ordinary_disconnect_should_preserve_persistent_device_trust() {
         let registry = Arc::new(MockDeviceRegistry::with_device(
