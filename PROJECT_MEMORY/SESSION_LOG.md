@@ -96,3 +96,10 @@ Continue non-microphone work. Verify Wi-Fi/AP/hotspot/cellular transitions on a 
 - Confirmed the project already has packet-arrival jitter, variance, relative-arrival-delay histogram, burst clustering, sliding-window gap tracking, adaptive target depth, hysteresis, ramping, and downward probing.
 - Therefore the previous note that measured-jitter-driven Android buffer adaptation remained unimplemented was incorrect. Item #19 is now recorded as implemented in source, with physical-device/congested-LAN acceptance still outstanding.
 - The newly added Opus encoder watchdog complements the existing jitter-buffer adaptation rather than replacing it.
+
+## 2026-12-04 — Packet-loss/reordering implementation audit
+
+- Inspected `ReceiveDiagnostics`, `JitterBuffer`, `JitterBufferManager`, and `FrameDecoder`.
+- Confirmed bounded sequence history and loss/duplicate/reorder/too-late/queue-drop diagnostics; 512-slot reorder buffer; 30ms clean-link and 60ms 2.4GHz tolerance; stale-packet rejection; Opus PLC and concealment state management.
+- Confirmed automated unit tests cover reordering, missing sequences, duplicates, too-late packets, local queue drops, stale rejects, and concealment behaviour. CI run `47311470794` and Windows/Android Test Builds run `47311461366` passed.
+- Marked task #23 implemented in source; congested-LAN and physical-device acceptance remain open.

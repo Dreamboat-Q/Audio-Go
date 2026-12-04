@@ -50,7 +50,7 @@ Microphone code exists in places, but is not accepted and must not be used as a 
 | 20 | Disconnect recovery/automatic reconnect | Baseline | Verify transient Wi-Fi/USB/ADB loss recovery |
 | 21 | Reverse microphone transport | Deferred with microphone phase | Authentication/security, reconnect and device validation |
 | 22 | Wi-Fi/network-interface switch recovery | Implementation and regression tests passed; physical-device acceptance pending | Validate AP/hotspot/cellular transitions and discovery rebind on Android hardware |
-| 23 | Packet-loss detection/recovery | Partial | Congested LAN and late/reordered packet validation |
+| 23 | Packet-loss detection/recovery | Implemented in source; Windows/Android CI and builds passed | Validate real loss/reordering/PLC under congested Wi-Fi; verify audio recovery and bounded latency on devices |
 | 24 | Audio device/Bluetooth route changes | Partial | Windows capture/output and Android wired/Bluetooth transitions |
 | 25 | Sample-rate/channel conversion | Baseline | Resampling quality, clock drift, no unnecessary resampling |
 | 26 | Android lock-screen/background playback | Partial | Screen-off, recents swipe, process recreation, Doze, vendor battery behavior |

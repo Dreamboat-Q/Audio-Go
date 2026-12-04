@@ -30,9 +30,16 @@ Next: include jitter-buffer and encoder adaptation in the unified Windows + Andr
 - Root README has no macOS/Linux product-support instructions.
 - Continue removing only app-authored unsupported-platform code if further concrete instances are found; preserve cross-platform dependencies and shared code required by Android/Windows.
 
-## 4. Remaining non-microphone acceptance
+## 4. Packet-loss recovery (#23): implementation validated; field acceptance remains open
 
-Windows volume/mute/keepalive physical behavior is unverified. Latency metrics are partial estimates. Network recovery, packet loss, interface switching, route switching, and background playback still need the unified device acceptance pass.
+- `ReceiveDiagnostics` tracks sequence gaps, duplicates, reordered/too-late packets, receive timeouts, and local queue drops.
+- `JitterBuffer` reorders up to its fixed 512-slot capacity; `JitterBufferManager` applies 30ms clean-link / 60ms 2.4GHz reorder tolerance, stale rejection, stream reset, and packet-loss concealment.
+- `FrameDecoder` warms or resets Opus PLC state based on gap size and packet format; tests cover missing, late, reordered, stale, duplicate, and concealment paths.
+- Windows/Android CI and builds passed. Congested-LAN and physical-device acceptance remain outstanding.
+
+## 5. Remaining non-microphone acceptance
+
+Windows volume/mute/keepalive physical behavior is unverified. Latency metrics are partial estimates. Network recovery, interface switching, route switching, and background playback still need the unified device acceptance pass.
 
 ## 5. Physical-device gate
 

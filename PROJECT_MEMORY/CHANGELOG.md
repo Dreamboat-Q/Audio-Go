@@ -48,3 +48,9 @@
 - Code review confirmed the integration branch already contains a complete adaptive jitter-buffer path: `JitterStats::observe` ingests packet arrivals and computes jitter/relative-delay/burst/gap statistics; `TargetController` derives and smooths buffer depth using hysteresis, ramping, and downward probing.
 - The adaptive encoder watchdog added in `2a9bb518...` complements that existing buffer controller by adapting Opus bitrate/complexity under CPU/queue/drop pressure.
 - Corrected roadmap/task status: #19 is implemented in source and CI/build validated; real congested-LAN and physical-device acceptance remain outstanding.
+
+## 2026-12-04 — Packet-loss path audit
+
+- Audited `ReceiveDiagnostics`, `JitterBuffer`, `JitterBufferManager`, and `FrameDecoder`.
+- Confirmed source implementation for sequence-gap/loss diagnostics, duplicate and reorder detection, stale rejection, link-specific reorder tolerance, Opus PLC, and audible concealment; unit tests cover the principal paths.
+- Updated task #23 to implemented in source; real congested-Wi-Fi and physical-device acceptance remain open.
