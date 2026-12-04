@@ -610,8 +610,7 @@ mod tests {
                 ip: "192.168.1.5".to_string(),
                 device_id: DeviceId("phone-1".into()),
                 device_name: "My Phone".into(),
-                mode: ConnectionMode::Wifi,
-                exclusive_mode: false,
+                    exclusive_mode: false,
                 jitter_config: JitterConfig::default(),
                 bitrate: None,
                 phone_network_link: None,
@@ -738,8 +737,6 @@ mod tests {
             target_ip: Some("192.168.1.5".parse().unwrap()),
             device_id: "phone-1".into(),
             network_link: gemacast_core::domain::types::NetworkLink::Unknown,
-            session_token: None,
-            session_generation: None,
         }));
         let client = Arc::new(MockStreamerControlClient::new());
         let platform = Arc::new(MockPlatformService::new());
@@ -1097,7 +1094,7 @@ mod tests {
         let service = make_service(session.clone(), client.clone(), platform.clone());
 
         *service.cached_link_pair.lock().unwrap() = Some(LinkPair {
-            phone: NetworkLink::Adb,
+            phone: NetworkLink::WifiUnknown,
             pc: NetworkLink::Ethernet,
         });
 
