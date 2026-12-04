@@ -103,10 +103,9 @@ impl AudioService {
 
     pub async fn connect_to_streamer(&self, params: ConnectParams) -> Result<(), String> {
         tracing::info!(
-            "[AudioService] Connect: ip={}, device={:?}, mode={:?}, jitter_preset=min_{}ms/cap_{}ms",
+            "[AudioService] Connect: ip={}, device={:?}, jitter_preset=min_{}ms/cap_{}ms",
             params.ip,
             params.device_id,
-            params.mode,
             params.jitter_config.min_depth_ms,
             params.jitter_config.comfort_cap_ms,
         );
@@ -123,7 +122,8 @@ impl AudioService {
                 device_id: params.device_id.clone(),
                 device_name: params.device_name.clone(),
                 source: None,
-                mode: params.mode,
+                // Keep the legacy protocol field fixed for older desktop builds.
+                mode: gemacast_core::domain::types::ConnectionMode::Wifi,
                 jitter_config: params.jitter_config.clone(),
                 bitrate: params.bitrate,
                 network_link: params.phone_network_link,
@@ -611,7 +611,6 @@ mod tests {
                 ip: "192.168.1.5".to_string(),
                 device_id: DeviceId("phone-1".into()),
                 device_name: "My Phone".into(),
-                mode: ConnectionMode::Wifi,
                 exclusive_mode: false,
                 jitter_config: JitterConfig::default(),
                 bitrate: None,
@@ -662,7 +661,6 @@ mod tests {
                 ip: "192.168.1.5".to_string(),
                 device_id: DeviceId("phone-1".into()),
                 device_name: "My Phone".into(),
-                mode: ConnectionMode::Wifi,
                 exclusive_mode: false,
                 jitter_config: JitterConfig::default(),
                 bitrate: Some(128000),
@@ -1360,8 +1358,7 @@ mod tests {
                     ip: "192.168.1.5".to_string(),
                     device_id: DeviceId("phone-1".into()),
                     device_name: "My Phone".into(),
-                    mode: ConnectionMode::Wifi,
-                    exclusive_mode: false,
+                        exclusive_mode: false,
                     jitter_config: JitterConfig::default(),
                     bitrate: None,
                     phone_network_link: None,

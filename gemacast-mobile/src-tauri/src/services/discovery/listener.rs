@@ -7,7 +7,7 @@ use crate::HEARTBEAT_CHECK_INTERVAL_SECS;
 use crate::STREAMER_HEARTBEAT_TIMEOUT_SECS;
 use crate::traits::FrontendNotifier;
 
-use gemacast_core::domain::types::{ConnectionMode, DeviceId};
+use gemacast_core::domain::types::DeviceId;
 
 use super::dispatch::DispatchContext;
 
@@ -22,7 +22,6 @@ impl DiscoveryListener {
         )>,
         notifier: Arc<dyn FrontendNotifier>,
         device_id: DeviceId,
-        mode: ConnectionMode,
         is_streaming: Arc<AtomicBool>,
     ) -> JoinHandle<()> {
         tokio::spawn(async move {
@@ -61,7 +60,7 @@ impl DiscoveryListener {
             ));
 
             while let Some((message, addr)) = presence_message_rx.recv().await {
-                ctx.dispatch(message, addr, mode);
+                ctx.dispatch(message, addr);
             }
         })
     }

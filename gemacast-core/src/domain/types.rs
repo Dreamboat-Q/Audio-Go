@@ -160,15 +160,6 @@ pub enum ConnectionMode {
     Wifi,
 }
 
-#[derive(Debug, Clone, Serialize)]
-pub struct ConnectionModes {
-    pub wifi: bool,
-}
-
-pub fn get_available_connection_modes() -> ConnectionModes {
-    ConnectionModes { wifi: true }
-}
-
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct JitterConfig {

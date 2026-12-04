@@ -4,7 +4,7 @@
 //! transport classification and network identity logic fully testable.
 
 use crate::traits::{NetworkInfoProvider, PlatformService};
-use gemacast_core::domain::types::{ConnectionModes, DeviceId, NetworkLink};
+use gemacast_core::domain::types::{DeviceId, NetworkLink};
 
 /// Network state returned to the frontend.
 #[derive(serde::Serialize)]
@@ -12,7 +12,7 @@ use gemacast_core::domain::types::{ConnectionModes, DeviceId, NetworkLink};
 pub struct NetworkState {
     pub local_ip: String,
     pub network_id: String,
-    pub modes: ConnectionModes,
+    pub wifi_available: bool,
 }
 
 pub struct DiscoveryService<'a> {
@@ -33,7 +33,7 @@ impl<'a> DiscoveryService<'a> {
         get_network_identifier(self.network, self.platform)
     }
 
-    pub fn connection_status(&self) -> Result<ConnectionModes, String> {
+    pub fn connection_status(&self) -> Result<bool, String> {
         get_connection_status(self.network, self.platform)
     }
 
@@ -110,23 +110,23 @@ impl WifiHotspotState {
 fn get_connection_status(
     network: &dyn NetworkInfoProvider,
     platform: &dyn PlatformService,
-) -> Result<ConnectionModes, String> {
-    let mut modes = gemacast_core::domain::types::get_available_connection_modes();
+) -> Result<bool, String> {
+    let mut wifi_available = false;
 
     // Platform-specific transport detection (Android JNI)
     if let Ok(transport_str) = platform.get_transport_type() {
-        modes.wifi = false;
+        wifi_available = false;
         // Wi-Fi/LAN is the only supported phone-to-PC transport.
         let network_type = transport_str.split('|').next().unwrap_or("");
         for transport in network_type.split(',') {
             if transport == "WIFI" || transport.starts_with("WIFI:") {
-                modes.wifi = true;
+                wifi_available = true;
             }
         }
 
         // A phone-hosted Wi-Fi hotspot is also a supported wireless LAN path.
         match WifiHotspotState::from_transport(&transport_str) {
-            WifiHotspotState::Hotspot => modes.wifi = true,
+            WifiHotspotState::Hotspot => wifi_available = true,
             WifiHotspotState::None => {}
         }
     }
@@ -135,11 +135,11 @@ fn get_connection_status(
     let interfaces = network.get_interfaces();
     for iface in interfaces {
         if iface.is_wifi && !iface.ipv4.is_empty() {
-            modes.wifi = true;
+            wifi_available = true;
         }
     }
 
-    Ok(modes)
+    Ok(wifi_available)
 }
 
 /// Get a combined network state snapshot.
@@ -154,12 +154,12 @@ fn get_network_state(
 
     let network_id = get_network_identifier(network, platform).unwrap_or_else(|_| local_ip.clone());
 
-    let modes = get_connection_status(network, platform).unwrap_or(ConnectionModes { wifi: true });
+    let wifi_available = get_connection_status(network, platform).unwrap_or(true);
 
     Ok(NetworkState {
         local_ip,
         network_id,
-        modes,
+        wifi_available,
     })
 }
 
@@ -322,8 +322,8 @@ mod tests {
         let network = MockNetworkInfoProvider::new();
         let platform = MockPlatformService::new().with_transport_type("WIFI|||NET:1");
 
-        let modes = get_connection_status(&network, &platform).unwrap();
-        assert!(modes.wifi);
+        let wifi_available = get_connection_status(&network, &platform).unwrap();
+        assert!(wifi_available);
     }
 
     #[test]
@@ -357,8 +357,8 @@ mod tests {
         let network = MockNetworkInfoProvider::new();
         let platform = MockPlatformService::new().with_transport_type("WIFI||");
 
-        let modes = get_connection_status(&network, &platform).unwrap();
-        assert!(modes.wifi);
+        let wifi_available = get_connection_status(&network, &platform).unwrap();
+        assert!(wifi_available);
     }
 
     #[test]
@@ -366,8 +366,8 @@ mod tests {
         let network = MockNetworkInfoProvider::new();
         let platform = MockPlatformService::new().with_transport_type("ETHERNET||");
 
-        let modes = get_connection_status(&network, &platform).unwrap();
-        assert!(!modes.wifi);
+        let wifi_available = get_connection_status(&network, &platform).unwrap();
+        assert!(!wifi_available);
     }
 
     #[test]
@@ -381,8 +381,8 @@ mod tests {
         }]);
         let platform = MockPlatformService::new(); // get_transport_type returns Err
 
-        let modes = get_connection_status(&network, &platform).unwrap();
-        assert!(modes.wifi);
+        let wifi_available = get_connection_status(&network, &platform).unwrap();
+        assert!(wifi_available);
     }
 
     #[test]
@@ -390,8 +390,8 @@ mod tests {
         let network = MockNetworkInfoProvider::new();
         let platform = MockPlatformService::new().with_transport_type("WIFI,ETHERNET||");
 
-        let modes = get_connection_status(&network, &platform).unwrap();
-        assert!(modes.wifi);
+        let wifi_available = get_connection_status(&network, &platform).unwrap();
+        assert!(wifi_available);
     }
 
     #[test]
@@ -399,8 +399,8 @@ mod tests {
         let network = MockNetworkInfoProvider::new();
         let platform = MockPlatformService::new().with_transport_type("WIFI:5180||");
 
-        let modes = get_connection_status(&network, &platform).unwrap();
-        assert!(modes.wifi, "WIFI:5180 should still enable wifi mode");
+        let wifi_available = get_connection_status(&network, &platform).unwrap();
+        assert!(wifi_available, "WIFI:5180 should still enable Wi-Fi/LAN");
     }
 
     // ---------------------------------------------------------------
@@ -428,8 +428,8 @@ mod tests {
         let network = MockNetworkInfoProvider::new();
         let platform = MockPlatformService::new().with_transport_type("NONE||HOTSPOT");
 
-        let modes = get_connection_status(&network, &platform).unwrap();
-        assert!(modes.wifi, "A Wi-Fi hotspot must enable Wi-Fi mode");
+        let wifi_available = get_connection_status(&network, &platform).unwrap();
+        assert!(wifi_available, "A Wi-Fi hotspot must enable Wi-Fi/LAN");
     }
 
     #[test]

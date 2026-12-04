@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use crate::traits::FrontendNotifier;
-use gemacast_core::domain::types::{ConnectionMode, DeviceId, DiscoveredDevice, TransportType};
+use gemacast_core::domain::types::{DeviceId, DiscoveredDevice, TransportType};
 
 /// Discovery accepts only peers reached over the Wi-Fi/LAN UDP path.
 pub struct DispatchContext {
@@ -32,9 +32,8 @@ impl DispatchContext {
         &self,
         message: gemacast_core::control::messages::ControlMessage,
         addr: std::net::SocketAddr,
-        mode: ConnectionMode,
     ) {
-        if mode != ConnectionMode::Wifi || addr.ip().is_loopback() {
+        if addr.ip().is_loopback() {
             return;
         }
 
@@ -97,7 +96,7 @@ mod tests {
             transport: None,
         };
         let addr: std::net::SocketAddr = "10.99.99.5:23555".parse().unwrap();
-        ctx.dispatch(msg, addr, ConnectionMode::Wifi);
+        ctx.dispatch(msg, addr);
         let events = notifier.take_events();
         assert_eq!(events.len(), 1);
         assert!(matches!(&events[0], FrontendEvent::StreamerDiscovered(_)));
@@ -113,7 +112,7 @@ mod tests {
             transport: None,
         };
         let addr: std::net::SocketAddr = "127.0.0.1:23555".parse().unwrap();
-        ctx.dispatch(msg, addr, ConnectionMode::Wifi);
+        ctx.dispatch(msg, addr);
         assert!(notifier.take_events().is_empty());
     }
 
@@ -124,7 +123,7 @@ mod tests {
             device_id: DeviceId("phone".into()),
         };
         let addr: std::net::SocketAddr = "10.99.99.5:23555".parse().unwrap();
-        ctx.dispatch(msg, addr, ConnectionMode::Wifi);
+        ctx.dispatch(msg, addr);
         let events = notifier.take_events();
         assert_eq!(events.len(), 1);
         assert!(matches!(&events[0], FrontendEvent::ForceDisconnect));
@@ -144,7 +143,7 @@ mod tests {
             transport: None,
         };
         let addr: std::net::SocketAddr = "10.99.99.5:23555".parse().unwrap();
-        ctx.dispatch(msg, addr, ConnectionMode::Wifi);
+        ctx.dispatch(msg, addr);
         assert!(
             !ctx.streamer_last_seen
                 .lock()
