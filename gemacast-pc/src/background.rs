@@ -303,11 +303,6 @@ impl EngineWithAdapters {
             }
         };
 
-        #[cfg(target_os = "linux")]
-        if let Some(msg) = crate::firewall::firewall_warning() {
-            self.tray.notify_firewall_warning(msg);
-        }
-
         let control_state = ControlServerState {
             command_tx: self.control_command_tx,
             is_broadcasting: self.is_broadcasting.clone(),

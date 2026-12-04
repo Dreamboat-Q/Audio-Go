@@ -567,24 +567,9 @@ class GemaCastService : Service() {
     override fun onBind(intent: Intent?): IBinder = binder
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        // User swiped app from recents — stop the service cleanly.
-        // Send the UDP command synchronously on a background thread and
-        // block briefly so the packet is actually sent before we tear down.
-        try {
-            val ipcPortFile = java.io.File(cacheDir, ".ipc_port")
-            if (ipcPortFile.exists()) {
-                val port = ipcPortFile.readText().trim().toIntOrNull()
-                if (port != null) {
-                    DatagramSocket().use { socket ->
-                        val data = "DISCONNECT".toByteArray()
-                        val packet = DatagramPacket(data, data.size, InetAddress.getByName("127.0.0.1"), port)
-                        socket.send(packet)
-                    }
-                }
-            }
-        } catch (_: Exception) {}
-        stopMicrophoneCapture()
-        stopStreaming()
+        // The foreground service owns playback independently of the Activity task.
+        // Swiping the UI from recents must not disconnect an active stream.
+        // The notification's explicit Disconnect action remains the stop path.
         super.onTaskRemoved(rootIntent)
     }
 

@@ -13,22 +13,16 @@ PC-to-Android audio streaming over Wi-Fi, USB tethering, or ADB.
 
 </div>
 
-The desktop tray application captures system or per-application audio. Each
+The Windows desktop tray application captures system or per-application audio. Each
 connected phone has independent source, bitrate, and playback-buffer settings.
 Phones selecting the same source share capture, with separate encoders.
 
-## Platforms
+## Supported platforms
 
 | Platform | Audio implementation |
 | --- | --- |
-| Windows | WASAPI desktop and per-process capture; cpal desktop fallback |
-| Linux | PipeWire desktop and per-process capture; cpal desktop fallback |
-| macOS 13+ | ScreenCaptureKit desktop and per-process capture; cpal desktop fallback |
-| macOS 11–12 | cpal desktop capture; no per-process capture |
+| Windows 10+ | WASAPI desktop and per-application capture; CPAL desktop fallback |
 | Android 8.0+ (API 26) | Native playback through Oboe |
-
-The macOS cpal path requires system audio routed to a capture device.
-ScreenCaptureKit requires Screen Recording permission. iOS is not implemented.
 
 ## Installation
 
@@ -37,28 +31,11 @@ Packages are available on the [release page](https://github.com/apirJS/gemacast/
 | Platform | Package |
 | --- | --- |
 | Windows | `.msi` installer or `.zip` archive |
-| Linux | `.deb`, `.rpm`, `.AppImage`, or `.tar.xz` |
-| macOS | `.dmg` |
 | Android ARM64 | `gemacast-mobile.apk` |
 | Android, multiple architectures | `gemacast-mobile-universal.apk` |
 
-Linux package installation:
-
-```bash
-sudo apt install ./gemacast-pc_*.deb       # Debian / Ubuntu
-sudo dnf install ./gemacast-pc-*.rpm      # Fedora
-```
-
-Linux archives require GTK3 and AppIndicator runtime libraries for the tray.
-The Windows MSI installs firewall exceptions. Linux package scripts attempt
-firewall configuration; portable archives and AppImages do not.
-
-The macOS application is unsigned and unnotarized. To remove quarantine after
-copying it into Applications:
-
-```bash
-xattr -d com.apple.quarantine /Applications/Gemacast.app
-```
+The Windows MSI installs the required firewall exceptions. The portable
+archive includes the Windows ADB runtime files.
 
 ## Connection
 
@@ -119,14 +96,6 @@ RTT traffic to that sender port. Firewalls must allow the audio flow and replies
 ADB forwards TCP 23557 (audio), 23558 (discovery), and 23559 (control); it needs
 no LAN firewall rule.
 
-The Linux [firewalld service](linux/gemacast.firewalld.xml) includes UDP
-23555–23556 and TCP 23559. Equivalent UFW rules:
-
-```bash
-sudo ufw allow 23555,23556/udp
-sudo ufw allow 23559/tcp
-```
-
 ## Interface
 
 <div align="center">
@@ -150,7 +119,7 @@ sudo ufw allow 23559/tcp
 | [Contributing](CONTRIBUTING.md) | Setup, builds, checks, diagnostics, and issue/PR contents |
 | [Development constraints](CLAUDE.md) | Repository-specific coding constraints |
 | [Website](web/README.md) | Vue source map and commands |
-| [Containers](docker/README.md) | Linux and Android check environments |
+| [Containers](docker/README.md) | Android check environment |
 
 ## License
 

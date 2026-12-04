@@ -34,22 +34,11 @@ Install dependencies for the frontend being developed:
 | `gemacast-mobile/` | `bun install --frozen-lockfile` |
 | `web/` | `bun install --frozen-lockfile` |
 
-### Desktop dependencies
+### Windows desktop dependencies
 
-| Host | Requirements |
-| --- | --- |
-| Windows | MSVC C++ build tools, Windows SDK, Clang, CMake; WebView2 for the Tauri desktop UI |
-| macOS | Xcode command-line tools and CMake; ScreenCaptureKit uses a Swift bridge |
-| Linux | PipeWire, WirePlumber, ALSA, GTK3, AppIndicator, WebKit2GTK, and their development packages |
+Windows builds require MSVC C++ build tools, the Windows SDK, Clang, CMake, and WebView2 for the Tauri desktop UI.
 
-Ubuntu 22.04's PipeWire headers are too old for the current Rust bindings.
-CI builds PipeWire 1.2.7 and WirePlumber 0.5.15 from source. Use the
-[CI setup](.github/workflows/ci.yml) or [Linux container](docker/README.md).
-Linux workspace checks also require the Tauri libraries listed in that workflow.
-
-The [PC build script](gemacast-pc/build.rs) downloads ADB using `curl` and
-extracts it with `tar` on Windows or `unzip` for the usual Linux/macOS archives.
-The Linux ARM64 archive uses `tar`. Uncached builds require network access.
+The PC build script downloads the Windows ADB runtime using curl and extracts it with the Windows tar utility. Uncached builds require network access.
 
 ### Android SDK
 
@@ -66,10 +55,10 @@ repository root:
 
 ```bash
 cargo install cargo-ndk
-rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+rustup target add aarch64-linux-android
 ```
 
-ARM64-only builds require only `aarch64-linux-android`. A connected phone must
+Android builds target ARM64 (`aarch64-linux-android`). A connected phone must
 have USB debugging enabled and appear as `device` in `adb devices`.
 
 ## Build
@@ -104,7 +93,7 @@ cargo test --workspace
 ```
 
 Use `cargo test -p gemacast-core <test-filter>` for a filtered core test run.
-Linux workspace tests require running PipeWire and WirePlumber services.
+Windows workspace checks compile the desktop app and mobile crate host target.
 Host workspace checks compile the mobile crate's non-Android target.
 
 ### Mobile frontend
@@ -161,8 +150,7 @@ minification. JNI changes require a release APK check. Shell scripts and
 Website checks are listed in [web/README.md](web/README.md). The main CI
 frontend job checks the mobile frontend only.
 
-Linux and Android container commands are in [docker/README.md](docker/README.md).
-Windows and macOS checks run on native CI hosts.
+Android container commands are in [docker/README.md](docker/README.md). Windows checks run on a native Windows CI host.
 
 ## Diagnostics
 
@@ -187,8 +175,6 @@ PC panic reports overwrite `crash.log` in the configuration directory:
 | OS | Directory |
 | --- | --- |
 | Windows | `%APPDATA%/gemacast/` |
-| Linux | `$XDG_CONFIG_HOME/gemacast/`, defaulting to `~/.config/gemacast/` |
-| macOS | `~/Library/Application Support/gemacast/` |
 
 ## Reporting bugs
 

@@ -47,12 +47,12 @@ target unsubscribes.
 
 Capture adapters convert input to interleaved stereo `f32` at 48 kHz. A 10 ms
 frame contains 480 samples per channel: 960 samples or 3,840 PCM bytes.
-Desktop capture uses WASAPI, PipeWire, or ScreenCaptureKit, with cpal fallbacks.
+Windows desktop capture uses WASAPI, with a CPAL fallback.
 Per-process capture has no cpal fallback.
 
 The player validates packet structure and reassembles UDP PCM before inserting
 complete frames into the jitter pipeline. Android output uses Oboe;
-non-Android output uses cpal.
+Windows desktop capture/output uses CPAL where a WASAPI path is not available.
 
 | Jitter module | Responsibility |
 | --- | --- |

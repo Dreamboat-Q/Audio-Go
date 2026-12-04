@@ -3,8 +3,6 @@ import type { Component } from 'vue'
 import { MonitorIcon } from '@lucide/vue'
 import { links } from '@/core/links'
 import ActionButton from '@/components/shared/ActionButton.vue'
-import AppleLogo from '@/components/shared/AppleLogo.vue'
-import LinuxLogo from '@/components/shared/LinuxLogo.vue'
 import WindowsLogo from '@/components/shared/WindowsLogo.vue'
 
 interface Platform {
@@ -21,29 +19,11 @@ const platforms: Platform[] = [
   {
     icon: WindowsLogo,
     name: 'Windows',
-    requirement: '10 or newer, captures with WASAPI',
+    requirement: 'Windows 10 or newer; captures with WASAPI',
     primaryLabel: 'Installer (.msi)',
     primaryHref: links.windowsInstaller,
     secondaryLabel: 'Portable (.zip)',
     secondaryHref: links.windowsPortable,
-  },
-  {
-    icon: LinuxLogo,
-    name: 'Linux',
-    requirement: 'Needs a running PipeWire session',
-    primaryLabel: 'Archive (.tar.xz)',
-    primaryHref: links.linuxArchive,
-    secondaryLabel: 'deb / rpm / AppImage',
-    secondaryHref: links.releases,
-  },
-  {
-    icon: AppleLogo,
-    name: 'macOS',
-    requirement: '13 or newer for ScreenCaptureKit',
-    primaryLabel: 'Universal (.dmg)',
-    primaryHref: links.macosDmg,
-    secondaryLabel: 'Other builds',
-    secondaryHref: links.releases,
   },
 ]
 </script>

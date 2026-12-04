@@ -3,9 +3,9 @@ use gemacast_core::domain::types::DeviceId;
 use crate::services::error::{ServiceError, ServiceResult};
 use crate::traits::PlaybackState;
 
-pub(super) struct NonAndroidPlatform;
+pub(super) struct WindowsPlatform;
 
-impl NonAndroidPlatform {
+impl WindowsPlatform {
     pub(super) fn new(_app_handle: tauri::AppHandle) -> Self {
         Self
     }

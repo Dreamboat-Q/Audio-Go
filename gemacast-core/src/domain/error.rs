@@ -207,21 +207,6 @@ pub enum AudioError {
     #[error("playback control failed: {0}")]
     PlaybackControlFailed(String),
 
-    #[cfg(target_os = "linux")]
-    #[error("PipeWire error: {0}")]
-    PipeWireError(String),
-
-    #[cfg(target_os = "linux")]
-    #[error("PipeWire connection failed: {0}")]
-    PipeWireConnectionFailed(String),
-
-    #[cfg(target_os = "macos")]
-    #[error("ScreenCaptureKit error: {0}")]
-    ScreenCaptureKitError(String),
-
-    #[cfg(target_os = "macos")]
-    #[error("ScreenCaptureKit permission denied — grant Screen Recording in System Settings")]
-    ScreenCapturePermissionDenied,
 }
 
 impl AudioError {
