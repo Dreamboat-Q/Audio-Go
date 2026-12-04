@@ -575,7 +575,7 @@ mod tests {
     async fn pool_should_migrate_target_when_changing_source() {
         let factory = MockCaptureFactory;
         let mut pool = CapturePool::new(factory, true);
-        let target = TargetId::Tcp(DeviceId("dev1".into()));
+        let target = TargetId::Udp("127.0.0.1:1234".parse().unwrap());
 
         // Subscribe to desktop
         pool.subscribe(AudioSource::Desktop, target.clone(), Some(128000))
