@@ -558,7 +558,6 @@ mod tests {
     use super::*;
     use crate::testing::mocks::*;
     use crate::traits::SessionInfo;
-    use gemacast_core::domain::types::ConnectionMode;
 
     async fn apply_pc_state(service: &AudioService, level: f32, muted: bool) {
         VolumeController::apply_pc_state(
