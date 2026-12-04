@@ -41,3 +41,19 @@ Historical personal-context retrieval returned summaries, not complete raw trans
 
 ### Next action
 Inspect CI and build results for `2a9bb5187084121677cda45bf03ae9bb5b45e50b`; fix demonstrated failures, then continue the next non-microphone item.
+
+## 2026-12-04 — Platform-scope cleanup and validation update
+
+### Work completed
+- Verified CI workflow matrix is Windows PC + Android only, `dist-workspace.toml` release target is Windows x64 only, and the root README contains no macOS/Linux product-support instructions.
+- Removed remaining app-authored macOS/Linux Wi-Fi channel detection, command invocations, parsers, and parser tests from `gemacast-core/src/network/link.rs`; committed as `a524aea015784d9b4b36b26ed83918589e098eff`.
+- Reclassified roadmap item #19 as partial: adaptive Opus encoder-load control is implemented, but measured-jitter-driven Android buffer adaptation remains open.
+- For adaptive code SHA `2a9bb518...`, frontend checks, dependency audit, Android Clippy/JVM tests, Windows Clippy/Cargo tests, and Windows volume-reader tests passed. Windows and Android test builds also succeeded; artifact IDs are recorded in TEST_RESULTS.md.
+
+### Validation still pending
+- Test Builds run `47309048714` for platform-cleanup commit `a524aea...` was in progress.
+- The adaptive commit's aggregate CI workflow was still in post-job cleanup when last checked; required individual test jobs had succeeded.
+- No physical-device or congested-LAN acceptance was performed.
+
+### Next action
+Verify the new platform-cleanup build and CI, then continue remaining non-microphone work.

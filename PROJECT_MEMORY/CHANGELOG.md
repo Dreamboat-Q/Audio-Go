@@ -20,3 +20,11 @@
 - Wired pressure-driven bitrate/complexity changes into both Wi-Fi UDP and USB/ADB TCP encoder paths; added MIT attribution and updated roadmap/competitor audit.
 - Deliberately excluded microphone-only commits and unrelated platform/style changes.
 - CI run `47307422939` and Test Builds run `47307412742` were in progress at handoff; no pass or device acceptance is claimed.
+
+## 2026-12-04 — Windows/Android scope cleanup
+
+- Commit: `a524aea015784d9b4b36b26ed83918589e098eff` on `work/audio-go-integration`.
+- Removed unused macOS/Linux Wi-Fi channel-probe implementations and parser tests from `gemacast-core/src/network/link.rs`; retained Windows `netsh` detection and Android's `WifiUnknown` behavior.
+- Updated roadmap accuracy: adaptive Opus encoder-load control is implemented, but measured-jitter-driven Android buffer adaptation remains open.
+- The repository already had Windows-only cargo-dist release targets and Windows/Android CI/build jobs; this removes remaining app-authored macOS/Linux network detection code found in the audit.
+- Test Builds run `47309048714` was in progress at handoff.

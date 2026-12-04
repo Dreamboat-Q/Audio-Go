@@ -38,3 +38,12 @@ Successful CI or build artifacts must never be described as successful physical-
 - CI Validation run `47307422939`: in progress when recorded.
 - Test Builds run `47307412742`: in progress when recorded.
 - The adaptive code is implemented in source, but no automated pass, artifact success, congested-LAN test, or physical-device acceptance is claimed until corresponding evidence is recorded.
+
+## Adaptive encoder integration SHA `2a9bb5187084121677cda45bf03ae9bb5b45e50b`
+- CI Validation run `47307422939`, latest attempt: Frontend Checks success; Rust Dependency Audit success; Android backend Clippy and JVM unit tests success; Windows backend Clippy, Cargo workspace tests, and Windows volume-reader tests success. Aggregate run was still completing post-job cleanup at last check.
+- Test Builds run `47307412742`: Windows desktop test build success; Android arm64 debug APK success.
+- Artifacts: Windows `Audio-Go-Windows-x64-test`, ID `15825899886`, ~9.9 MB; Android `Audio-Go-Android-arm64-debug-test`, ID `15825824954`, ~72.8 MB.
+
+## Platform-cleanup SHA `a524aea015784d9b4b36b26ed83918589e098eff`
+- Test Builds run `47309048714`: queued/in progress at last check.
+- No validation result is claimed for this later commit yet.
