@@ -26,6 +26,22 @@ class WifiHotspotClassifierTest {
     }
 
     @Test
+    fun p2pInterfaceIsOnlyTetheringWhenItOwnsTheGatewayAddress() {
+        assertEquals(
+            State.HOTSPOT,
+            WifiHotspotClassifier.classify(listOf(Iface("p2p0", listOf("10.42.7.1")))),
+        )
+        assertEquals(
+            State.HOTSPOT,
+            WifiHotspotClassifier.classify(listOf(Iface("p2p-p2p0-0", listOf("10.42.7.1")))),
+        )
+        assertEquals(
+            State.NONE,
+            WifiHotspotClassifier.classify(listOf(Iface("p2p0", listOf("10.42.7.2")))),
+        )
+    }
+
+    @Test
     fun ordinaryClientInterfacesAreNotTethering() {
         assertEquals(
             State.NONE,
