@@ -15,6 +15,7 @@ pub struct SessionPlayerRequest {
     pub jitter_config: JitterConfig,
     pub is_tcp: bool,
     pub exclusive_mode: bool,
+    pub initial_volume: f32,
     pub target_ip: Option<IpAddr>,
     pub mode: ConnectionMode,
     pub device_id: String,
@@ -44,7 +45,7 @@ impl SessionPlayer {
     pub fn spawn(&self, request: SessionPlayerRequest) -> Result<SessionPlayerHandle, String> {
         let jitter_config = Arc::new(RwLock::new(request.jitter_config.clone()));
         let transport_mode = Arc::new(AtomicBool::new(request.is_tcp));
-        let volume = Arc::new(AtomicU32::new(f32::to_bits(1.0)));
+        let volume = Arc::new(AtomicU32::new(f32::to_bits(request.initial_volume)));
         let (shutdown, shutdown_rx) = oneshot::channel();
 
         let player = AudioStreamPlayer::new(

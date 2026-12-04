@@ -174,6 +174,7 @@ pub mod mocks {
             mode: ConnectionMode,
             exclusive_mode: bool,
             is_tcp: bool,
+            initial_volume: f32,
         },
         StopSession,
         SetPlaying {
@@ -232,6 +233,7 @@ pub mod mocks {
                 mode: params.mode,
                 exclusive_mode: params.exclusive_mode,
                 is_tcp: params.is_tcp,
+                initial_volume: params.initial_volume,
             });
             self.start_result.lock().unwrap().clone()
         }

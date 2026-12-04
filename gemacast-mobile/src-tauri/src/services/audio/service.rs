@@ -158,6 +158,17 @@ impl AudioService {
         };
 
         let is_tcp = params.mode == ConnectionMode::Adb;
+        let pc_output_state = response
+            .pc_output_volume
+            .map(|level| (level, response.pc_output_muted.unwrap_or(false)));
+        let initial_volume = {
+            let mut mix = self.volume_mix.lock().unwrap();
+            if let Some((level, muted)) = pc_output_state {
+                mix.pc_level = Some(level);
+                mix.pc_muted = muted;
+            }
+            mix.effective()
+        };
 
         if let Err(error) = self
             .session
@@ -165,6 +176,7 @@ impl AudioService {
                 jitter_config: effective_jitter_config,
                 is_tcp,
                 exclusive_mode: params.exclusive_mode,
+                initial_volume,
                 target_ip: Some(ip_addr),
                 mode: params.mode,
                 device_id: params.device_id.to_string(),
@@ -180,9 +192,7 @@ impl AudioService {
             return Err(error);
         }
 
-        if let Some(level) = response.pc_output_volume {
-            let muted = response.pc_output_muted.unwrap_or(false);
-            self.apply_pc_output_state(level, muted).await?;
+        if let Some((level, muted)) = pc_output_state {
             self.notifier.emit_pc_volume_changed(level, muted);
         }
 
@@ -1367,7 +1377,7 @@ mod tests {
         }
 
         #[tokio::test]
-        async fn the_handshake_seeds_and_applies_pc_volume_after_session_start() {
+        async fn the_handshake_seeds_pc_volume_before_the_output_stream_starts() {
             let session = Arc::new(MockSessionManager::new());
             let client = Arc::new(
                 MockStreamerControlClient::new()
@@ -1384,15 +1394,16 @@ mod tests {
             connect(&service).await;
 
             let session_calls = session.take_calls();
-            let start_index = session_calls
+            assert!(session_calls.iter().any(|call| matches!(
+                call,
+                SessionCall::StartSession {
+                    initial_volume,
+                    ..
+                } if *initial_volume == 0.0
+            )));
+            assert!(!session_calls
                 .iter()
-                .position(|call| matches!(call, SessionCall::StartSession { .. }))
-                .expect("session should start");
-            let volume_index = session_calls
-                .iter()
-                .position(|call| matches!(call, SessionCall::SetVolume { linear: 0.0 }))
-                .expect("initial PC mute should be applied to the active session");
-            assert!(start_index < volume_index);
+                .any(|call| matches!(call, SessionCall::SetVolume { .. })));
             assert_eq!(service.volume_mix().pc_level, Some(0.35));
             assert!(service.volume_mix().pc_muted);
             assert!(

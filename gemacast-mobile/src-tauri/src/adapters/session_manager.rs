@@ -62,6 +62,7 @@ impl SessionManager for TokioSessionManager {
                 jitter_config: params.jitter_config.clone(),
                 is_tcp: params.is_tcp,
                 exclusive_mode: params.exclusive_mode,
+                initial_volume: params.initial_volume,
                 target_ip: params.target_ip,
                 mode: params.mode,
                 device_id: params.device_id.clone(),

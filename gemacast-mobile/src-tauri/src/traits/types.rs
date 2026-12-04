@@ -12,6 +12,8 @@ pub struct SessionParams {
     pub mode: ConnectionMode,
     pub device_id: String,
     pub bitrate: Option<i32>,
+    /// Gain applied before the Android output stream is activated.
+    pub initial_volume: f32,
     /// Credentials returned by the acknowledged PC connection. Required for
     /// the ADB audio socket; absent for UDP/Wi-Fi sessions.
     pub session_token: Option<String>,
