@@ -7,6 +7,7 @@ use crate::{
 };
 use ringbuf::{HeapRb, traits::*};
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 use tokio::sync::{Notify, mpsc};
 
 use super::wasapi_common::{
@@ -17,6 +18,7 @@ use super::wasapi_common::{
 use windows::{
     Win32::{
         Foundation::{CloseHandle, HANDLE, WAIT_FAILED, WAIT_OBJECT_0},
+        Media::Audio::Endpoints::IAudioEndpointVolume,
         Media::Audio::{
             IAudioCaptureClient, IAudioClient, IMMDeviceEnumerator, MMDeviceEnumerator,
             PROCESS_LOOPBACK_MODE, PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE, eConsole,
@@ -206,7 +208,7 @@ fn run_application_loopback_thread(
     counters: Arc<CaptureCounters>,
 ) {
     let setup = unsafe { initialize_application_loopback(pid, mode, capture_kind, capture_event) };
-    let (audio_client, capture_client, format, mut resampler) = match setup {
+    let (audio_client, capture_client, format, mut resampler, master_volume) = match setup {
         Ok(setup) => setup,
         Err(error) => {
             let _ = init_tx.send(Err(error.to_string()));
@@ -234,6 +236,8 @@ fn run_application_loopback_thread(
     let mut started = false;
     let mut decoded = Vec::with_capacity(4096);
     let mut stereo_buf = Vec::with_capacity(4096);
+    let mut master_gain = 1.0_f32;
+    let mut last_master_gain_poll: Option<Instant> = None;
     let wait_handles = [command_event, capture_event];
 
     'capture: loop {
@@ -282,6 +286,9 @@ fn run_application_loopback_thread(
                     &mut decoded,
                     &mut stereo_buf,
                     &counters,
+                    master_volume.as_ref(),
+                    &mut master_gain,
+                    &mut last_master_gain_poll,
                 )
             };
             if let Err(error) = result {
@@ -321,6 +328,14 @@ fn run_application_loopback_thread(
 /// for, and there is otherwise no way to tell from a field capture what it got.
 const REQUESTED_BUFFER_DURATION_100NS: i64 = 10_000_000;
 
+type WasapiInitialization = (
+    IAudioClient,
+    IAudioCaptureClient,
+    WasapiFormat,
+    Option<CaptureResampler>,
+    Option<IAudioEndpointVolume>,
+);
+
 /// Log the buffer size WASAPI actually granted, next to what was asked for.
 ///
 /// Never fails the caller. `GetBufferSize` is a diagnostic read here, and a capture that
@@ -359,21 +374,14 @@ unsafe fn initialize_application_loopback(
     mode: PROCESS_LOOPBACK_MODE,
     capture_kind: &str,
     capture_event: HANDLE,
-) -> Result<
-    (
-        IAudioClient,
-        IAudioCaptureClient,
-        WasapiFormat,
-        Option<CaptureResampler>,
-    ),
-    GemaCastError,
-> {
+) -> Result<WasapiInitialization, GemaCastError> {
     // Desktop capture uses the real default render endpoint's WASAPI loopback.
     // This matches Audio Share's Windows capture path: Windows applies the master
     // endpoint volume to the loopback signal, so the PC volume keys/slider affect
     // the audio streamed to Android. Process capture remains on the newer
     // Application Loopback API because it must isolate one process tree.
-    let (audio_client, mix_format_ptr, endpoint_name) = if capture_kind == "desktop" {
+    let (audio_client, mix_format_ptr, endpoint_name, master_volume) = if capture_kind == "desktop"
+    {
         unsafe {
             CoInitializeEx(None, COINIT_MULTITHREADED).map_err(AudioError::WindowsApi)?;
             let enumerator: IMMDeviceEnumerator =
@@ -388,12 +396,20 @@ unsafe fn initialize_application_loopback(
             let mix_format_ptr = audio_client
                 .GetMixFormat()
                 .map_err(AudioError::WindowsApi)?;
-            (audio_client, mix_format_ptr, None)
+            // Classic endpoint loopback already contains master-volume scaling.
+            // Do not apply IAudioEndpointVolume again on the desktop path.
+            (audio_client, mix_format_ptr, None, None)
         }
     } else {
         let audio_client = unsafe { activate_process_loopback(pid, mode)? };
         let (mix_format_ptr, endpoint_name) = unsafe { get_default_mix_format()? };
-        (audio_client, mix_format_ptr, endpoint_name)
+        let master_volume = unsafe { get_default_endpoint_volume() };
+        if master_volume.is_none() {
+            tracing::warn!(
+                "[WASAPI] Could not read the default endpoint volume; process capture will use unity gain"
+            );
+        }
+        (audio_client, mix_format_ptr, endpoint_name, master_volume)
     };
     let format = match unsafe { parse_mix_format(mix_format_ptr) } {
         Ok(format) => format,
@@ -453,9 +469,16 @@ unsafe fn initialize_application_loopback(
         None
     };
 
-    Ok((audio_client, capture_client, format, resampler))
+    Ok((
+        audio_client,
+        capture_client,
+        format,
+        resampler,
+        master_volume,
+    ))
 }
 
+#[allow(clippy::too_many_arguments)]
 unsafe fn drain_capture_packets(
     capture_client: &IAudioCaptureClient,
     format: &WasapiFormat,
@@ -464,12 +487,35 @@ unsafe fn drain_capture_packets(
     decoded: &mut Vec<f32>,
     stereo_buf: &mut Vec<f32>,
     counters: &CaptureCounters,
+    master_volume: Option<&IAudioEndpointVolume>,
+    master_gain: &mut f32,
+    last_master_gain_poll: &mut Option<Instant>,
 ) -> Result<(), GemaCastError> {
     let mut packet_length = unsafe {
         capture_client
             .GetNextPacketSize()
             .map_err(AudioError::WindowsApi)?
     };
+
+    if packet_length > 0
+        && let Some(endpoint) = master_volume
+    {
+        let now = Instant::now();
+        let should_poll = last_master_gain_poll
+            .map(|last| now.duration_since(last) >= Duration::from_millis(100))
+            .unwrap_or(true);
+        if should_poll {
+            // Keep COM calls off the hot per-sample path. A 100 ms poll is
+            // responsive to volume keys while avoiding one endpoint query per packet.
+            if let Ok(level) = unsafe { endpoint.GetMasterVolumeLevelScalar() } {
+                let muted = unsafe { endpoint.GetMute() }
+                    .map(|value| value.as_bool())
+                    .unwrap_or(false);
+                *master_gain = if muted { 0.0 } else { level.clamp(0.0, 1.0) };
+            }
+            *last_master_gain_poll = Some(now);
+        }
+    }
 
     while packet_length > 0 {
         let mut buffer_ptr = std::ptr::null_mut();
@@ -491,49 +537,47 @@ unsafe fn drain_capture_packets(
 
         let process_result = (|| -> Result<(), GemaCastError> {
             if frames == 0 {
-                Ok(())
-            } else if (flags & 2) != 0 || buffer_ptr.is_null() {
-                // AUDCLNT_BUFFERFLAGS_SILENT (0x2), or a null buffer, which WASAPI is
-                // permitted to hand back for a silent packet. Emitting zeros keeps the
-                // sample clock continuous; the count is what makes an idle desktop
-                // distinguishable from a capture that stopped delivering.
+                return Ok(());
+            }
+
+            if (flags & 2) != 0 || buffer_ptr.is_null() {
+                // Keep silent packets in the native format and pass them through the
+                // same downmix/resampler path as real audio. Writing frames * 2
+                // directly is only correct for 48 kHz stereo and otherwise changes
+                // the sample clock whenever the endpoint uses another mix format.
                 CaptureCounters::add(&counters.silent_buffers, 1);
-                let silent_samples = frames as usize * 2;
-                if rb_producer.vacant_len() >= silent_samples {
-                    for _ in 0..silent_samples {
-                        let _ = rb_producer.try_push(0.0);
-                    }
-                } else {
-                    CaptureCounters::add(&counters.dropped_samples, silent_samples as u64);
-                }
-                Ok(())
+                fill_silent_native_samples(frames as usize, format.native_channels, decoded)?;
             } else {
                 unsafe {
                     decode_samples_to_f32(buffer_ptr, format, frames as usize, decoded, counters);
                 }
-                let final_samples = if let Some(resampler) = resampler.as_mut() {
-                    let stereo_input = if format.native_channels == 2 {
-                        decoded.as_slice()
-                    } else {
-                        downmix_to_stereo(decoded, format.native_channels, stereo_buf);
-                        stereo_buf.as_slice()
-                    };
-                    resampler
-                        .process_interleaved(stereo_input)
-                        .map_err(|error| AudioError::ResampleFailed(error.to_string()))?
-                } else {
-                    decoded.as_slice()
-                };
-                if rb_producer.vacant_len() >= final_samples.len() {
-                    let _ = rb_producer.push_slice(final_samples);
-                } else {
-                    // Whole-packet drop, same policy as the PipeWire push. Counting it
-                    // is the point; whether a partial push would be better is a
-                    // decision for after a field capture shows how often this fires.
-                    CaptureCounters::add(&counters.dropped_samples, final_samples.len() as u64);
-                }
-                Ok(())
             }
+
+            if master_volume.is_some() {
+                apply_master_gain(decoded, *master_gain);
+            }
+            let final_samples = if let Some(resampler) = resampler.as_mut() {
+                let stereo_input = if format.native_channels == 2 {
+                    decoded.as_slice()
+                } else {
+                    downmix_to_stereo(decoded, format.native_channels, stereo_buf);
+                    stereo_buf.as_slice()
+                };
+                resampler
+                    .process_interleaved(stereo_input)
+                    .map_err(|error| AudioError::ResampleFailed(error.to_string()))?
+            } else {
+                decoded.as_slice()
+            };
+            if rb_producer.vacant_len() >= final_samples.len() {
+                let _ = rb_producer.push_slice(final_samples);
+            } else {
+                // Whole-packet drop, same policy as the PipeWire push. Counting it
+                // is the point; whether a partial push would be better is a
+                // decision for after a field capture shows how often this fires.
+                CaptureCounters::add(&counters.dropped_samples, final_samples.len() as u64);
+            }
+            Ok(())
         })();
 
         unsafe {
@@ -554,6 +598,96 @@ unsafe fn drain_capture_packets(
 
 // AudioActivator, activate_process_loopback, and get_default_mix_format
 // are now shared from wasapi_common.rs
+unsafe fn get_default_endpoint_volume() -> Option<IAudioEndpointVolume> {
+    let enumerator: IMMDeviceEnumerator =
+        match unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL) } {
+            Ok(enumerator) => enumerator,
+            Err(error) => {
+                tracing::warn!("[WASAPI] Could not create endpoint enumerator: {error}");
+                return None;
+            }
+        };
+    let device = match unsafe { enumerator.GetDefaultAudioEndpoint(eRender, eConsole) } {
+        Ok(device) => device,
+        Err(error) => {
+            tracing::warn!("[WASAPI] Could not get default render endpoint: {error}");
+            return None;
+        }
+    };
+    match unsafe { device.Activate(CLSCTX_ALL, None) } {
+        Ok(endpoint) => Some(endpoint),
+        Err(error) => {
+            tracing::warn!("[WASAPI] Could not activate endpoint volume interface: {error}");
+            None
+        }
+    }
+}
+
+fn fill_silent_native_samples(
+    frames: usize,
+    channels: usize,
+    decoded: &mut Vec<f32>,
+) -> Result<(), GemaCastError> {
+    let sample_count = frames.checked_mul(channels).ok_or_else(|| {
+        AudioError::CaptureInstanceFailed("Silent WASAPI packet sample count overflowed".into())
+    })?;
+    decoded.clear();
+    decoded.resize(sample_count, 0.0);
+    Ok(())
+}
+
+fn apply_master_gain(samples: &mut [f32], gain: f32) {
+    let gain = if gain.is_finite() {
+        gain.clamp(0.0, 1.0)
+    } else {
+        1.0
+    };
+    for sample in samples {
+        *sample *= gain;
+    }
+}
+
+#[cfg(test)]
+mod master_gain_tests {
+    use super::{apply_master_gain, fill_silent_native_samples};
+
+    #[test]
+    fn silent_packets_preserve_the_native_channel_count_for_resampling() {
+        let mut decoded = vec![0.25; 12];
+        fill_silent_native_samples(480, 6, &mut decoded).unwrap();
+        assert_eq!(decoded.len(), 2_880);
+        assert!(decoded.iter().all(|sample| *sample == 0.0));
+    }
+
+    #[test]
+    fn silent_packet_sample_count_overflow_is_rejected() {
+        let mut decoded = Vec::new();
+        assert!(fill_silent_native_samples(usize::MAX, 2, &mut decoded).is_err());
+    }
+
+    #[test]
+    fn applies_endpoint_scalar_to_process_samples() {
+        let mut samples = [-1.0, -0.5, 0.0, 0.5, 1.0];
+        apply_master_gain(&mut samples, 0.25);
+        assert_eq!(samples, [-0.25, -0.125, 0.0, 0.125, 0.25]);
+    }
+
+    #[test]
+    fn mute_silences_samples() {
+        let mut samples = [-1.0, 0.5, 1.0];
+        apply_master_gain(&mut samples, 0.0);
+        assert_eq!(samples, [0.0, 0.0, 0.0]);
+    }
+
+    #[test]
+    fn invalid_gain_falls_back_to_unity_and_out_of_range_gain_is_clamped() {
+        let mut samples = [0.5, -0.5];
+        apply_master_gain(&mut samples, f32::NAN);
+        assert_eq!(samples, [0.5, -0.5]);
+        apply_master_gain(&mut samples, 3.0);
+        assert_eq!(samples, [0.5, -0.5]);
+    }
+}
 
 const SYSTEM_PROCESS_FILTER: &[&str] = &[
     "audiodg.exe",

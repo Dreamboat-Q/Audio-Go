@@ -22,7 +22,12 @@ import {
 } from '../core/persistence';
 import { useToastStore } from './toast-store';
 
-const EMPTY_METRICS: Metrics = { bufferMs: null, networkRttMs: null, jitterMs: null };
+const EMPTY_METRICS: Metrics = {
+  bufferMs: null,
+  networkRttMs: null,
+  jitterMs: null,
+  outputBufferMs: null,
+};
 
 function createInitialState(deviceInfo: DeviceInfo): AppState {
   return {

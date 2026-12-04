@@ -1,8 +1,10 @@
 use std::collections::HashMap;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 use tokio::sync::mpsc;
 
 use crate::domain::error::GemaCastError;
-use crate::domain::types::{DeviceId, TargetId};
+use crate::domain::types::{AudioSource, DeviceId, TargetId};
 use crate::ports::capture::CaptureFactory;
 use crate::ports::error_notifier::ErrorNotifier;
 
@@ -11,10 +13,39 @@ use super::command::{AudioStreamCommand, StreamSessionFailure, TcpBroadcastLease
 use super::failure::StreamTaskFailure;
 use super::stream_session::StreamSession;
 
+#[derive(Debug)]
+struct CaptureRecoveryState {
+    attempts: u32,
+    next_retry_at: Instant,
+    tcp_channels: HashMap<DeviceId, tokio::sync::broadcast::Sender<Arc<Vec<u8>>>>,
+}
+
+impl CaptureRecoveryState {
+    fn new(tcp_channels: HashMap<DeviceId, tokio::sync::broadcast::Sender<Arc<Vec<u8>>>>) -> Self {
+        Self {
+            attempts: 0,
+            next_retry_at: Instant::now() + capture_recovery_delay(0),
+            tcp_channels,
+        }
+    }
+}
+
+fn capture_recovery_delay(attempts: u32) -> Duration {
+    match attempts {
+        0 => Duration::from_millis(500),
+        1 => Duration::from_secs(1),
+        2 => Duration::from_secs(2),
+        3 => Duration::from_secs(4),
+        4 => Duration::from_secs(8),
+        _ => Duration::from_secs(15),
+    }
+}
+
 pub struct AudioStreamEngine<F: CaptureFactory, N: ErrorNotifier> {
     pool: CapturePool<F>,
     active_player_sessions: HashMap<DeviceId, StreamSession>,
     session_generations: HashMap<DeviceId, u64>,
+    pending_capture_recovery: HashMap<AudioSource, CaptureRecoveryState>,
     error_notifier: N,
     session_failure_tx: Option<mpsc::UnboundedSender<StreamSessionFailure>>,
 }
@@ -25,6 +56,7 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
             pool: CapturePool::new(factory, supports_process_capture),
             active_player_sessions: HashMap::new(),
             session_generations: HashMap::new(),
+            pending_capture_recovery: HashMap::new(),
             error_notifier,
             session_failure_tx: None,
         }
@@ -42,13 +74,18 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
         &mut self,
         mut audio_engine_command_rx: mpsc::Receiver<AudioStreamCommand>,
     ) -> Result<(), GemaCastError> {
+        let mut capture_recovery_tick = tokio::time::interval(Duration::from_millis(250));
+        capture_recovery_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+
         loop {
             tokio::select! {
+                _ = capture_recovery_tick.tick() => self.retry_pending_capture_recoveries().await,
                 command = audio_engine_command_rx.recv() => {
                     let Some(command) = command else {
                         self.pool.shutdown_all().await;
                         self.active_player_sessions.clear();
                         self.session_generations.clear();
+                        self.pending_capture_recovery.clear();
                         break;
                     };
                     match command {
@@ -97,9 +134,10 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
                             }
                             self.active_player_sessions.insert(
                                 device_id.clone(),
-                                StreamSession::new(target_addr, final_source, bitrate),
+                                StreamSession::new(target_addr, final_source.clone(), bitrate),
                             );
                             self.session_generations.insert(device_id, generation);
+                            self.pending_capture_recovery.remove(&final_source);
                             Ok(())
                         }
                         Err(e) => {
@@ -121,6 +159,13 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
                             .unsubscribe(&session.source, target)
                             .await
                             .map_err(|error| error.to_string());
+                        if !self
+                            .active_player_sessions
+                            .values()
+                            .any(|active| active.source == session.source)
+                        {
+                            self.pending_capture_recovery.remove(&session.source);
+                        }
                         let _ = reply.send(result);
                     } else {
                         let _ = reply.send(Ok(()));
@@ -161,8 +206,18 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
                         {
                             Ok(_broadcast_tx) => {
                                 tracing::info!("[Engine] Source changed successfully");
-                                self.active_player_sessions
-                                    .insert(device_id, StreamSession::new(target_addr, source, bitrate));
+                                self.active_player_sessions.insert(
+                                    device_id,
+                                    StreamSession::new(target_addr, source.clone(), bitrate),
+                                );
+                                self.pending_capture_recovery.remove(&source);
+                                if !self
+                                    .active_player_sessions
+                                    .values()
+                                    .any(|active| active.source == old_source)
+                                {
+                                    self.pending_capture_recovery.remove(&old_source);
+                                }
                                 let _ = reply.send(Ok(()));
                             }
                             Err(e) => {
@@ -222,8 +277,11 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
                         {
                             Ok(_broadcast_tx) => {
                                 tracing::info!("[Engine] Bitrate changed successfully");
-                                self.active_player_sessions
-                                    .insert(device_id, StreamSession::new(target_addr_clone, source_clone, bitrate));
+                                self.active_player_sessions.insert(
+                                    device_id,
+                                    StreamSession::new(target_addr_clone, source_clone.clone(), bitrate),
+                                );
+                                self.pending_capture_recovery.remove(&source_clone);
                                 let _ = reply.send(Ok(()));
                             }
                             Err(e) => {
@@ -285,6 +343,13 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
                         self.session_generations.remove(&device_id);
                         let target = session.target(&device_id);
                         let _ = self.pool.unsubscribe(&session.source, target).await;
+                        if !self
+                            .active_player_sessions
+                            .values()
+                            .any(|active| active.source == session.source)
+                        {
+                            self.pending_capture_recovery.remove(&session.source);
+                        }
                         self.report_session_failure(device_id, generation);
                     }
                 }
@@ -301,6 +366,7 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
                     self.pool.shutdown_all().await;
                     self.active_player_sessions.clear();
                     self.session_generations.clear();
+                    self.pending_capture_recovery.clear();
                     let _ = reply.send(Ok(()));
                     break;
                 }
@@ -324,16 +390,39 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
                 generation,
                 message,
             } => {
-                if !self.pool.evict_failed_source(&source, generation).await {
-                    return;
-                }
                 let affected: Vec<_> = self
                     .active_player_sessions
                     .iter()
                     .filter(|(_, session)| session.source == source)
-                    .map(|(device_id, _)| device_id.clone())
+                    .map(|(device_id, session)| (device_id.clone(), session.clone()))
                     .collect();
-                for device_id in affected {
+                let tcp_channels: HashMap<_, _> = affected
+                    .iter()
+                    .filter(|(_, session)| session.target_addr.is_none())
+                    .filter_map(|(device_id, _)| {
+                        self.pool
+                            .tcp_broadcaster(&source, device_id)
+                            .map(|channel| (device_id.clone(), channel))
+                    })
+                    .collect();
+                if !self.pool.evict_failed_source(&source, generation).await {
+                    return;
+                }
+                if source == AudioSource::Desktop && !affected.is_empty() {
+                    // Desktop loopback can be invalidated when the default output
+                    // endpoint is removed or switched. Keep player sessions alive and
+                    // retry capture silently; reuse existing TCP broadcast channels so
+                    // ADB/USB consumers do not need a new connection either.
+                    self.pending_capture_recovery
+                        .insert(source.clone(), CaptureRecoveryState::new(tcp_channels));
+                    tracing::warn!(
+                        affected_players = affected.len(),
+                        %message,
+                        "Desktop capture stopped; scheduling automatic recovery"
+                    );
+                    return;
+                }
+                for (device_id, _) in affected {
                     let generation = self.session_generations.remove(&device_id);
                     self.active_player_sessions.remove(&device_id);
                     self.error_notifier
@@ -381,6 +470,83 @@ impl<F: CaptureFactory, N: ErrorNotifier> AudioStreamEngine<F, N> {
                 if let Some(generation) = generation {
                     self.report_session_failure(device_id.clone(), generation);
                 }
+            }
+        }
+    }
+
+    async fn retry_pending_capture_recoveries(&mut self) {
+        let now = Instant::now();
+        let due_sources: Vec<_> = self
+            .pending_capture_recovery
+            .iter()
+            .filter(|(_, state)| state.next_retry_at <= now)
+            .map(|(source, _)| source.clone())
+            .collect();
+
+        for source in due_sources {
+            let sessions: Vec<_> = self
+                .active_player_sessions
+                .iter()
+                .filter(|(_, session)| session.source == source)
+                .map(|(device_id, session)| (device_id.clone(), session.clone()))
+                .collect();
+
+            if sessions.is_empty() {
+                self.pending_capture_recovery.remove(&source);
+                continue;
+            }
+
+            let mut retry_error = None;
+            for (device_id, session) in &sessions {
+                let target = session.target(device_id);
+                let reusable_channel = self
+                    .pending_capture_recovery
+                    .get(&source)
+                    .and_then(|state| state.tcp_channels.get(device_id).cloned());
+                if let Err(error) = self
+                    .pool
+                    .subscribe_with_channel(
+                        source.clone(),
+                        target,
+                        session.bitrate,
+                        reusable_channel,
+                    )
+                    .await
+                {
+                    retry_error = Some(error.to_string());
+                    break;
+                }
+            }
+
+            if let Some(error) = retry_error {
+                // A later target may fail after an earlier one has been restored.
+                // Tear down the partial instance so the next attempt is all-or-none.
+                if let Some(generation) = self
+                    .pool
+                    .instances
+                    .get(&source)
+                    .map(|instance| instance.generation)
+                {
+                    self.pool.evict_failed_source(&source, generation).await;
+                }
+                if let Some(state) = self.pending_capture_recovery.get_mut(&source) {
+                    state.attempts = state.attempts.saturating_add(1);
+                    state.next_retry_at = Instant::now() + capture_recovery_delay(state.attempts);
+                    tracing::debug!(
+                        ?source,
+                        attempts = state.attempts,
+                        retry_in_ms = state.next_retry_at.saturating_duration_since(Instant::now()).as_millis(),
+                        %error,
+                        "Desktop capture recovery attempt failed; will retry"
+                    );
+                }
+            } else {
+                self.pending_capture_recovery.remove(&source);
+                tracing::info!(
+                    ?source,
+                    restored_players = sessions.len(),
+                    "Desktop capture recovered without reconnecting players"
+                );
             }
         }
     }
@@ -447,6 +613,93 @@ mod tests {
         fn notify_error(&self, _device_id: &DeviceId, _message: String) {
             // No-op for tests
         }
+    }
+
+    #[test]
+    fn desktop_capture_recovery_backoff_grows_then_caps() {
+        assert_eq!(capture_recovery_delay(0), Duration::from_millis(500));
+        assert_eq!(capture_recovery_delay(1), Duration::from_secs(1));
+        assert_eq!(capture_recovery_delay(2), Duration::from_secs(2));
+        assert_eq!(capture_recovery_delay(3), Duration::from_secs(4));
+        assert_eq!(capture_recovery_delay(4), Duration::from_secs(8));
+        assert_eq!(capture_recovery_delay(5), Duration::from_secs(15));
+        assert_eq!(capture_recovery_delay(50), Duration::from_secs(15));
+    }
+
+    #[tokio::test]
+    async fn desktop_capture_failure_recovers_without_dropping_player_session() {
+        let mut engine = AudioStreamEngine::new(MockCaptureFactory, true, MockErrorNotifier);
+        let device_id = DeviceId("desktop-recovery-device".to_string());
+        let source = AudioSource::Desktop;
+        let target_addr = "127.0.0.1:1234".parse().unwrap();
+        engine
+            .pool
+            .subscribe(source.clone(), TargetId::Udp(target_addr), None)
+            .await
+            .unwrap();
+        let tcp_device_id = DeviceId("desktop-recovery-tcp-device".to_string());
+        let original_tcp_channel = engine
+            .pool
+            .subscribe(source.clone(), TargetId::Tcp(tcp_device_id.clone()), None)
+            .await
+            .unwrap()
+            .unwrap();
+        engine.active_player_sessions.insert(
+            device_id.clone(),
+            StreamSession::new(Some(target_addr), source.clone(), None),
+        );
+        engine.active_player_sessions.insert(
+            tcp_device_id.clone(),
+            StreamSession::new(None, source.clone(), None),
+        );
+        engine.session_generations.insert(device_id, 1);
+        engine.session_generations.insert(tcp_device_id.clone(), 1);
+
+        let failed_generation = engine.pool.instances.get(&source).unwrap().generation;
+        engine
+            .handle_stream_failure(StreamTaskFailure::Capture {
+                source: source.clone(),
+                generation: failed_generation,
+                message: "default output device changed".to_string(),
+            })
+            .await;
+
+        assert!(
+            engine
+                .active_player_sessions
+                .contains_key(&DeviceId("desktop-recovery-device".to_string()))
+        );
+        assert!(engine.pending_capture_recovery.contains_key(&source));
+        assert!(
+            engine
+                .pending_capture_recovery
+                .get(&source)
+                .unwrap()
+                .tcp_channels
+                .contains_key(&tcp_device_id)
+        );
+        assert!(!engine.pool.instances.contains_key(&source));
+
+        engine
+            .pending_capture_recovery
+            .get_mut(&source)
+            .unwrap()
+            .next_retry_at = Instant::now();
+        engine.retry_pending_capture_recoveries().await;
+
+        assert!(!engine.pending_capture_recovery.contains_key(&source));
+        assert!(engine.pool.instances.contains_key(&source));
+        assert!(
+            engine
+                .active_player_sessions
+                .contains_key(&DeviceId("desktop-recovery-device".to_string()))
+        );
+        let recovered_tcp_channel = engine
+            .pool
+            .tcp_broadcaster(&source, &tcp_device_id)
+            .unwrap();
+        assert!(recovered_tcp_channel.same_channel(&original_tcp_channel));
+        engine.pool.shutdown_all().await;
     }
 
     #[tokio::test]

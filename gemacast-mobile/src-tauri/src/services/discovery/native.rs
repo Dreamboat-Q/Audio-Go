@@ -51,7 +51,7 @@ pub fn call_native_transport_check(app: &tauri::AppHandle) -> Result<String, Str
         .map_err(|e| format!("Failed to receive JNI result: {}", e))?
 }
 
-fn call_native_string_method(
+pub(crate) fn call_native_string_method(
     app: &tauri::AppHandle,
     method: &'static str,
     argument: Option<String>,

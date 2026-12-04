@@ -1,7 +1,6 @@
 import { tauriBridge } from '../core/tauri-bridge';
 import { ConnectionMode, Status } from '../core/types';
 import { useAppStore } from '../stores/app-store';
-import { useToastStore } from '../stores/toast-store';
 import { connectionController } from './connection-controller';
 import { discoveryController } from './discovery-controller';
 
@@ -78,7 +77,13 @@ export class NetworkController {
         (state.settings.mode === ConnectionMode.Usb && !network.modes.usb) ||
         (state.settings.mode === ConnectionMode.Wifi && !network.modes.wifi);
       if (selectedModeUnavailable && hasActiveSession(state.status)) {
-        void connectionController.disconnect(true);
+        // A temporarily unavailable transport is not an explicit user disconnect.
+        // Keep the last PC as the auto-reconnect target when Wi-Fi/USB returns.
+        await connectionController.disconnect(false);
+        const current = useAppStore.getState();
+        if (current.settings.mode === state.settings.mode && current.status === Status.Listening) {
+          current.setSuspended(false);
+        }
         connectionController.killPlayback();
       }
     } catch {
@@ -104,6 +109,7 @@ export class NetworkController {
       connectedStreamer: null,
       lastConnectedStreamer: state.lastConnectedStreamer ?? state.connectedStreamer,
       status: Status.Listening,
+      isSuspended: false,
     });
     await discoveryController.stop();
     void discoveryController.start(state.settings.mode);
@@ -131,7 +137,8 @@ export class NetworkController {
     if (state.settings.mode === ConnectionMode.Wifi) {
       state.dismissError();
       state.setNetworkAvailable(true);
-      useToastStore.getState().show('info', 'Network online');
+      // Force discovery to rebind even when the same network identity returns.
+      this.networkId = '';
     }
     void this.refresh();
   };
@@ -140,13 +147,17 @@ export class NetworkController {
     const state = useAppStore.getState();
     if (state.settings.mode !== ConnectionMode.Wifi) return;
 
+    // A link-down/link-up cycle can invalidate UDP sockets even if DHCP assigns
+    // the same address and network ID again. Force a discovery rebind on recovery.
+    this.networkId = '';
     state.patch({
       isNetworkAvailable: false,
       connectionHealth: 'lost',
       discoveredStreamers: [],
+      // Prevent a late WebSocket close from treating a transient network loss
+      // as an intentional disconnect and forgetting the auto-reconnect target.
+      isSuspended: true,
     });
-    useToastStore.getState().show('warning', 'Network offline');
-
     if (
       state.connectedStreamer ||
       state.status === Status.Playing ||

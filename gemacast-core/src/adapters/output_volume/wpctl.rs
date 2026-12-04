@@ -1,14 +1,51 @@
 use super::normalize_level;
+use std::{
+    io::Read,
+    process::{Command, Output, Stdio},
+    thread,
+    time::{Duration, Instant},
+};
+
+const WPCTL_TIMEOUT: Duration = Duration::from_secs(1);
 
 pub fn read_default_sink_volume() -> Option<f32> {
-    let output = crate::process::quiet_command("wpctl")
-        .args(["get-volume", "@DEFAULT_AUDIO_SINK@"])
-        .output()
+    let mut command = crate::process::quiet_command("wpctl");
+    command.args(["get-volume", "@DEFAULT_AUDIO_SINK@"]);
+    let output = output_with_timeout(&mut command, WPCTL_TIMEOUT)?;
+    parse_get_volume(&String::from_utf8_lossy(&output.stdout))
+}
+
+fn output_with_timeout(command: &mut Command, timeout: Duration) -> Option<Output> {
+    let mut child = command
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
         .ok()?;
-    if !output.status.success() {
+    let deadline = Instant::now() + timeout;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if Instant::now() < deadline => {
+                thread::sleep(Duration::from_millis(10));
+            }
+            Ok(None) | Err(_) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        }
+    };
+    if !status.success() {
         return None;
     }
-    parse_get_volume(&String::from_utf8_lossy(&output.stdout))
+
+    let mut stdout = Vec::new();
+    child.stdout.take()?.read_to_end(&mut stdout).ok()?;
+    Some(Output {
+        status,
+        stdout,
+        stderr: Vec::new(),
+    })
 }
 
 pub fn parse_get_volume(stdout: &str) -> Option<f32> {
@@ -64,6 +101,16 @@ mod tests {
     mod read_default_sink_volume {
         use super::*;
         use serial_test::serial;
+
+        #[cfg(unix)]
+        #[test]
+        fn a_hung_volume_command_is_killed_after_the_timeout() {
+            let mut command = crate::process::quiet_command("sleep");
+            command.arg("1");
+            let started = Instant::now();
+            assert!(output_with_timeout(&mut command, Duration::from_millis(20)).is_none());
+            assert!(started.elapsed() < Duration::from_millis(500));
+        }
 
         #[test]
         #[serial(pipewire)]

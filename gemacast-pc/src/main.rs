@@ -101,5 +101,18 @@ fn main() {
         }
     }
 
+    // Keep a real Windows render session alive for the lifetime of the PC app.
+    // Its pilot tone is intentionally very low-level and is excluded from the
+    // process's own Application Loopback capture; failures must never block startup.
+    #[cfg(target_os = "windows")]
+    let _session_keepalive =
+        match gemacast_core::adapters::output_volume::session_keepalive::SessionKeepalive::start() {
+            Ok(keepalive) => Some(keepalive),
+            Err(error) => {
+                tracing::warn!(%error, "Audio-Go render-session keepalive could not start");
+                None
+            }
+        };
+
     app::run();
 }

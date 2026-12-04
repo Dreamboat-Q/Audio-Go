@@ -13,6 +13,7 @@ import android.os.Binder
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.util.Log
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
@@ -35,6 +36,20 @@ class GemaCastService : Service() {
         const val NOTIFICATION_ID = 1
         @Volatile
         var isRunning = false
+            private set
+        @Volatile var microphoneActive = false
+            private set
+        @Volatile var microphonePeakDb = -96f
+            private set
+        @Volatile var microphoneRmsDb = -96f
+            private set
+        @Volatile var microphoneError: String? = null
+            private set
+        @Volatile var microphoneNoiseSuppression = false
+            private set
+        @Volatile var microphoneAgc = false
+            private set
+        @Volatile var microphoneAec = false
             private set
     }
 
@@ -60,6 +75,7 @@ class GemaCastService : Service() {
     private val scope = CoroutineScope(Dispatchers.IO)
 
     private var isPlayingState = true
+    private var microphoneCapture: MicrophoneCapture? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -142,7 +158,9 @@ class GemaCastService : Service() {
                 PowerManager.PARTIAL_WAKE_LOCK,
                 "GemaCast::StreamingWakeLock"
             ).also {
-                it.acquire(4 * 60 * 60 * 1000L) // 4 hours max
+                // A fixed four-hour timeout silently breaks longer background sessions.
+                // This service owns the lock and releases it in stopStreaming() / onDestroy().
+                it.acquire()
             }
         }
 
@@ -162,6 +180,15 @@ class GemaCastService : Service() {
                 }
             }
         }
+    }
+
+    private fun releasePlaybackLocks() {
+        wakeLock?.let { if (it.isHeld) it.release() }
+        wakeLock = null
+        highPerfWifiLock?.let { if (it.isHeld) it.release() }
+        highPerfWifiLock = null
+        lowLatencyWifiLock?.let { if (it.isHeld) it.release() }
+        lowLatencyWifiLock = null
     }
 
     private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
@@ -292,7 +319,13 @@ class GemaCastService : Service() {
 
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+                val foregroundTypes = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK or
+                    if (microphoneCapture?.isRunning == true) {
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+                    } else {
+                        0
+                    }
+                startForeground(NOTIFICATION_ID, notification, foregroundTypes)
             } else {
                 startForeground(NOTIFICATION_ID, notification)
             }
@@ -301,7 +334,128 @@ class GemaCastService : Service() {
         }
     }
 
+    private fun startMicrophoneCapture(host: String, port: Int, config: MicrophoneConfig) {
+        if (microphoneCapture?.isRunning == true) return
+        microphoneError = "Connecting to PC microphone…"
+        microphonePeakDb = -96f
+        microphoneRmsDb = -96f
+        microphoneNoiseSuppression = false
+        microphoneAgc = false
+        microphoneAec = false
+
+        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle("Gemacast microphone")
+            .setContentText("Sending phone microphone to PC…")
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setOngoing(true)
+            .setSilent(true)
+            .build()
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val types = ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or
+                    if (isRunning) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
+                startForeground(NOTIFICATION_ID, notification, types)
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+        } catch (error: Exception) {
+            microphoneError = error.message ?: "Could not start microphone foreground service"
+            Log.e("GemaCastMic", "Foreground microphone start failed", error)
+            return
+        }
+
+        microphoneCapture = MicrophoneCapture(
+            this,
+            host,
+            port,
+            config,
+            onError = { message ->
+                microphoneError = message
+                microphoneActive = false
+                Log.e("GemaCastMic", message)
+                scope.launch {
+                    stopMicrophoneCapture()
+                    microphoneError = message
+                }
+            },
+            onLevel = { peak, rms ->
+                microphoneActive = true
+                microphonePeakDb = peak
+                microphoneRmsDb = rms
+            },
+            onEffects = { effects ->
+                microphoneNoiseSuppression = effects.noiseSuppression
+                microphoneAgc = effects.agc
+                microphoneAec = effects.aec
+            },
+            onConnectionState = { connected ->
+                microphoneError = if (connected) null else "PC connection unavailable; retrying…"
+            },
+        ).also { capture ->
+            capture.start()
+            microphoneActive = capture.isRunning
+        }
+
+        if (isRunning && microphoneCapture?.isRunning == true) {
+            buildAndShowNotification()
+        }
+    }
+
+    private fun stopMicrophoneCapture() {
+        microphoneCapture?.stop()
+        microphoneCapture = null
+        microphoneActive = false
+        microphoneError = null
+        microphonePeakDb = -96f
+        microphoneRmsDb = -96f
+        microphoneNoiseSuppression = false
+        microphoneAgc = false
+        microphoneAec = false
+        if (!isPlayingState) {
+            releasePlaybackLocks()
+        }
+        if (isRunning) {
+            buildAndShowNotification()
+        } else {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                } else {
+                    @Suppress("DEPRECATION")
+                    stopForeground(true)
+                }
+            } catch (_: Exception) {}
+            stopSelf()
+        }
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            "START_MICROPHONE" -> {
+                val host = intent.getStringExtra("MIC_HOST")
+                val port = intent.getIntExtra("MIC_PORT", 17878)
+                if (!host.isNullOrBlank() && port in 1..65535) {
+                    val config = MicrophoneConfig(
+                        gainDb = intent.getFloatExtra("MIC_GAIN_DB", 0f),
+                        limiter = intent.getBooleanExtra("MIC_LIMITER", true),
+                        noiseSuppression = intent.getBooleanExtra("MIC_NOISE_SUPPRESSION", true),
+                        agc = intent.getBooleanExtra("MIC_AGC", false),
+                        aec = intent.getBooleanExtra("MIC_AEC", false),
+                        inputSource = intent.getStringExtra("MIC_INPUT_SOURCE") ?: "MIC",
+                    )
+                    startMicrophoneCapture(host, port, config)
+                } else {
+                    microphoneError = "Invalid PC address or microphone port"
+                }
+                return START_NOT_STICKY
+            }
+            "STOP_MICROPHONE" -> {
+                stopMicrophoneCapture()
+                return START_NOT_STICKY
+            }
+        }
+
         val currentState = when {
             !isRunning -> PlaybackState.STOPPED
             isPlayingState -> PlaybackState.PLAYING
@@ -322,7 +476,12 @@ class GemaCastService : Service() {
         }
 
         when (transition.state) {
-            PlaybackState.PAUSED -> updatePlaybackState(false)
+            PlaybackState.PAUSED -> {
+                if (microphoneCapture?.isRunning != true) {
+                    releasePlaybackLocks()
+                }
+                updatePlaybackState(false)
+            }
             PlaybackState.PLAYING -> {
                 val isExclusive = intent?.getBooleanExtra("EXCLUSIVE_MODE", false) ?: false
                 isRunning = true
@@ -364,17 +523,33 @@ class GemaCastService : Service() {
             )
         }
         releaseMediaSession()
-        wakeLock?.let { if (it.isHeld) it.release() }
-        wakeLock = null
-        highPerfWifiLock?.let { if (it.isHeld) it.release() }
-        highPerfWifiLock = null
-        lowLatencyWifiLock?.let { if (it.isHeld) it.release() }
-        lowLatencyWifiLock = null
+        if (microphoneCapture?.isRunning != true) {
+            releasePlaybackLocks()
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             audioFocusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
         } else {
             @Suppress("DEPRECATION")
             audioManager.abandonAudioFocus(audioFocusChangeListener)
+        }
+        if (microphoneCapture?.isRunning == true) {
+            val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+                .setContentTitle("Gemacast microphone")
+                .setContentText("Sending phone microphone to PC…")
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setOngoing(true)
+                .setSilent(true)
+                .build()
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+                } else {
+                    startForeground(NOTIFICATION_ID, notification)
+                }
+            } catch (error: Exception) {
+                Log.e("GemaCastMic", "Could not retain microphone foreground service", error)
+            }
+            return
         }
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -408,19 +583,18 @@ class GemaCastService : Service() {
                 }
             }
         } catch (_: Exception) {}
+        stopMicrophoneCapture()
         stopStreaming()
         super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
+        microphoneCapture?.stop()
+        microphoneCapture = null
+        microphoneActive = false
         super.onDestroy()
         isRunning = false
-        wakeLock?.let { if (it.isHeld) it.release() }
-        wakeLock = null
-        highPerfWifiLock?.let { if (it.isHeld) it.release() }
-        highPerfWifiLock = null
-        lowLatencyWifiLock?.let { if (it.isHeld) it.release() }
-        lowLatencyWifiLock = null
+        releasePlaybackLocks()
         releaseMediaSession()
         scope.cancel()
     }

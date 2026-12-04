@@ -246,6 +246,11 @@ impl AudioStreamPlayer {
         Ok(())
     }
 
+    #[cfg(target_os = "android")]
+    pub fn output_buffer_ms(&self) -> Option<f32> {
+        PlaybackOutput::output_buffer_ms(&self.playback_stream)
+    }
+
     pub fn activate_playback_stream(&mut self) -> Result<(), GemaCastError> {
         PlaybackOutput::start(&mut self.playback_stream)
     }
