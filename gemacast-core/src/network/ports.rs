@@ -13,5 +13,5 @@ impl Ports {
     pub const CONTROL: u16 = 23559;
 
     /// UDP real-time audio, PC -> phone.
-    pub const AUDIO_UDP: u16 = 23556;
+    /// UDP audio-streaming endpoint shared by the Windows streamer and Android player.\npub const AUDIO_UDP: u16 = 23556;
 }
