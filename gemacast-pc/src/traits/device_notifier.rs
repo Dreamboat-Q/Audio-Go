@@ -10,7 +10,4 @@ use std::net::SocketAddr;
 pub trait DeviceNotifier: Send + Sync {
     /// Notify a device to disconnect through the authenticated WebSocket channel.
     async fn notify_disconnect(&self, device_id: &DeviceId, addr: Option<SocketAddr>);
-
-    /// Signal all ADB TCP tasks to tear down their connections.
-    fn signal_adb_shutdown(&self);
 }
