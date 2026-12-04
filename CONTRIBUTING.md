@@ -75,7 +75,7 @@ have USB debugging enabled and appear as `device` in `adb devices`.
 | Website development | `web/` | `bun run dev` |
 | Website production build | `web/` | `bun run build` |
 
-PC release output is `target/release/gemacast-pc` (`.exe` on Windows).
+PC release output is `target/release/gemacast-pc.exe`.
 APK output is under `gemacast-mobile/src-tauri/gen/android/app/build/outputs/apk/`.
 The mobile Vite server alone provides no native audio or Tauri services.
 The tracked Android project contains hand-written Kotlin; retain it when building.
@@ -93,8 +93,7 @@ cargo test --workspace
 ```
 
 Use `cargo test -p gemacast-core <test-filter>` for a filtered core test run.
-Windows workspace checks compile the desktop app and mobile crate host target.
-Host workspace checks compile the mobile crate's non-Android target.
+Windows workspace checks compile the desktop app and the mobile crate's Windows host target.
 
 ### Mobile frontend
 

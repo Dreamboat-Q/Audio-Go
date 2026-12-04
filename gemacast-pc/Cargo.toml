@@ -13,7 +13,7 @@ categories.workspace = true
 [package.metadata.dist]
 # Bundle ADB binaries (downloaded by build.rs) into release archives
 # Files are at the crate root so they appear beside gemacast-pc(.exe) in the archive
-# build.rs creates placeholder stubs for cross-platform filenames so cargo-dist doesn't fail
+# build.rs downloads and bundles the Windows ADB runtime files
 include = ["adb.exe", "AdbWinApi.dll", "AdbWinUsbApi.dll"]
 
 [build-dependencies]

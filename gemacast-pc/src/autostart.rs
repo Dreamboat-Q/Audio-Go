@@ -36,8 +36,8 @@ mod platform {
     }
 
     pub fn is_autostart_enabled() -> bool {
-        use winreg::enums::*;
         use winreg::RegKey;
+        use winreg::enums::*;
 
         let hkcu = RegKey::predef(HKEY_CURRENT_USER);
         let Ok(key) = hkcu.open_subkey(RUN_KEY) else {
