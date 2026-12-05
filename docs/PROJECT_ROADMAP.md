@@ -1,6 +1,6 @@
 # Audio-Go Feature Roadmap
 
-This roadmap tracks the user-approved scope. The project has five feature groups and 26 implementation work items. Existing upstream capabilities are marked as baseline; they are not counted as newly completed work unless they pass the acceptance criteria below.
+This roadmap retains the historical 26-item index. **The first release contains exactly 15 tasks:** #1–#7, #18–#20 and #22–#26. Microphone #8–#17 and #21 are excluded and reserved for a future iteration; they do not count toward first-release progress or acceptance.
 
 Status meanings:
 - **Baseline**: capability already exists in the inherited project; verify it against the user's required behavior.
@@ -14,7 +14,7 @@ Status meanings:
 2. Finish latency diagnostics and all non-microphone transport/playback reliability work: jitter adaptation, reconnect, network-interface changes, packet-loss recovery, route changes, and background playback.
 3. Complete the Audio Share / LAN Audio / Audio Relay feature-gap audit and implement relevant non-microphone gaps.
 4. Complete physical-device acceptance for the PC-to-Android playback path only after all other non-microphone code and automated checks are complete.
-5. Defer every phone-microphone item—including reverse microphone transport (#21)—until the final phase. Do not use microphone work as a fallback while any non-microphone work remains.
+5. Microphone #8–#17 and reverse microphone transport #21 are outside the first release; they are not part of its task count, progress or acceptance.
 
 ## 1. Windows volume and mute integration
 
@@ -47,7 +47,7 @@ Status meanings:
 | 25 | Sample-rate/channel conversion | Channel-mask-aware downmix + resampler hardened; CI/build green on 26c8323 | Preallocate max input + partial block; reject unsupported/truncated WASAPI formats; reset resampler on DATA_DISCONTINUITY while SILENT alone does not reset. Windows + Android backend CI and package builds passed. Physical driver layout, clock drift and quality remain. |
 | 26 | Android locked-screen/background playback | Foreground-service/lock lifecycle source reviewed; field acceptance pending | Activity unbind and recents swipe do not stop the started foreground service; wake/Wi-Fi locks release on pause/stop. START_NOT_STICKY does not guarantee process-death auto-restart. Verify screen-off, Doze and OEM battery behaviour on physical Android devices. |
 
-## 4. Microphone system — deferred final phase
+## 4. Future microphone iteration — excluded from first release
 
 | # | Work item | Current assessment | Acceptance criteria |
 |---|---|---|---|

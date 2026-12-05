@@ -7,7 +7,8 @@ Repository: `Dreamboat-Q/AudioGo` · Branch: `work/audio-go-integration` · PR #
 
 | Item | Value |
 |---|---|
-| Application SHA / PR head | `b66ba1873ecfcb77caf65f92445a4b7776e24977` |
+| Application SHA | `b66ba1873ecfcb77caf65f92445a4b7776e24977` |
+| Current PR head | `747166cf66ed88ac8054c5eca23e52a33cd6edfa` (documentation-only) |
 | CI Validation | `47532080793` — SUCCESS |
 | Test Builds | `47532076638` — SUCCESS |
 | Windows x64 artifact | `15937753166` |
