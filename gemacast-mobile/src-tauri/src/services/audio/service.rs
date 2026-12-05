@@ -646,6 +646,41 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn output_route_restart_loop_coalesces_duplicate_native_notifications() {
+        let info = SessionInfo {
+            exclusive_mode: false,
+            exclusive_granted: false,
+            bitrate: None,
+            jitter_config: JitterConfig::default(),
+            target_ip: None,
+            device_id: "phone-1".into(),
+            network_link: gemacast_core::domain::types::NetworkLink::WifiUnknown,
+        };
+        let session = Arc::new(MockSessionManager::new().with_session_info(info));
+        let client = Arc::new(MockStreamerControlClient::new());
+        let platform = Arc::new(MockPlatformService::new());
+        let service = Arc::new(make_service(session.clone(), client, platform));
+        let (route_restart_tx, route_restart_rx) = mpsc::unbounded_channel();
+
+        let worker = tokio::spawn(
+            service
+                .clone()
+                .run_output_route_restart_loop(route_restart_rx),
+        );
+        route_restart_tx.send(()).unwrap();
+        route_restart_tx.send(()).unwrap();
+        drop(route_restart_tx);
+        worker.await.unwrap();
+
+        let starts = session
+            .take_calls()
+            .iter()
+            .filter(|call| matches!(call, SessionCall::StartSession { .. }))
+            .count();
+        assert_eq!(starts, 1, "one physical route transition should rebuild once");
+    }
+
+    #[tokio::test]
     async fn restarting_session_should_restore_the_websocket_control_channel() {
         let info = SessionInfo {
             exclusive_mode: false,

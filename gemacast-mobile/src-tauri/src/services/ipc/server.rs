@@ -45,12 +45,9 @@ impl ServiceCommandListener {
                 continue;
             };
 
-            // The frontend handles all connect/disconnect logic via the
-            // `service-command` event listener. The Rust side should NOT
-            // duplicate this logic, as doing so causes race conditions
-            // (e.g., Rust kills the session while the frontend also tries
-            // to tear it down, or Rust sets is_playing while the frontend
-            // spawns a whole new session).
+            // User-driven connect/disconnect/playback commands remain frontend-owned.
+            // OUTPUT_ROUTE_CHANGED is handled directly by the Rust restart queue so
+            // background playback recovery does not depend on an active WebView.
             dispatch_service_command(command, self.notifier.as_ref(), &self.route_restart_tx);
         }
     }
