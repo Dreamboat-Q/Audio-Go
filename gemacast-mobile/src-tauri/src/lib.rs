@@ -44,13 +44,12 @@ pub fn run() {
 
             let (route_restart_tx, route_restart_rx) = tokio::sync::mpsc::unbounded_channel();
 
-            let session_mgr: Arc<dyn traits::SessionManager> = Arc::new(
-                adapters::TokioSessionManager::new(
+            let session_mgr: Arc<dyn traits::SessionManager> =
+                Arc::new(adapters::TokioSessionManager::new(
                     notifier.clone(),
                     client_factory.clone(),
                     route_restart_tx.clone(),
-                ),
-            );
+                ));
 
             let network: Arc<dyn traits::NetworkInfoProvider> =
                 Arc::new(adapters::NativeNetworkInfoProvider);
@@ -81,12 +80,8 @@ pub fn run() {
 
             let cache_dir = handle.path().app_cache_dir().ok();
             tauri::async_runtime::spawn(
-                services::ipc::ServiceCommandListener::new(
-                    notifier,
-                    cache_dir,
-                    route_restart_tx,
-                )
-                .run(),
+                services::ipc::ServiceCommandListener::new(notifier, cache_dir, route_restart_tx)
+                    .run(),
             );
 
             Ok(())

@@ -677,7 +677,10 @@ mod tests {
             .iter()
             .filter(|call| matches!(call, SessionCall::StartSession { .. }))
             .count();
-        assert_eq!(starts, 1, "one physical route transition should rebuild once");
+        assert_eq!(
+            starts, 1,
+            "one physical route transition should rebuild once"
+        );
     }
 
     #[tokio::test]
