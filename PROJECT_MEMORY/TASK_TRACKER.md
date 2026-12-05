@@ -45,20 +45,20 @@ Microphone code exists in places, but is not accepted and must not be used as a 
 
 | # | Work item | Snapshot status | Remaining acceptance |
 |---|---|---|---|
-| 18 | Low-latency transport/frame tuning | Next implementation task | Add reproducible Opus 2.5/5/10/20 ms comparisons for encode CPU/time, packet size and UDP overhead; do not change the production default without measurements |
+| 18 | Low-latency transport/frame tuning | Reproducible 2.5/5/10/20 ms Opus encode benchmark implemented and CI-run; no production frame-size change | Preserve the 10 ms production contract for now. Keep 2.5/5 ms as unadopted lower-packetization candidates; any production change needs full capture/pacing/jitter/decode compatibility work and the unified physical playback test |
 | 19 | Jitter monitoring/adaptive degradation | Implemented in source; Windows/Android CI and builds passed | Run congested-LAN and physical-device acceptance for jitter-buffer and Opus adaptation; verify no latency/quality regressions |
 | 20 | Disconnect recovery/automatic reconnect | Implemented in source; automated tests passed | Validate transient Wi-Fi/LAN loss, 2-second probes, 60-second recovery budget, and automatic wireless reconnection on physical devices |
 | 21 | Reverse microphone transport | Deferred with microphone phase | Authentication/security, reconnect and device validation |
 | 22 | Wi-Fi/network-interface switch recovery | Implementation and regression tests passed; physical-device acceptance pending | Validate AP/hotspot/cellular transitions and discovery rebind on Android hardware |
 | 23 | Packet-loss detection/recovery | Implemented in source; Windows/Android CI and builds passed | Validate real loss/reordering/PLC under congested Wi-Fi; verify audio recovery and bounded latency on devices |
-| 24 | Audio device/Bluetooth route changes | Partial — Windows default-output monitor and Android output-stream DeviceNotAvailable recovery exist | Add/validate Android route-change detection where a Bluetooth transition leaves the output stream open; verify Windows endpoint swaps and Android speaker/wired/Bluetooth output transitions on physical devices |
+| 24 | Audio device/Bluetooth route changes | Partial — Windows default-output monitor, Android DeviceNotAvailable recovery, plus Kotlin AudioDeviceCallback for output-device add/remove; CI/build passed | The callback detects changes to the available output-device set and silently rebuilds playback. It does not guarantee a callback when the active route changes among already available devices. Review API-37 AAudio routing callback / newer Oboe integration; verify speaker/wired/Bluetooth transitions in the unified physical-device pass |
 | 25 | Sample-rate/channel conversion | Partial — Windows WASAPI non-48 kHz/non-stereo capture is resampled; synthetic conversion tests exist | Verify hardware clock drift, channel mapping and real capture quality on target Windows devices; preserve no-op behavior for native 48 kHz stereo |
 | 26 | Android lock-screen/background playback | Foreground-service/lock lifecycle implemented; physical acceptance pending | Verify screen-off, recents swipe, Doze, vendor battery behavior; process-death auto-restart is not guaranteed (`START_NOT_STICKY`) |
 
 ## Cross-cutting gates (not counted in 26)
 1. Competitor audit: LAN Audio (MIT), Audio Share (Apache-2.0), AudioRelay (proprietary; behavior reference only), Audio Plus/AS2P (user comparison; no verified reusable source/license). Preserve notices/attribution.
-2. Platform/transport scope cleanup: Windows + Android only; phone-to-PC transport is Wi-Fi/LAN wireless only. Source/UI/Tauri mode cleanup, orphaned unsupported capture dependencies and ADB-specific UI removal are implemented and passed CI/build at SHA 04d00b45. The legacy wire field is fixed to Wifi for compatibility, not a selectable transport.
-3. Automated checks and Windows/Android test builds passed on application SHA 04d00b4504fd732995b87979d82e388c24225494.
+2. Platform/transport scope cleanup: Windows + Android only; phone-to-PC transport is Wi-Fi/LAN wireless only. Source/UI/Tauri mode cleanup, orphaned unsupported capture dependencies and ADB-specific UI removal are implemented and passed CI/build at SHA 3ff1e250. The legacy wire field is fixed to Wifi for compatibility, not a selectable transport.
+3. Automated checks and Windows/Android test builds passed on application SHA 3ff1e250feae25050f1931b184e953c287223a4b.
 4. One coordinated physical-device playback acceptance pass after all non-microphone work and automated checks.
 5. Microphone phase begins only after playback acceptance is complete.
 
