@@ -58,23 +58,18 @@ impl Drop for SessionKeepalive {
 
 fn run_keepalive_worker(receiver: Receiver<KeepaliveEvent>, events: Sender<KeepaliveEvent>) {
     let host = cpal::default_host();
-    let mut active: Option<(String, cpal::Stream)> = None;
+    let mut active: Option<(cpal::DeviceId, cpal::Stream)> = None;
 
     loop {
         let default_device = host.default_output_device();
-        let default_name = default_device.as_ref().and_then(|device| {
-            device
-                .description()
-                .ok()
-                .map(|description| description.name().to_owned())
-        });
-
-        let device_changed = match (&active, default_name.as_deref()) {
-            (Some((active_name, _)), Some(default_name)) => active_name != default_name,
-            (Some(_), None) => true,
-            (None, Some(_)) => true,
-            (None, None) => false,
-        };
+        // Use CPAL's stable endpoint identity rather than the friendly name. Two
+        // physical endpoints may have the same display name but still need distinct
+        // render sessions when Windows changes the default output.
+        let default_device_id = default_device.as_ref().and_then(|device| device.id().ok());
+        let device_changed = default_output_device_changed(
+            active.as_ref().map(|(device_id, _)| device_id),
+            default_device_id.as_ref(),
+        );
 
         if device_changed {
             // Drop the old stream before opening the new default endpoint.
@@ -82,13 +77,19 @@ fn run_keepalive_worker(receiver: Receiver<KeepaliveEvent>, events: Sender<Keepa
         }
 
         if active.is_none()
-            && let (Some(device), Some(name)) = (default_device, default_name)
+            && let (Some(device), Some(device_id)) = (default_device, default_device_id)
         {
+            let name = device
+                .description()
+                .ok()
+                .map(|description| description.name().to_owned())
+                .unwrap_or_else(|| "default output".to_owned());
+
             match build_keepalive_stream(&device, events.clone()) {
                 Ok(stream) => match stream.play() {
                     Ok(()) => {
                         tracing::info!(device = %name, "Started inaudible Audio-Go render-session keepalive");
-                        active = Some((name, stream));
+                        active = Some((device_id, stream));
                     }
                     Err(error) => {
                         tracing::debug!(%error, device = %name, "Could not start render-session keepalive; retrying");
@@ -108,6 +109,18 @@ fn run_keepalive_worker(receiver: Receiver<KeepaliveEvent>, events: Sender<Keepa
             }
             Err(RecvTimeoutError::Timeout) => {}
         }
+    }
+}
+
+fn default_output_device_changed<T: PartialEq>(
+    active_id: Option<&T>,
+    default_id: Option<&T>,
+) -> bool {
+    match (active_id, default_id) {
+        (Some(active_id), Some(default_id)) => active_id != default_id,
+        (Some(_), None) => true,
+        (None, Some(_)) => true,
+        (None, None) => false,
     }
 }
 
@@ -164,7 +177,7 @@ fn fill_silence_i16(output: &mut [i16]) {
 }
 
 fn fill_silence_u16(output: &mut [u16]) {
-    output.fill(u16::MAX / 2);
+    output.fill(1u16 << 15);
 }
 
 #[cfg(test)]
@@ -186,9 +199,35 @@ mod tests {
     }
 
     #[test]
-    fn u16_keepalive_writes_centered_silence() {
+    fn u16_keepalive_writes_exact_digital_silence() {
         let mut samples = vec![u16::MAX; 960];
         fill_silence_u16(&mut samples);
-        assert!(samples.iter().all(|sample| *sample == u16::MAX / 2));
+        assert!(samples.iter().all(|sample| *sample == 32_768));
+    }
+
+    #[test]
+    fn keepalive_rebuilds_when_default_endpoint_id_changes() {
+        let active_id = "wasapi:endpoint-a";
+        let replacement_id = "wasapi:endpoint-b";
+        assert!(default_output_device_changed(
+            Some(&active_id),
+            Some(&replacement_id)
+        ));
+    }
+
+    #[test]
+    fn keepalive_does_not_rebuild_for_the_same_default_endpoint_id() {
+        let active_id = "wasapi:endpoint-a";
+        let default_id = "wasapi:endpoint-a";
+        assert!(!default_output_device_changed(
+            Some(&active_id),
+            Some(&default_id)
+        ));
+    }
+
+    #[test]
+    fn keepalive_rebuilds_when_default_endpoint_identity_is_unavailable() {
+        let active_id = "wasapi:endpoint-a";
+        assert!(default_output_device_changed(Some(&active_id), None));
     }
 }
