@@ -6,9 +6,9 @@ Development branch: `work/audio-go-integration` · Integration PR: [#2](https://
 
 ## Fast recovery (read in this order)
 
-1. Read `CURRENT_STATUS.md`: current SHA, CI/build evidence, resolved issues, open gaps and next action.
-2. Read active rows in `TASK_TRACKER.md` and matching sections in `BLOCKERS.md`. Skip unrelated history.
-3. Read only the newest dated entry in `SESSION_LOG.md`; newer entries supersede older snapshots.
+1. Read `LATEST_HANDOFF.md`: one-page current SHA, CI state, new fixes, resolved issues and next steps.
+2. Read `CURRENT_STATUS.md` for full current state, then active rows in `TASK_TRACKER.md` and matching sections in `BLOCKERS.md`.
+3. Read only the newest dated entry in `SESSION_LOG.md`; older entries are history, not active work.
 4. Query GitHub again before coding: live branch/PR SHA, CI jobs and artifacts. Inspect the actual source and tests at that SHA. After each commit, verify its tree and every changed file before starting more work.
 5. For anything marked resolved, check its named source/test once. Do not repeat the old investigation unless new evidence contradicts the fix.
 
@@ -34,7 +34,8 @@ Development branch: `work/audio-go-integration` · Integration PR: [#2](https://
 
 ## Memory map
 
-- `CURRENT_STATUS.md`: authoritative current handoff; read every recovery.
+- `LATEST_HANDOFF.md`: concise first-read snapshot; start every recovery here.
+- `CURRENT_STATUS.md`: detailed current handoff and task-by-task status.
 - `TASK_TRACKER.md`: 26 tasks and acceptance still outstanding.
 - `BLOCKERS.md`: unresolved gaps plus an explicit ledger of resolved issues.
 - `TEST_RESULTS.md`: exact-SHA CI/build evidence and physical-device status.
