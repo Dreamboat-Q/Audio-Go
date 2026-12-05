@@ -130,7 +130,10 @@ export class AppEventsController {
             void tauriBridge
               .restartSession({ exclusiveMode: state.settings.exclusiveMode })
               .catch((error) => {
-                console.warn('Failed to restart playback after Android output-route change:', error);
+                console.warn(
+                  'Failed to restart playback after Android output-route change:',
+                  error,
+                );
               });
           }
         }
