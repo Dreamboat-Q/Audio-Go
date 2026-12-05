@@ -54,3 +54,12 @@ Next: finish the #24 route-change compatibility review, deciding whether to upda
 ## Compatibility note
 
 The Android Tauri/frontend layers no longer offer or persist a connection mode. `ConnectReq.mode` remains in the shared wire schema as `Wifi` only to preserve compatibility with existing Windows desktop builds; it cannot select another phone-to-PC path.
+
+## Product-surface cleanup — 2026-12-05
+
+- Root README, architecture, contributor guide and development constraints now describe Windows desktop + Android player, Wi-Fi/LAN-only transport, explicit excluded paths/platforms, and microphone as a deferred later phase.
+- Website About/features/how-it-works/download/FAQ/footer and metadata have been updated for the same scope. It points to this repository's Test Builds workflow; no public stable release has been published from this repository. Source changes are not yet deployed to an external website.
+- GO brand assets replace the old website logos/favicon and Windows MSI/Tauri ICO; Android adaptive icon uses a new GO vector drawable. User-facing app display label is Audio-Go; legacy application ID and install directory remain unchanged to preserve upgrades.
+- Retired ADB packaging and its MSI smoke-test dependency were removed. Unused iOS / Windows Store icon assets and the obsolete demo-image component were removed; license/vendor/source and historical logs remain.
+- A Vue/Vite build job is now included in CI. Do not mark website checks as passed until the exact current branch head has a successful CI run.
+- GitHub branch protections and repository About description remain manual GitHub Settings actions; current repository connector permissions did not allow changing those metadata settings.
