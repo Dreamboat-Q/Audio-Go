@@ -142,12 +142,21 @@ impl AudioService {
                 }
             }
 
+            let Some(latest_info) = self.session.session_info().await else {
+                self.output_route_restart_pending.store(false, Ordering::Release);
+                last_restart = None;
+                continue;
+            };
+            if !latest_info.is_playing {
+                continue;
+            }
+
             if !self.output_route_restart_pending.swap(false, Ordering::AcqRel) {
                 continue;
             }
 
             last_restart = Some(tokio::time::Instant::now());
-            if let Err(error) = self.restart_session(info.exclusive_mode).await {
+            if let Err(error) = self.restart_session(latest_info.exclusive_mode).await {
                 self.output_route_restart_pending.store(true, Ordering::Release);
                 tracing::warn!("[AudioService] Output-route playback rebuild failed: {error}");
             }
@@ -741,6 +750,7 @@ mod tests {
         let info = SessionInfo {
             exclusive_mode: false,
             exclusive_granted: false,
+            is_playing: true,
             bitrate: None,
             jitter_config: JitterConfig::default(),
             target_ip: None,
@@ -948,6 +958,7 @@ mod tests {
         let session = Arc::new(MockSessionManager::new().with_session_info(SessionInfo {
             exclusive_mode: false,
             exclusive_granted: false,
+            is_playing: true,
             bitrate: Some(128000),
             jitter_config: JitterConfig::default(),
             target_ip: Some("192.168.1.5".parse().unwrap()),
