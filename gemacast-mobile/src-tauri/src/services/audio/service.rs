@@ -507,6 +507,9 @@ impl AudioService {
     }
 
     pub async fn set_volume(&self, linear: f32) -> Result<(), String> {
+        if !linear.is_finite() || linear < 0.0 {
+            return Err("Playback gain must be finite and non-negative".to_string());
+        }
         let effective = {
             let mut mix = self.volume_mix.lock().unwrap();
             mix.user_gain = linear;

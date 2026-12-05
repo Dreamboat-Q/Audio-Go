@@ -25,7 +25,9 @@ impl VolumeMix {
     pub fn update_pc_state(&mut self, state: Option<(f32, bool)>) {
         match state {
             Some((level, muted)) => {
-                self.pc_level = Some(level);
+                // Treat malformed remote values as an unknown PC level instead of
+                // allowing NaN/Infinity to poison the effective output gain.
+                self.pc_level = level.is_finite().then(|| level.clamp(0.0, 1.0));
                 self.pc_muted = muted;
             }
             None => {
@@ -60,8 +62,7 @@ impl VolumeController {
     ) {
         let effective = {
             let mut mix = volume_mix.lock().unwrap();
-            mix.pc_level = Some(level);
-            mix.pc_muted = muted;
+            mix.update_pc_state(Some((level, muted)));
             mix.match_pc.then(|| mix.effective())
         };
 
@@ -179,6 +180,57 @@ mod tests {
             pc_muted: false,
         };
         assert_eq!(mix.effective(), 0.5);
+    }
+
+    #[test]
+    fn non_finite_pc_level_is_treated_as_unknown_not_nan_gain() {
+        for invalid in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            let mut mix = VolumeMix {
+                user_gain: 0.8,
+                match_pc: true,
+                pc_level: None,
+                pc_muted: false,
+            };
+
+            mix.update_pc_state(Some((invalid, false)));
+
+            assert_eq!(mix.pc_level, None);
+            assert_eq!(mix.effective(), 0.8);
+        }
+    }
+
+    #[test]
+    fn non_finite_pc_level_still_preserves_a_real_pc_mute() {
+        let mut mix = VolumeMix {
+            user_gain: 0.8,
+            match_pc: true,
+            pc_level: None,
+            pc_muted: false,
+        };
+
+        mix.update_pc_state(Some((f32::NAN, true)));
+
+        assert_eq!(mix.pc_level, None);
+        assert_eq!(mix.effective(), 0.0);
+        assert!(mix.pc_muted);
+    }
+
+    #[test]
+    fn pc_handshake_level_is_clamped_before_it_enters_the_mix() {
+        let mut mix = VolumeMix {
+            user_gain: 0.8,
+            match_pc: true,
+            pc_level: None,
+            pc_muted: false,
+        };
+
+        mix.update_pc_state(Some((1.5, false)));
+        assert_eq!(mix.pc_level, Some(1.0));
+        assert_eq!(mix.effective(), 0.8);
+
+        mix.update_pc_state(Some((-0.5, false)));
+        assert_eq!(mix.pc_level, Some(0.0));
+        assert_eq!(mix.effective(), 0.0);
     }
 
     #[test]
