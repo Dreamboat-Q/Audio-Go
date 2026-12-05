@@ -636,7 +636,9 @@ mod tests {
             }
         )));
         assert!(
-            calls.iter().any(|call| matches!(call, SessionCall::StartWsClient)),
+            calls
+                .iter()
+                .any(|call| matches!(call, SessionCall::StartWsClient)),
             "restarting playback must recreate the WebSocket control task"
         );
         assert!(platform.take_calls().iter().any(|call| matches!(
