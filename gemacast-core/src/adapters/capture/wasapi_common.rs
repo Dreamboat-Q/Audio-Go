@@ -707,9 +707,7 @@ mod tests {
 
         #[test]
         fn should_reject_unknown_extensible_subformats_instead_of_decoding_them_as_pcm() {
-            let unknown = windows::core::GUID::from_u128(
-                0x00000002_0000_0010_8000_00aa00389b71,
-            );
+            let unknown = windows::core::GUID::from_u128(0x00000002_0000_0010_8000_00aa00389b71);
             let ext = extensible_format(WAVEFORMATEXTENSIBLE_EXTENSION_SIZE, unknown);
 
             assert!(matches!(
