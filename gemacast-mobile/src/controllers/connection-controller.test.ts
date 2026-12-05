@@ -86,6 +86,10 @@ describe('connectToStreamer', () => {
     expect(result.ok).toBe(true);
     const call = invokeCalls.find((c) => c.cmd === 'apply_playback_settings');
     expect(call?.args).toEqual({ gainDb: -6, matchPcVolume: true });
+    const connectIndex = invokeCalls.findIndex((c) => c.cmd === 'connect_to_streamer');
+    const settingsIndex = invokeCalls.findIndex((c) => c.cmd === 'apply_playback_settings');
+    expect(settingsIndex).toBeGreaterThanOrEqual(0);
+    expect(settingsIndex).toBeLessThan(connectIndex);
   });
 
   it('restores unity gain and matching-off after settings changed while disconnected', async () => {

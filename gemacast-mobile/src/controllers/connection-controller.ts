@@ -90,6 +90,18 @@ export class ConnectionController {
         customBitrateKbps: settings.customBitrateKbps,
       };
 
+      // Seed the backend's in-memory mix before the output stream is created.
+      // This restores persisted gain/matching on app-open and link-loss reconnect,
+      // and ensures initial_volume uses the user's actual saved playback settings.
+      try {
+        await tauriBridge.applyPlaybackSettings({
+          gainDb: settings.gainDb,
+          matchPcVolume: settings.matchPcVolume,
+        });
+      } catch (e) {
+        console.warn('Failed to seed playback volume settings before connect:', e);
+      }
+
       await connectWithRetry(args, 0, 300);
 
       tauriBridge
@@ -117,16 +129,6 @@ export class ConnectionController {
         .getNetworkLinkPair()
         .then((pair) => store.getState().setNetworkLinkPair(pair))
         .catch((e) => console.warn('Failed to fetch network link pair:', e));
-
-      const playbackSettings = store.getState().settings;
-      try {
-        await tauriBridge.applyPlaybackSettings({
-          gainDb: playbackSettings.gainDb,
-          matchPcVolume: playbackSettings.matchPcVolume,
-        });
-      } catch (e) {
-        console.warn('Failed to restore playback volume settings:', e);
-      }
 
       return ok(true);
     } catch (e) {
