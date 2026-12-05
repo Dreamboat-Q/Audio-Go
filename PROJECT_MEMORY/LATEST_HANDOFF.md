@@ -3,7 +3,7 @@
 Updated: 2026-12-05  
 Repo: `Dreamboat-Q/AudioGo`  
 Branch: `work/audio-go-integration` · PR #2 (open Draft)  
-PR head: `747166cf66ed88ac8054c5eca23e52a33cd6edfa` (documentation-only)  
+PR head: `08efc38d0278992000b270dd29e48411df92563d` (documentation-only)  
 Latest application-code SHA: `b66ba1873ecfcb77caf65f92445a4b7776e24977`
 
 ## First-release scope
