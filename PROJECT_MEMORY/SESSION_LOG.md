@@ -175,3 +175,42 @@ Continue non-microphone work. Verify Wi-Fi/AP/hotspot/cellular transitions on a 
 - Start task #18: add a reproducible Opus frame-duration benchmark (2.5/5/10/20 ms) measuring encode CPU/time, packet size, packets per second and estimated UDP overhead. Do not change production frame duration without measured evidence.
 - Follow with #24 Android route-change detection gap and #25 hardware resampling/clock-drift validation.
 - Keep microphone work deferred until every non-microphone task and the coordinated Windows + Android playback acceptance pass are complete.
+
+
+## 2026-12-05 — GitHub recovery, #18 reconciliation, Android route-change implementation and long-run diagnosis
+
+### Repository recovery / actual state
+
+- Followed PROJECT_MEMORY/START_HERE.md on work/audio-go-integration and read CURRENT_STATUS.md, REQUIREMENTS.md, TASK_TRACKER.md, DECISIONS.md, CHANGELOG.md, TEST_RESULTS.md, BLOCKERS.md, and the latest SESSION_LOG.md.
+- Verified main = 6f49a5b5686f00f4af9000dff4280dee07767bea. The development branch was work/audio-go-integration; its validated application-source SHA is now 3ff1e250feae25050f1931b184e953c287223a4b.
+- PR #2 remains open Draft targeting main; PR #4 remains a separate Draft on work/audio-go-adaptive and must not be merged wholesale.
+- At recovery, memory incorrectly said #18 was the next task. Actual source/history already had the 2.5/5/10/20 ms Opus benchmark, its Windows CI step, the results document and a completed CI run. Tracker and blocker entries were stale; source/history took precedence.
+- GitHub connector cannot report a local working tree. No local Audio-Go checkout was mounted in this execution environment, so local uncommitted modifications remain unknown.
+
+### #18 latency benchmark reconciliation
+
+- Confirmed the benchmark implementation and its Windows CI results. Encoder-only results do not include capture buffer, sender pacing, jitter residence, decoder or final audio path.
+- Kept production at 10 ms because packet pacing, loss/PLC sequence accounting, PCM chunk reassembly and decoder buffering use the same fixed 10 ms unit.
+- Retained 2.5/5 ms as future experimental lower-packetization candidates rather than removing them or promoting them without full-path compatibility and device evidence. No production frame-size change was made.
+
+### #24 source changes
+
+- Commit c111242e86885597d9f32491323f0c7f11a5d90f added Android output-device inventory tracking to GemaCastService, a 350 ms debounce, a silent internal OUTPUT_ROUTE_CHANGED command, pause/resume deferral, unregister/cleanup, a TypeScript handler reusing tauriBridge.restartSession, and four Kotlin/JVM tracker tests.
+- Commit 3ff1e250feae25050f1931b184e953c287223a4b fixed Prettier formatting only; it is the fully validated application-source SHA.
+- No microphone code or user-visible state UI was changed.
+- Remaining limit: an active-route switch among already available devices may not change the AudioManager device inventory. API 37 adds an AAudio routing-changed callback; project currently compiles with API 36 and uses Rust oboe 0.6.1. A full API-37 callback needs newer SDK/NDK plus a native Oboe/Rust bridge. Current change is partial coverage, not complete route observability.
+
+### Long-running work diagnosis
+
+- The latest workflow before this recovery completed at 2026-12-05 01:23 (UTC+08). The repository then had no further source commit until this session; this is the last GitHub-recorded activity, not proof of the precise moment the previous chat execution stopped.
+- ci.yml runs validation on pushes to main, PRs to main and manual dispatch; test-builds.yml builds on integration-branch pushes and manual dispatch. No schedule, coding-agent job or workflow exists that writes the next task.
+- A completed CI/build does not restart a ChatGPT coding turn. The chat execution is not a persistent background coding daemon. A future long session must checkpoint code and memory, then explicitly resume from the repository.
+- ci.yml uses cancel-in-progress=true on same-ref concurrency. The first CI run on c111242e was cancelled after the formatting-only follow-up 3ff1e250 superseded it. The later CI on 3ff1e250 completed successfully. This cancellation behaviour affects validation runs, not whether feature coding continues.
+
+### Validation evidence — application source SHA 3ff1e250feae25050f1931b184e953c287223a4b
+
+- CI Validation 47471358204: success — Frontend, Rust dependency audit, Android backend, Windows backend and aggregate CI job all succeeded.
+- Test Builds 47471352440: success — Windows x64 build, Android arm64 debug APK, and Opus frame benchmark all succeeded.
+- Artifacts: Windows 15912068352; Android 15912056602; benchmark 15912485515.
+- These are automated test/build results only. No physical Windows/Android device acceptance occurred.
+- Next concrete action: continue #24 by evaluating an API-37/native Oboe routing callback upgrade without disturbing API-26–36 support; if that integration is disproportionate, document the bounded fallback and proceed to the remaining non-microphone acceptance plan for #25/#26.
