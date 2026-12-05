@@ -7,11 +7,11 @@ Repository: `Dreamboat-Q/AudioGo` · Branch: `work/audio-go-integration` · PR #
 
 | Item | Value |
 |---|---|
-| Current branch head | `a6e2c2c10fdc25f102a33b74e0d47a4a8ce9aaa6` |
-| Current application-code SHA | `a6e2c2c10fdc25f102a33b74e0d47a4a8ce9aaa6` |
+| Last application-code commit | `0f4e03217d658c69b684f1d8181ac06a8bdd03d2` |
+| Current branch head | Re-query GitHub ref on every recovery; the branch may advance with documentation-only commits |
 | Main head | `6f49a5b5686f00f4af9000dff4280dee07767bea` |
-| Current CI Validation | Run `47503627155`, pending at reconciliation |
-| Current Test Builds | Run `47503621894`, in progress at reconciliation |
+| Current CI Validation | Run `47504064781` on `0f4e032`, in progress at reconciliation |
+| Current Test Builds | Run `47504061473` on `0f4e032`, in progress at reconciliation |
 | Last complete green CI / builds | Runs `47503014732` / `47503009705` on `f8bf5c3` (docs-only head; app source unchanged from `0d5a335`) |
 | Physical Windows/Android acceptance | Not performed / no device evidence |
 | Local working tree | Unknown; GitHub connector cannot inspect local uncommitted files |

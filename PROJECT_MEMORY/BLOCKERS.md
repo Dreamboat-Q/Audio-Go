@@ -1,6 +1,6 @@
 # Active blockers and next actions
 
-Last reconciled: 2026-12-05 · Branch head: `a6e2c2c10fdc25f102a33b74e0d47a4a8ce9aaa6`
+Last reconciled: 2026-12-05 · Last application-code SHA: `0f4e03217d658c69b684f1d8181ac06a8bdd03d2`
 
 ## #24 — Output-route recovery
 
@@ -24,7 +24,7 @@ Last reconciled: 2026-12-05 · Branch head: `a6e2c2c10fdc25f102a33b74e0d47a4a8ce
 - **Capture-thread input allocation:** `remainder` had only ~two FFT blocks of capacity but the API accepts a ring-sized input packet; `extend_from_slice` could allocate during capture. Now capacity is maximum design-bound samples plus one partial FFT block (checked arithmetic). Test: `should_not_grow_staging_or_output_buffers_on_a_full_ring_packet`.
 - **Unknown format misdecode:** parser treated every non-float WAVEFORMATEXTENSIBLE GUID as PCM. It now accepts only the PCM and IEEE-float subformats / legacy tags, rejecting unsupported tags and incomplete extensions. Tests cover PCM acceptance, unsupported GUID and truncated extension.
 - Existing channel-mask-aware downmix and sample-rate conversion remain intact.
-- Current CI Validation `47503627155` pending; Test Builds `47503621894` in progress at this note. Do not claim green until these or newer exact-SHA runs pass.
+- CI on `a6e2c2c` failed before backend tests at Rustfmt only: a test GUID constructor was wrapped over three lines, but rustfmt requires one line. Fixed in `0f4e032`. Current CI Validation `47504064781` and Test Builds `47504061473` target the fixed `0f4e032` source; both were in progress at the handoff note. Do not claim green until they complete.
 - Physical driver layouts, clock drift and audible quality still need the unified Windows acceptance pass.
 
 ## #26 and remaining non-microphone acceptance

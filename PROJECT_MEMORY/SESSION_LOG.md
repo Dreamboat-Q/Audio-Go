@@ -312,3 +312,10 @@ Continue non-microphone work. Verify Wi-Fi/AP/hotspot/cellular transitions on a 
 1. Finish current-SHA CI/build and fix any failures.
 2. Review #26 lifecycle edges and remaining non-microphone gates.
 3. Perform one combined Windows + Android physical playback acceptance after non-microphone automation stabilizes. Microphone remains last.
+
+
+## 2026-12-05 — CI Rustfmt failure found and fixed
+
+- Current parser-hardening commit `a6e2c2c` failed CI at the first `cargo fmt --check` step on both Android and Windows. The logs showed one exact formatter diff in `wasapi_common.rs`: rustfmt required the unknown GUID constructor on a single line. Because formatting stopped each backend job, Clippy and backend tests were **skipped**, not failed.
+- Applied the exact rustfmt layout in commit `0f4e03217d658c69b684f1d8181ac06a8bdd03d2` (only `wasapi_common.rs` changed). Re-fetched the file and verified its blob SHA after commit.
+- New CI Validation `47504064781` and Test Builds `47504061473` target `0f4e032`; both were in progress at this handoff. Do not close #25 until those runs finish with success.
