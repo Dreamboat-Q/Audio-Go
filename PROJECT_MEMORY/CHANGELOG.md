@@ -104,3 +104,15 @@
 - No physical-device acceptance was performed. Microphone work was not started.
 
 Historical note: earlier entries describing alternate wired/TCP encoder paths refer to superseded code; those paths are not part of the current supported application.
+
+
+## 2026-12-05 — Android output-device inventory change recovery (#24)
+
+- Added a Kotlin AudioDeviceCallback in GemaCastService for output sink additions/removals, with a 350 ms debounce and a sorted device snapshot tracker.
+- During active playback, the service sends the internal OUTPUT_ROUTE_CHANGED command; the frontend silently restarts the playback session using the existing exclusive-mode setting. While paused, it defers the rebuild until playback resumes. Stop/destroy paths clear pending work and unregister the callback.
+- Added four JVM unit tests for initial snapshot, ordering stability, add/remove and device identity changes.
+- No microphone code, user-visible playback state, mute indicator, tray prompt, toast or app-authored notification was added.
+- Code commit: c111242e86885597d9f32491323f0c7f11a5d90f; formatting-only follow-up: 3ff1e250feae25050f1931b184e953c287223a4b.
+- Final CI on SHA 3ff1e250feae25050f1931b184e953c287223a4b: run 47471358204 success. Final Test Builds on the same SHA: run 47471352440 success.
+- Artifacts: Windows 15912068352, Android 15912056602, Opus benchmark 15912485515.
+- Scope limitation: Android API-26–36 device inventory callbacks do not guarantee detection of a routed-device switch when the available output set remains unchanged. API-37 AAudio routing callback requires a future SDK/NDK + Oboe/Rust bridge update. Physical route acceptance remains open.
