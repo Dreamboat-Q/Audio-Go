@@ -1,11 +1,21 @@
 # Audio-Go — project memory entry
 
 Last reconciled: 2026-12-05
-Latest validated application-code SHA: `3ff1e250feae25050f1931b184e953c287223a4b`
-Repository: https://github.com/Dreamboat-Q/Audio-Go
+Latest fully green CI application-code SHA: `d96f6a3428164d8ee29b732fe9b780fbb453a23e`
+Repository: https://github.com/Dreamboat-Q/AudioGo
 Primary development branch: `work/audio-go-integration`
-Primary integration PR: [#2](https://github.com/Dreamboat-Q/Audio-Go/pull/2)
+Primary integration PR: [#2](https://github.com/Dreamboat-Q/AudioGo/pull/2)
 Separate adaptive PR: [#4](https://github.com/Dreamboat-Q/Audio-Go/pull/4), still targets `main`; do not merge wholesale.
+
+## Latest repository checkpoint — 2026-12-05
+
+- Canonical repository URL is `Dreamboat-Q/AudioGo`; the old `Audio-Go` URL redirects here.
+- Integration branch head: `80eb76020e33f9a947eaeb5bf0b43506ddd2f053`.
+- Latest fully green CI remains run `47482929343` on `d96f6a3428164d8ee29b732fe9b780fbb453a23e`.
+- Test Builds on `69d3dc145892a5763cae32d72b6253ea9f82a5e2` (run `47492169240`) passed Windows x64 and Android arm64 package builds. CI `47492173600` has front-end, Android, dependency and website jobs passed; Windows backend was still running at checkpoint.
+- Current head `80eb76020e33f9a947eaeb5bf0b43506ddd2f053` restores the WebSocket control channel after local Android route-triggered playback rebuild. CI run `47492456531` and Test Builds run `47492452352` are pending/in progress; no pass is claimed.
+- PR #2 remains open Draft against `main`. `Protect main` is Active and targets only `refs/heads/main`; its saved rules match the requested protection configuration.
+- Logo assets were replaced in the integration branch. Windows and Android package builds passed on the previous route-change code SHA; device-level icon appearance remains unverified.
 
 ## Hard product requirements
 

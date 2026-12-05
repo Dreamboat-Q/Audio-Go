@@ -1,19 +1,19 @@
 # Current project status
 
 Last reconciled: 2026-12-05
-Repository: `Dreamboat-Q/Audio-Go`
+Repository: `Dreamboat-Q/AudioGo`
 
 ## Verified GitHub snapshot
 
 | Item | Current value |
 |---|---|
 | Main | `6f49a5b5686f00f4af9000dff4280dee07767bea` |
-| Integration branch | `work/audio-go-integration`, latest validated application-code SHA `3ff1e250feae25050f1931b184e953c287223a4b` |
-| Integration PR | [#2](https://github.com/Dreamboat-Q/Audio-Go/pull/2), open draft, base `main`; validated source head `3ff1e250feae25050f1931b184e953c287223a4b` |
+| Integration branch | `work/audio-go-integration`, current head `80eb76020e33f9a947eaeb5bf0b43506ddd2f053`; latest fully green CI SHA `d96f6a3428164d8ee29b732fe9b780fbb453a23e` |
+| Integration PR | [#2](https://github.com/Dreamboat-Q/AudioGo/pull/2), open draft, base `main`; current head `80eb76020e33f9a947eaeb5bf0b43506ddd2f053` |
 | Adaptive branch | `work/audio-go-adaptive`, SHA `87e3e6eaa8265c080b788fda25ca04dabbd82cb0` |
 | Adaptive PR | [#4](https://github.com/Dreamboat-Q/Audio-Go/pull/4), open draft, base `main`; do not merge wholesale |
-| Latest CI Validation | Run `47471358204`, SHA `3ff1e250feae25050f1931b184e953c287223a4b`, success |
-| Latest Test Builds | Run `47471352440`, same SHA, success |
+| Latest fully green CI Validation | Run `47482929343`, SHA `d96f6a3428164d8ee29b732fe9b780fbb453a23e`, success |
+| Latest successful Test Builds | Run `47492169240`, SHA `69d3dc145892a5763cae32d72b6253ea9f82a5e2`, success; current head Test Builds `47492452352` pending |
 | Windows test artifact | `Audio-Go-Windows-x64-test`, ID `15912068352`, 5,464,177 bytes |
 | Android test artifact | `Audio-Go-Android-arm64-debug-test`, ID `15912056602`, 72,029,990 bytes |
 | Opus benchmark artifact | `Audio-Go-Opus-frame-benchmark`, ID `15912485515`, 1,355 bytes |
@@ -21,6 +21,10 @@ Repository: `Dreamboat-Q/Audio-Go`
 | Local working tree | Cannot be verified through the GitHub connector |
 
 ## Current cross-cutting gate
+
+**Current integration head:** `80eb76020e33f9a947eaeb5bf0b43506ddd2f053`. Run `47492456531` (CI Validation) and `47492452352` (Test Builds) are pending/in progress for this exact SHA. On preceding SHA `69d3dc1`, Test Builds `47492169240` passed Windows x64 and Android arm64 packages; CI `47492173600` passed Frontend Checks (including Prettier/TypeScript/Bun tests), Android backend, dependency audit and Website Checks, while Windows backend was still running at checkpoint. The previous failed CI on `3304b6b` was only the Prettier step; commit `69d3dc1` corrected it.
+
+
 
 **Wireless-only platform/transport cleanup: source changes complete; CI and both test builds passed on the current validated application SHA.** Work performed:
 - Removed mobile/frontend/Tauri connection-mode selection and persisted mode state; network state now exposes Wi-Fi/LAN availability as a boolean.
@@ -43,12 +47,12 @@ The exact validated SHA 3ff1e250feae25050f1931b184e953c287223a4b passed frontend
 - #25: source implementation and synthetic tests are present. Windows WASAPI decodes/downmixes non-stereo input and resamples non-48 kHz rates to 48 kHz stereo; hardware clock drift, driver-specific capture quality and physical endpoint behaviour remain unverified.
 - #26: background playback service implementation exists; screen-off, Doze, vendor battery and process-death behavior remain unverified.
 
-Next: finish the #24 route-change compatibility review, deciding whether to update the Android API/NDK and native Oboe/Rust bridge for API-37 routed-device callbacks or retain the current API-26–36 device-inventory fallback. Then continue the final non-microphone acceptance preparation for #25/#26 and the unified Windows + Android playback session. Keep microphone work deferred.
+Next: validate the current WebSocket-restoration fix `80eb760`. #24 now rebuilds Android playback locally on Oboe device-unavailable and re-establishes the PC control WebSocket after session recreation. Remaining #24 gaps: event dispatch still flows through the Tauri frontend listener (background/Activity-removed handling is not accepted), Android API-26–36 inventory callbacks cannot observe every same-device-set active route switch, and the API-37 AAudio callback is not exposed by the pinned Rust Oboe 0.6.1 crate. Then continue the final non-microphone acceptance preparation for #25/#26 and the unified Windows + Android playback session. Keep microphone work deferred.
 
 ## Progress estimate
 
 - 26 numbered tasks total; active numbered task is #24 (Android output-route coverage).
-- #24 current stage: about 75% complete. Device add/remove fallback, IPC restart path, four tracker tests, CI and both platform builds are complete; same-device-set system rerouting and coordinated hardware acceptance remain. Estimate 2–4 focused hours for the next implementation/review checkpoint, with uncertainty around API/NDK integration.
+- #24 current stage: roughly 85% source coverage complete. Device add/remove fallback, local Oboe disconnect recovery, duplicate-restart coordinator, WebSocket restoration and related regression tests are in source. `69d3dc1` package builds passed; `80eb760` validation is pending. Background event dispatch, same-device-set system rerouting and coordinated hardware acceptance remain. Estimate 2–4 focused hours for the next implementation/review checkpoint, with uncertainty around API/NDK integration.
 - Whole non-microphone project: approximately 1–2 focused development days plus one coordinated Windows + Android playback acceptance session (allow roughly 2–4 hours for the session and follow-up fixes). Device/vendor-specific route, Doze and audio endpoint behaviour are the largest uncertainties. Microphone work remains excluded and deferred.
 
 ## Compatibility note

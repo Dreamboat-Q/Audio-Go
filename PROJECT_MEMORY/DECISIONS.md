@@ -59,3 +59,12 @@ Last reconciled: 2026-12-05
 - GitHub Actions in this repository validate commits and produce builds; they do not create subsequent code changes or keep a coding agent alive after a conversation turn ends.
 - ci.yml has same-ref concurrency with cancel-in-progress enabled. A newer push may cancel an older PR validation. Batch coherent code changes and avoid mid-run pushes unless required to fix a real issue.
 - Use atomic code + memory checkpoints and record the next concrete action, exact SHA, CI/build run IDs and artifact IDs. Never describe workflow completion as automatic development continuation.
+
+
+## 2026-12-05 — Android route rebuild control-channel preservation
+
+- The route-rebuild path calls `AudioService::restart_session()`, which delegates to `TokioSessionManager::start_session()`. That manager tears down the previous session and aborts its tracked WebSocket task before creating the new audio stream.
+- The previous route handler did not call `establish_websocket()` again. This could restore audio while silently leaving PC volume/mute updates and the control channel disconnected.
+- Commit `80eb76020e33f9a947eaeb5bf0b43506ddd2f053` now preserves the prior session's target IP/device ID and starts a new WebSocket control task after the local playback session rebuild succeeds. Added a Rust service test asserting the control task is restarted.
+- CI Validation `47492456531` and Test Builds `47492452352` were pending/in progress on the exact commit at checkpoint.
+- Remaining #24 risks: Android service route events are still relayed through a Tauri `service-command` event and JS listener; behaviour with the Activity/WebView removed has not been accepted. The API-37 AAudio routing callback is not exposed by the current Rust `oboe` 0.6.1 binding.
