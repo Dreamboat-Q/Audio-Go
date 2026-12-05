@@ -1,6 +1,6 @@
 # Active blockers and next actions
 
-Last reconciled: 2026-12-05 · Last application-code SHA: `0f4e03217d658c69b684f1d8181ac06a8bdd03d2`
+Last reconciled: 2026-12-05 · Last application-code SHA: `62b2b5fbef0bb1fbab62eda610773eca8eb85b19`
 
 ## #24 — Output-route recovery
 
@@ -23,13 +23,14 @@ Last reconciled: 2026-12-05 · Last application-code SHA: `0f4e03217d658c69b684f
 ### Fixed in current source; CI pending
 - **Capture-thread input allocation:** `remainder` had only ~two FFT blocks of capacity but the API accepts a ring-sized input packet; `extend_from_slice` could allocate during capture. Now capacity is maximum design-bound samples plus one partial FFT block (checked arithmetic). Test: `should_not_grow_staging_or_output_buffers_on_a_full_ring_packet`.
 - **Unknown format misdecode:** parser treated every non-float WAVEFORMATEXTENSIBLE GUID as PCM. It now accepts only the PCM and IEEE-float subformats / legacy tags, rejecting unsupported tags and incomplete extensions. Tests cover PCM acceptance, unsupported GUID and truncated extension.
+- **Capture discontinuity left stale filter state — now fixed:** WASAPI GetBuffer returned flags, but DATA_DISCONTINUITY was not handled even though CaptureResampler::reset() existed. The packet path now resets the converter before processing a discontinuous packet. `resets_resampler_only_when_wasapi_reports_data_discontinuity` proves a SILENT-only packet does not reset, and output after a discontinuity matches a newly constructed resampler.
 - Existing channel-mask-aware downmix and sample-rate conversion remain intact.
-- CI on `a6e2c2c` failed before backend tests at Rustfmt only: a test GUID constructor was wrapped over three lines, but rustfmt requires one line. Fixed in `0f4e032`. Current CI Validation `47504064781` and Test Builds `47504061473` target the fixed `0f4e032` source; both were in progress at the handoff note. Do not claim green until they complete.
+- CI on `a6e2c2c` failed before backend tests at Rustfmt only; a GUID constructor's line wrapping was corrected in `0f4e032`. CI on `0f4e032` has Android backend success and was running Windows Volume Reader Tests; Windows and Android builds succeeded. Current CI Validation `47504422456` and Test Builds `47504419299` target the new discontinuity fix in `62b2b5f`; do not claim green until they complete.
 - Physical driver layouts, clock drift and audible quality still need the unified Windows acceptance pass.
 
 ## #26 and remaining non-microphone acceptance
 
-- Android foreground-service playback and wake/Wi-Fi lock path exist. Screen-off, Doze and OEM battery policy still need device validation. `START_NOT_STICKY` does not guarantee process-death restart.
+- Android foreground-service playback and wake/Wi-Fi lock path exist. Source review found no code change justified: Activity unbind/recents swipe does not stop the started foreground service; explicit pause/stop releases locks. Screen-off, Doze and OEM battery policy still need device validation. `START_NOT_STICKY` does not guarantee process-death restart.
 - Tasks #1–#7 and #19–#23 have source/automated coverage; physical gain/mute/keepalive, latency calibration, congested Wi-Fi, reconnect, loss/reordering, AP/hotspot and route tests remain.
 
 ## #18 — frame tuning held

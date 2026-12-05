@@ -7,16 +7,16 @@ Repository: `Dreamboat-Q/AudioGo` · Branch: `work/audio-go-integration` · PR #
 
 | Item | Value |
 |---|---|
-| Last application-code commit | `0f4e03217d658c69b684f1d8181ac06a8bdd03d2` |
+| Last application-code commit | `62b2b5fbef0bb1fbab62eda610773eca8eb85b19` |
 | Current branch head | Re-query GitHub ref on every recovery; the branch may advance with documentation-only commits |
 | Main head | `6f49a5b5686f00f4af9000dff4280dee07767bea` |
-| Current CI Validation | Run `47504064781` on `0f4e032`, in progress at reconciliation |
-| Current Test Builds | Run `47504061473` on `0f4e032`, in progress at reconciliation |
+| Current CI Validation | Run `47504422456` on `62b2b5f`, pending at reconciliation |
+| Current Test Builds | Run `47504419299` on `62b2b5f`, in progress at reconciliation |
 | Last complete green CI / builds | Runs `47503014732` / `47503009705` on `f8bf5c3` (docs-only head; app source unchanged from `0d5a335`) |
 | Physical Windows/Android acceptance | Not performed / no device evidence |
 | Local working tree | Unknown; GitHub connector cannot inspect local uncommitted files |
 
-Previous green validation covered Frontend, Windows, Android/JVM, Rust dependency audit and Vue/Vite website checks. The previous successful test-build run produced Windows x64 and Android arm64 packages. Those results do **not** validate the new application changes at `a6e2c2c10fdc25f102a33b74e0d47a4a8ce9aaa6`; current CI/build runs above must finish first.
+Previous green validation on `be048be` covered all frontend, Windows, Android/JVM, dependency-audit and website checks plus Windows/Android package builds, but predated the WASAPI parser and discontinuity changes. CI on `a6e2c2c` failed at Rustfmt only; the exact formatting was corrected in `0f4e032`. CI on `0f4e032` passed Android backend checks and was at Windows Volume Reader Tests; its Windows/Android builds succeeded. Current CI/build runs above target the newer discontinuity fix at `62b2b5f` and must finish before declaring #25 green.
 
 Adaptive PR #4 remains separate Draft work; do not merge it wholesale. PR #2 remains the active integration line.
 
@@ -46,24 +46,25 @@ Adaptive PR #4 remains separate Draft work; do not merge it wholesale. PR #2 rem
 
 - **Input staging real-time allocation:** `CaptureResampler::remainder` previously reserved only about two processing chunks although a call could contain a full capture-ring-sized packet. A large packet could grow the Vec on the capture thread. It now reserves the design-bound packet plus one partial FFT block, using checked arithmetic. Regression test: `should_not_grow_staging_or_output_buffers_on_a_full_ring_packet`.
 - **Unsupported WASAPI formats silently decoded as PCM:** the parser previously treated every non-float extensible GUID as integer PCM, including unknown subformats and truncated extensions. It now explicitly accepts only PCM / IEEE-float legacy tags and PCM / IEEE-float extensible GUIDs, and rejects unknown or short formats. Tests include PCM acceptance, unknown GUID rejection and short-extension rejection.
+- **WASAPI data discontinuity did not reset interpolation history:** GetBuffer flags were read, but only SILENT was handled; DATA_DISCONTINUITY was ignored even though CaptureResampler::reset() existed. The capture path now resets the resampler before processing a packet marked DATA_DISCONTINUITY. Regression test `resets_resampler_only_when_wasapi_reports_data_discontinuity` proves SILENT alone does not reset, and post-discontinuity output matches a fresh resampler.
 - Existing channel-mask-aware downmix and non-48 kHz to 48 kHz stereo resampling remain in place; native 48 kHz stereo bypasses conversion.
 
-Remaining #25 acceptance: complete the current Windows/Android CI and package builds; later validate real driver layouts, clock drift and audible quality on Windows hardware in the unified device pass.
+Remaining #25 acceptance: complete CI/builds on `62b2b5f`; later validate real driver layouts, clock drift and audible quality on Windows hardware in the unified device pass.
 
 ## Other work
 
-- **#26 background playback:** Android foreground-service playback, wake/Wi-Fi locks and recents-swipe independence are implemented. Screen-off, Doze and vendor battery-policy checks remain. `START_NOT_STICKY` does not guarantee process-death restart.
+- **#26 background playback:** lifecycle source review found no evidence-backed code defect requiring a change: started foreground service remains independent of Activity unbinding/recents swipe; playback owns partial wake lock and Wi-Fi lock, and explicit stop releases them. Screen-off, Doze and vendor battery-policy checks remain. `START_NOT_STICKY` does not guarantee process-death restart; do not conflate this with recents-swipe survival.
 - **#1–#7, #19–#20, #22–#23:** source and automated coverage exist; remaining checks are physical Windows/Android volume/mute, keepalive, latency calibration, congested Wi-Fi, reconnect, packet loss, AP/hotspot and network switching.
 - **#18:** encoder benchmark exists; production remains 10 ms. Do not change packetization on encoder-only results.
 - **#8–#17 and #21:** intentionally deferred microphone phase.
 
 ## Next sequence
 
-1. Finish CI/build validation of `a6e2c2c10fdc25f102a33b74e0d47a4a8ce9aaa6`; fix any failures before moving on.
-2. Review #26 lifecycle edges and remaining non-microphone automated gates.
+1. Finish CI/build validation of `62b2b5fbef0bb1fbab62eda610773eca8eb85b19`; fix any failures before moving on.
+2. Finish the non-microphone automated gates; #26 code review is complete, device acceptance remains.
 3. After code and automated gates are stable, run one coordinated Windows + Android physical playback acceptance covering volume/mute, routes, background, reconnect, network changes and perceived latency.
 4. Microphone work remains last.
 
 ## Estimate
 
-Active implementation task: **#25** — two evidence-backed source fixes are committed; automated validation is pending, hardware acceptance is later. Rough whole non-microphone estimate remains 1–2 focused development days plus one 2–4 hour coordinated device-acceptance session and any resulting fixes. This is a planning estimate, not measured time.
+Active implementation task: **#25** — three evidence-backed source fixes are committed; the current-SHA CI/build is pending, and hardware acceptance is later. Rough whole non-microphone estimate remains 1–2 focused development days plus one 2–4 hour coordinated device-acceptance session and any resulting fixes. This is a planning estimate, not measured time.

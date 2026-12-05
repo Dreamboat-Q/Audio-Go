@@ -319,3 +319,27 @@ Continue non-microphone work. Verify Wi-Fi/AP/hotspot/cellular transitions on a 
 - Current parser-hardening commit `a6e2c2c` failed CI at the first `cargo fmt --check` step on both Android and Windows. The logs showed one exact formatter diff in `wasapi_common.rs`: rustfmt required the unknown GUID constructor on a single line. Because formatting stopped each backend job, Clippy and backend tests were **skipped**, not failed.
 - Applied the exact rustfmt layout in commit `0f4e03217d658c69b684f1d8181ac06a8bdd03d2` (only `wasapi_common.rs` changed). Re-fetched the file and verified its blob SHA after commit.
 - New CI Validation `47504064781` and Test Builds `47504061473` target `0f4e032`; both were in progress at this handoff. Do not close #25 until those runs finish with success.
+
+
+## 2026-12-05 — WASAPI discontinuity recovery and Android background lifecycle review
+
+### #25 — third audio-path defect
+- **Symptom:** AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY was fetched into flags but never handled. Only SILENT (bit 1) was checked. CaptureResampler::reset() already documented this exact case but said it was not wired.
+- **Cause:** the capture loop passed samples on both sides of a reported gap into the same Rubato filter and retained any partial input block, so interpolation could cross a discontinuity and click.
+- **Fix:** reset_resampler_for_capture_flags() checks DATA_DISCONTINUITY (0x1), clears the resampler before processing the current packet, and keeps SILENT (0x2) separate. Updated reset documentation to remove the stale “not wired” note.
+- **Regression:** resets_resampler_only_when_wasapi_reports_data_discontinuity builds a pre-gap remainder, proves SILENT alone preserves contiguous output, then proves that after a discontinuity the output is exactly that of a fresh resampler.
+- **Commit:** 62b2b5fbef0bb1fbab62eda610773eca8eb85b19; changed only wasapi_loopback.rs and resampler.rs. Both files were fetched back and their blob SHAs matched the intended blobs.
+
+### #26 — Android background playback review (no code change justified)
+- Confirmed Activity unbinding does not stop the started foreground service; onTaskRemoved deliberately leaves playback alive after recents swipe; the service acquires a partial wake lock and Wi-Fi lock for playback and releases them on pause/stop.
+- Distinguish two acceptance cases: recents-swipe/background operation is implemented; process-death restart is **not** guaranteed because START_NOT_STICKY is used and the Rust stream state is not reconstructed from a sticky null-intent restart. Screen-off, Doze and OEM power-management behaviour still requires physical device verification. No new source edit was warranted from static review alone.
+
+### Validation checkpoint
+- Current SHA 62b2b5f: CI 47504422456 pending; Test Builds 47504419299 in progress when recorded.
+- Immediately preceding SHA 0f4e032: Rustfmt passed for Android and Windows; Android backend checks passed; Windows reached Volume Reader tests; Windows and Android package builds passed. This predates the discontinuity flag wiring.
+- The earlier Rustfmt-only failure on a6e2c2c is fixed in 0f4e032; see TEST_RESULTS.md. Do not repeat the formatting investigation.
+- No physical device tests performed; no local working-tree claim.
+
+### Next
+1. Finish CI/build on 62b2b5f; investigate any compiler, Clippy or regression-test failures.
+2. Finish remaining non-microphone automated gates, then one combined Windows + Android physical acceptance. Microphone remains last.
