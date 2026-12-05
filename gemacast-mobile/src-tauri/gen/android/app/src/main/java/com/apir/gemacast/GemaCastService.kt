@@ -7,11 +7,15 @@ import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.Binder
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import android.util.Log
 import android.support.v4.media.MediaMetadataCompat
@@ -69,6 +73,11 @@ class GemaCastService : Service() {
     private var mediaSession: MediaSessionCompat? = null
     private lateinit var audioManager: AudioManager
     private var audioFocusRequest: AudioFocusRequest? = null
+    private val outputRouteHandler = Handler(Looper.getMainLooper())
+    private val outputDeviceChangeTracker = OutputDeviceChangeTracker()
+    private var outputDeviceCallback: AudioDeviceCallback? = null
+    private var outputDeviceCheck: Runnable? = null
+    private var outputRouteRestartPending = false
     private var wakeLock: PowerManager.WakeLock? = null
     private var highPerfWifiLock: WifiManager.WifiLock? = null
     private var lowLatencyWifiLock: WifiManager.WifiLock? = null
@@ -81,6 +90,57 @@ class GemaCastService : Service() {
         super.onCreate()
         audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
         createNotificationChannel()
+        registerOutputDeviceCallback()
+    }
+
+    // Track output-device additions/removals without exposing any playback state in the UI.
+    // Android 26–36 does not expose AAudio's per-stream routing callback; this catches
+    // changes to the available output-device set while the Oboe stream remains open.
+    private fun outputDeviceDescriptors(): List<OutputDeviceDescriptor> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return emptyList()
+        return audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            .asSequence()
+            .filter { it.isSink }
+            .map { device ->
+                OutputDeviceDescriptor(device.id, device.type, device.address.orEmpty())
+            }
+            .toList()
+    }
+
+    private fun registerOutputDeviceCallback() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || outputDeviceCallback != null) return
+
+        // Seed before registration so the initial device inventory is not treated as a route change.
+        outputDeviceChangeTracker.update(outputDeviceDescriptors())
+        val callback = object : AudioDeviceCallback() {
+            override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
+                scheduleOutputDeviceCheck()
+            }
+
+            override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) {
+                scheduleOutputDeviceCheck()
+            }
+        }
+        outputDeviceCallback = callback
+        audioManager.registerAudioDeviceCallback(callback, outputRouteHandler)
+    }
+
+    private fun scheduleOutputDeviceCheck() {
+        outputDeviceCheck?.let(outputRouteHandler::removeCallbacks)
+        val check = Runnable {
+            outputDeviceCheck = null
+            val changed = outputDeviceChangeTracker.update(outputDeviceDescriptors())
+            if (!changed || !isRunning) return@Runnable
+
+            if (isPlayingState) {
+                sendUdpCommand("OUTPUT_ROUTE_CHANGED")
+            } else {
+                // Do not restart a user-paused stream. Apply the pending rebuild on resume.
+                outputRouteRestartPending = true
+            }
+        }
+        outputDeviceCheck = check
+        outputRouteHandler.postDelayed(check, 350L)
     }
 
     // Creates the media session if this service is not currently holding one.
@@ -502,6 +562,10 @@ class GemaCastService : Service() {
                     }
                 }
                 updatePlaybackState(true)
+                if (outputRouteRestartPending) {
+                    outputRouteRestartPending = false
+                    sendUdpCommand("OUTPUT_ROUTE_CHANGED")
+                }
             }
             PlaybackState.STOPPED -> stopStreaming()
         }
@@ -510,6 +574,7 @@ class GemaCastService : Service() {
 
     private fun stopStreaming() {
         isRunning = false
+        outputRouteRestartPending = false
         // Post the terminal state first so any attached controller observes
         // STATE_STOPPED, then drop the session entirely. Deactivating alone is
         // not enough: an unreleased session stays in MediaSessionManager and OEM
@@ -577,6 +642,10 @@ class GemaCastService : Service() {
         microphoneCapture?.stop()
         microphoneCapture = null
         microphoneActive = false
+        outputDeviceCallback?.let(audioManager::unregisterAudioDeviceCallback)
+        outputDeviceCallback = null
+        outputDeviceCheck?.let(outputRouteHandler::removeCallbacks)
+        outputDeviceCheck = null
         super.onDestroy()
         isRunning = false
         releasePlaybackLocks()

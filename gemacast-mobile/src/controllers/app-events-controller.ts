@@ -4,7 +4,8 @@ import { useToastStore } from '../stores/toast-store';
 import { connectionController } from './connection-controller';
 import { playbackController } from './playback-controller';
 import { GemaCastError } from '../core/error';
-import type { DiscoveredStreamer } from '../core/types';
+import { Status, type DiscoveredStreamer } from '../core/types';
+import { tauriBridge } from '../core/tauri-bridge';
 
 export class AppEventsController {
   start(): () => void {
@@ -123,6 +124,15 @@ export class AppEventsController {
           await playbackController.stop();
         } else if (cmd === 'RESUME') {
           await playbackController.start();
+        } else if (cmd === 'OUTPUT_ROUTE_CHANGED') {
+          const state = useAppStore.getState();
+          if (state.status === Status.Playing || state.status === Status.Connected) {
+            void tauriBridge
+              .restartSession({ exclusiveMode: state.settings.exclusiveMode })
+              .catch((error) => {
+                console.warn('Failed to restart playback after Android output-route change:', error);
+              });
+          }
         }
       }),
     );
