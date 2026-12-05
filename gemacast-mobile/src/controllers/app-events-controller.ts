@@ -131,12 +131,14 @@ export class AppEventsController {
           const state = useAppStore.getState();
           if (state.status === Status.Playing || state.status === Status.Connected) {
             void this.outputRouteRestartCoordinator.run(() =>
-              tauriBridge.restartSession({ exclusiveMode: state.settings.exclusiveMode }).catch((error) => {
-                console.warn(
-                  'Failed to restart playback after Android output-route change:',
-                  error,
-                );
-              }),
+              tauriBridge
+                .restartSession({ exclusiveMode: state.settings.exclusiveMode })
+                .catch((error) => {
+                  console.warn(
+                    'Failed to restart playback after Android output-route change:',
+                    error,
+                  );
+                }),
             );
           }
         }
