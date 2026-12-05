@@ -116,3 +116,13 @@ Historical note: earlier entries describing alternate wired/TCP encoder paths re
 - Final CI on SHA 3ff1e250feae25050f1931b184e953c287223a4b: run 47471358204 success. Final Test Builds on the same SHA: run 47471352440 success.
 - Artifacts: Windows 15912068352, Android 15912056602, Opus benchmark 15912485515.
 - Scope limitation: Android API-26–36 device inventory callbacks do not guarantee detection of a routed-device switch when the available output set remains unchanged. API-37 AAudio routing callback requires a future SDK/NDK + Oboe/Rust bridge update. Physical route acceptance remains open.
+
+## 2026-12-05 — Audio-Go product scope, website and branding cleanup
+
+- Rewrote the root README and clarified the architecture, contribution guide, development instructions and Cargo workspace metadata for Windows + Android and Wi-Fi/LAN-only phone-to-PC audio.
+- Explicitly documented excluded product scope: macOS/Linux/iOS delivery, USB/ADB/USB tether/RNDIS/wired Ethernet paths, and microphone-to-Windows features in the current phase. Microphone support remains a later iteration after playback acceptance.
+- Refreshed the website features, connection flow, downloads, FAQ, footer, page metadata and favicon. The page now links to this repository's CI test-build workflow and states that no public stable release is published from this repo.
+- Replaced website SVG brand marks with a GO/play/wireless mark; updated Android adaptive launcher artwork and Windows MSI/Tauri ICO artwork. Display name is Audio-Go while the Android application ID, legacy Windows install folder and internal crate names remain unchanged for upgrade compatibility.
+- Removed the unused website DemoShot component, retired ADB runtime staging and MSI test/verification steps, and removed unused iOS/Windows Store icon resources. Historic CHANGELOG and PROJECT_MEMORY session logs remain for provenance and recovery.
+- Added a Vue/Vite website build job to CI and changed same-ref CI concurrency to avoid cancelling an already-running validation. The newly-added website build check still needs a confirmed successful run before it is recorded as passed.
+- GitHub repository About metadata and branch protection could not be edited through the available repository file actions; the exact manual settings are noted in the session handoff.
