@@ -1695,6 +1695,48 @@ mod tests {
         }
 
         #[tokio::test]
+        async fn persisted_gain_and_pc_matching_are_used_for_initial_stream_volume() {
+            let session = Arc::new(MockSessionManager::new());
+            let client = Arc::new(MockStreamerControlClient::new().with_pc_output_volume(0.5));
+            let platform = Arc::new(MockPlatformService::new());
+            let service =
+                make_service_with_notifier(session.clone(), client, platform, Arc::new(MockFrontendNotifier::new()));
+
+            service.apply_playback_settings(0.8, true).await.unwrap();
+            session.take_calls();
+            connect(&service).await;
+
+            assert!(session.take_calls().iter().any(|call| matches!(
+                call,
+                SessionCall::StartSession { initial_volume, .. } if (*initial_volume - 0.4).abs() < 0.0001
+            )));
+        }
+
+        #[tokio::test]
+        async fn a_handshake_without_pc_volume_cannot_reuse_the_previous_streamers_mute() {
+            let session = Arc::new(MockSessionManager::new());
+            let client = Arc::new(MockStreamerControlClient::new());
+            let platform = Arc::new(MockPlatformService::new());
+            let service =
+                make_service_with_notifier(session.clone(), client, platform, Arc::new(MockFrontendNotifier::new()));
+
+            service.apply_playback_settings(0.8, true).await.unwrap();
+            apply_pc_state(&service, 0.2, true).await;
+            session.take_calls();
+
+            connect(&service).await;
+
+            let calls = session.take_calls();
+            assert!(calls.iter().any(|call| matches!(
+                call,
+                SessionCall::StartSession { initial_volume, .. } if (*initial_volume - 0.8).abs() < 0.0001
+            )));
+            let mix = service.volume_mix();
+            assert_eq!(mix.pc_level, None);
+            assert!(!mix.pc_muted);
+        }
+
+        #[tokio::test]
         async fn the_handshake_seeds_pc_volume_before_the_output_stream_starts() {
             let session = Arc::new(MockSessionManager::new());
             let client = Arc::new(
