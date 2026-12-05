@@ -26,6 +26,19 @@ export function calculatePathLatencyMs(
   return Math.round(phone + output + (rtt !== null ? rtt / 2 : 0));
 }
 
+/**
+ * Returns a path estimate only when the UDP echo RTT is measured. Buffer-only
+ * values are a known lower bound, not a latency sample for the history graph.
+ */
+export function measuredPathLatencyMs(
+  phoneBufferMs: number | null,
+  outputBufferMs: number | null,
+  networkRttMs: number | null,
+): number | null {
+  if (validLatencyMs(networkRttMs) === null) return null;
+  return calculatePathLatencyMs(phoneBufferMs, outputBufferMs, networkRttMs);
+}
+
 export function latencyPolylinePoints(values: number[]): string {
   const samples = values.filter((value) => validLatencyMs(value) !== null);
   if (samples.length < 2) return '';

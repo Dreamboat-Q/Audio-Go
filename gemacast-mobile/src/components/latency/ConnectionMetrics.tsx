@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  calculatePathLatencyMs,
+  measuredPathLatencyMs,
   latencyPolylinePoints,
   knownMinimumLatencyMs,
   validLatencyMs,
@@ -37,10 +37,11 @@ export function ConnectionMetricsView({
   const jitterMs = validLatencyMs(metrics.jitterMs);
   const validHistory = history.filter((value) => validLatencyMs(value) !== null);
   const knownMinimum = knownMinimumLatencyMs(metrics.bufferMs, metrics.outputBufferMs);
-  const estimatedPath =
-    networkRttMs !== null
-      ? calculatePathLatencyMs(metrics.bufferMs, metrics.outputBufferMs, networkRttMs)
-      : null;
+  const estimatedPath = measuredPathLatencyMs(
+    metrics.bufferMs,
+    metrics.outputBufferMs,
+    networkRttMs,
+  );
   const mainValue =
     estimatedPath !== null
       ? `~${estimatedPath}`
@@ -163,7 +164,7 @@ function VisibleConnectionMetrics({
 }) {
   const [history, setHistory] = useState<number[]>(() => {
     const state = useAppStore.getState();
-    const initial = calculatePathLatencyMs(
+    const initial = measuredPathLatencyMs(
       state.metrics.bufferMs,
       state.metrics.outputBufferMs,
       state.metrics.networkRttMs,
@@ -174,7 +175,7 @@ function VisibleConnectionMetrics({
   useEffect(() => {
     const sample = () => {
       const state = useAppStore.getState();
-      const value = calculatePathLatencyMs(
+      const value = measuredPathLatencyMs(
         state.metrics.bufferMs,
         state.metrics.outputBufferMs,
         state.metrics.networkRttMs,

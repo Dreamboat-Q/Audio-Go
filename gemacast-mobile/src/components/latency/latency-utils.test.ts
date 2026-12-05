@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
   calculatePathLatencyMs,
   knownMinimumLatencyMs,
+  measuredPathLatencyMs,
   latencyPolylinePoints,
   validLatencyMs,
 } from './latency-utils';
@@ -48,6 +49,16 @@ describe('latency calculations', () => {
   it('falls back to the known minimum when RTT is unavailable or invalid', () => {
     expect(calculatePathLatencyMs(20, 8, null)).toBe(28);
     expect(calculatePathLatencyMs(20, 8, Number.NaN)).toBe(28);
+  });
+
+  it('does not treat a known minimum as a measured path history sample', () => {
+    expect(measuredPathLatencyMs(20, 8, null)).toBeNull();
+    expect(measuredPathLatencyMs(20, 8, Number.NaN)).toBeNull();
+  });
+
+  it('records a path estimate only when all path components are measured', () => {
+    expect(measuredPathLatencyMs(20, 8, 10)).toBe(33);
+    expect(measuredPathLatencyMs(Number.NaN, 8, 10)).toBeNull();
   });
 
   it('returns no estimate when either required buffer measurement is invalid', () => {
