@@ -68,3 +68,9 @@ Last reconciled: 2026-12-05
 - Commit `80eb76020e33f9a947eaeb5bf0b43506ddd2f053` now preserves the prior session's target IP/device ID and starts a new WebSocket control task after the local playback session rebuild succeeds. Added a Rust service test asserting the control task is restarted.
 - CI Validation `47492456531` and Test Builds `47492452352` were pending/in progress on the exact commit at checkpoint.
 - Remaining #24 risks: Android service route events are still relayed through a Tauri `service-command` event and JS listener; behaviour with the Activity/WebView removed has not been accepted. The API-37 AAudio routing callback is not exposed by the current Rust `oboe` 0.6.1 binding.
+
+
+## 2026-12-05 — Adaptive PR scope filter
+
+- The approved Audio-Go transport scope is wireless Wi-Fi/LAN only. PR #4 (`work/audio-go-adaptive`) currently contains Opus adaptation across Wi-Fi UDP and USB/ADB TCP senders; it is not eligible for wholesale merge.
+- If adaptive bitrate/complexity logic is reused, port only the Wi-Fi/LAN UDP implementation, inspect all callers for residual USB/ADB paths, and retain the MIT-derived attribution and license notice. Do not introduce USB/ADB as a transport or recurring setup dependency.

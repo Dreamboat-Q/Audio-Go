@@ -147,3 +147,9 @@ Historical note: earlier entries describing alternate wired/TCP encoder paths re
 - Validated the three #25 WASAPI/resampler hardening fixes and #22 discovery mDNS lifecycle ownership.
 - Reconciled #20's 2 s / 2 s / 60 s link-loss recovery with the separate 5 s HTTPS fallback used when WebSocket control heartbeats stop.
 - Physical Windows/Android playback and device-transition acceptance remains outstanding.
+
+## 2026-12-05 — jitter audit and adaptive PR scope
+
+- First static pass of #19 adaptive jitter and #23 packet-loss/reorder/PLC found no evidence-backed source edit to make; review coverage and remaining physical tests are recorded in CURRENT_STATUS and SESSION_LOG.
+- Corrected the task tracker validation checkpoint to CI `47505051800` / Test Builds `47505045658` on app SHA `26c8323`.
+- Recorded PR #4's USB/ADB TCP scope conflict; selective Wi-Fi UDP reuse only, not wholesale merge.

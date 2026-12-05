@@ -18,7 +18,7 @@ Repository: `Dreamboat-Q/AudioGo` · Branch: `work/audio-go-integration` · PR #
 
 CI on exact application SHA `26c8323` passed all jobs: Windows Rustfmt, Clippy PC, Cargo tests and Windows Volume Reader tests; Android Rustfmt, Clippy Android and JVM unit tests; frontend Prettier/ESLint/TypeScript/Bun tests; website tests/build; and Rust dependency audit. Test Builds on the same SHA created Windows x64, Android arm64 and Opus benchmark artifacts. These results validate code compilation/tests and package generation only, not physical playback or device acceptance.
 
-Adaptive PR #4 remains separate Draft work; do not merge it wholesale. PR #2 remains the active integration line.
+Adaptive PR #4 remains a separate Draft branch. Its current scope includes USB/ADB TCP adaptation, which conflicts with the approved wireless-only requirement; **do not merge it wholesale**. If useful, selectively port only the Wi-Fi/LAN UDP logic after removing wired paths and preserving the MIT attribution/notice. PR #2 (`work/audio-go-integration`) remains the active integration line.
 
 ## Task #24 — output-route recovery
 
@@ -64,16 +64,15 @@ Remaining #25 acceptance: validate real driver layouts, clock drift and audible 
 ## Other work
 
 - **#26 background playback:** lifecycle source review found no evidence-backed code defect requiring a change: started foreground service remains independent of Activity unbinding/recents swipe; playback owns partial wake lock and Wi-Fi lock, and explicit stop releases them. Screen-off, Doze and vendor battery-policy checks remain. `START_NOT_STICKY` does not guarantee process-death restart; do not conflate this with recents-swipe survival.
-- **#1–#7, #19–#20, #22–#23:** source and automated coverage exist; #23 received a first static review of the jitter buffer, UDP diagnostics, PCM assembly, PLC/rebuffer and stream-restart path, with no evidence-backed source change warranted. Physical Windows/Android volume/mute, keepalive, latency calibration, congested Wi-Fi, reconnect, packet loss, AP/hotspot and network switching remain. #20's link-loss recovery uses a 2 s probe interval, 2 s per-probe timeout and 60 s budget; the separate 5 s HTTPS probe in `TokioSessionManager` only backs up a silent WebSocket control heartbeat.
+- **#1–#7, #19–#20, #22–#23:** source and automated coverage exist. First static review of #19 adaptive jitter and #23 packet-loss/reorder/PLC paths found no evidence-backed source defect. #19 uses bounded IAT/gap history, 500 ms concealment/recovery windows, controlled target hysteresis/ramping and fixed staging windows. #23 covers sequence reorder/stale handling, PLC/rebuffer, stream reanchor, bounded PCM assembly and separate local queue-drop accounting. Physical Windows/Android volume/mute, keepalive, latency calibration, congested Wi-Fi, reconnect, packet loss, AP/hotspot and network switching remain. #20's link-loss recovery uses a 2 s probe interval, 2 s per-probe timeout and 60 s budget; the separate 5 s HTTPS probe in `TokioSessionManager` only backs up a silent WebSocket control heartbeat.
 - **#18:** encoder benchmark exists; production remains 10 ms. Do not change packetization on encoder-only results.
 - **#8–#17 and #21:** intentionally deferred microphone phase.
 
 ## Next sequence
 
-1. Automated code/build gate for #22 and #25 is green on `26c8323`; continue remaining non-microphone source review and cross-task integration checks.
-2. Then run one coordinated Windows + Android physical playback acceptance; #22/#24/#25/#26 device checks remain.
-3. After code and automated gates are stable, run one coordinated Windows + Android physical playback acceptance covering volume/mute, routes, background, reconnect, network changes and perceived latency.
-4. Microphone work remains last.
+1. Continue remaining non-microphone source review and cross-task integration checks; first static reviews of #19 and #23 are recorded as clean at source SHA `26c8323`.
+2. Once non-microphone code and automation are stable, run one coordinated Windows + Android physical playback acceptance covering volume/mute, routes, background, reconnect, network changes, packet loss and perceived latency.
+3. Microphone work remains last.
 
 ## Estimate
 

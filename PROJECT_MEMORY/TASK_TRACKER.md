@@ -45,7 +45,7 @@ Microphone code exists in places but is not accepted. Do not start or use it as 
 | # | Work item | Current status | Remaining acceptance |
 |---|---|---|---|
 | 18 | Low-latency transport/frame tuning | Reproducible 2.5/5/10/20 ms Opus benchmark exists; production remains 10 ms | Full-path capture/pacer/jitter/decode proof before any frame-contract change |
-| 19 | Jitter monitoring/adaptive degradation | Source + automated coverage | Congested-LAN and physical jitter/quality validation |
+| 19 | Jitter monitoring/adaptive degradation | Source + automated coverage; first static review found no source defect | Bounded IAT history/histogram/gap windows, burst detection, hysteresis/ramp/downward probing, starvation-floor decay, 500 ms concealment/recovery windows and bounded WSOLA staging were reviewed; corresponding regression tests exist. No code edit justified in this pass. Congested-LAN and physical jitter/quality validation remain |
 | 20 | Disconnect recovery/reconnect | Source + automated tests; exact 2 s / 2 s / 60 s policy verified | Link-loss recovery probes every 2 s, each with a 2 s request timeout and a 60 s overall budget; tests cover recovery, device ID, budget expiry, cancellation and duplicate-loop prevention. A separate 5 s HTTPS probe in SessionManager only backs up missing WebSocket control heartbeats; it is not the link-loss recovery interval. Physical transient Wi-Fi loss and automatic wireless reconnect remain |
 | 21 | Reverse microphone transport | Deferred with microphone phase | Authentication/reconnect/device validation |
 | 22 | Wi-Fi/network-interface switching | Multicast/interface refresh implemented; mDNS task lifecycle leak fixed | mDNS is owned by the discovery JoinSet and starts only after UDP bind succeeds; stop/restart cancels it with UDP/heartbeat/subnet workers. CI on `26c8323` passed Windows + Android backends, frontend, website and dependency audit. Physical AP/hotspot/cellular transitions and discovery rebind timing remain |
@@ -56,9 +56,9 @@ Microphone code exists in places but is not accepted. Do not start or use it as 
 
 ## Cross-cutting gates
 
-1. Competitor audit: LAN Audio (MIT), Audio Share (Apache-2.0), AudioRelay proprietary (behaviour reference only), Audio Plus/AS2P license/source not verified. Preserve notices.
+1. Competitor audit: LAN Audio (MIT), Audio Share (Apache-2.0), AudioRelay proprietary (behaviour reference only), Audio Plus/AS2P license/source not verified. PR #4 includes USB/ADB TCP adaptation outside the wireless-only scope; never merge it wholesale. Reuse only the relevant Wi-Fi/LAN UDP pieces after scope filtering and MIT notice preservation.
 2. Product scope: Windows + Android only; Wi-Fi/LAN wireless only. Legacy `ConnectReq.mode` is fixed to `Wifi` for wire compatibility, not a selectable mode.
-3. Current exact-SHA validation: CI `47496796083` and Test Builds `47496793058` both succeeded on `0d5a335a52c333e56fb496d6a557771fa2bf587c`.
+3. Current exact-SHA validation: CI `47505051800` and Test Builds `47505045658` both succeeded on application SHA `26c83239108c5ef8e407b29551ab7d8d32453b35`; Windows x64, Android arm64 and Opus benchmark artifacts are listed in `TEST_RESULTS.md`.
 4. One coordinated physical Windows + Android playback acceptance after all non-microphone implementation and automated checks.
 5. Microphone phase begins only after playback acceptance.
 

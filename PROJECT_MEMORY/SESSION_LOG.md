@@ -402,3 +402,12 @@ Continue non-microphone work. Verify Wi-Fi/AP/hotspot/cellular transitions on a 
 - The jitter buffer has fixed 512-slot capacity; PCM fragment assembly has 16 slots and a 100ms incomplete-frame expiry; network diagnostics use a bounded 513-slot sequence history. Queue drops are counted separately from sequence gaps.
 - **No source change justified in this first pass.** No demonstrated defect was found in the inspected loss/reorder/PLC path. This is not physical network validation: burst loss, reordering, congestion and heard PLC quality remain for the single field acceptance pass.
 - Do not rerun this entire static review on the next handoff unless new code, CI regression or user field evidence changes the path.
+
+## 2026-12-05 — #19 adaptive jitter first-pass audit and PR #4 scope check
+
+- Reviewed `jitter/stats.rs`, `target.rs`, `flow.rs`, `timescale.rs`, and the manager test suite at application SHA `26c8323`.
+- Observed bounded state: 100-packet IAT history; 65-bin relative-delay histogram; 24-second sliding delivery-gap ring with 8-second fresh horizon; 500 ms concealment tumbling window and recovery guard; starvation timestamps aged out after 30 seconds; preallocated/fixed WSOLA staging windows.
+- Regression tests cover delay/gap expiry, recurring-gap refresh, burst expiry/clamp, target cap and downward floor relaxation, hysteresis/ramp, starvation re-arm, concealment aging, pitch-period continuity and decline-safe output slices.
+- **No demonstrated source defect in this first pass; no code edit.** Congested LAN, actual Wi-Fi DTIM/Doze and heard jitter/PLC quality still require physical testing. Do not repeat this static pass absent code/test/field evidence.
+- Rechecked PR #4 `work/audio-go-adaptive` at SHA `87e3e6e`: it is still Draft and includes adaptation for USB/ADB TCP senders in addition to Wi-Fi UDP. This conflicts with the approved wireless-only transport. Keep separate; no wholesale merge. If its adaptive logic is needed, selectively port only Wi-Fi/LAN UDP logic and keep required MIT attribution.
+- PR #2 remains active integration branch `work/audio-go-integration`; current app SHA is `26c8323`, CI/builds are green.
