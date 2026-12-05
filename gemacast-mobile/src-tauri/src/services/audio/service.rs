@@ -149,6 +149,13 @@ impl AudioService {
 
             let _transition = self.session_transition_lock.lock().await;
 
+            if !self.is_streaming.load(Ordering::Acquire) {
+                self.output_route_restart_pending
+                    .store(false, Ordering::Release);
+                last_restart = None;
+                continue;
+            }
+
             let Some(latest_info) = self.session.session_info().await else {
                 self.output_route_restart_pending
                     .store(false, Ordering::Release);
@@ -364,7 +371,8 @@ impl AudioService {
         Ok(())
     }
 
-    pub fn notify_streaming_stopped(&self) {
+    pub async fn notify_streaming_stopped(&self) {
+        let _transition = self.session_transition_lock.lock().await;
         self.stop_link_recovery();
         self.output_route_restart_pending
             .store(false, Ordering::Release);
@@ -738,6 +746,7 @@ mod tests {
         let client = Arc::new(MockStreamerControlClient::new());
         let platform = Arc::new(MockPlatformService::new());
         let service = Arc::new(make_service(session.clone(), client, platform));
+        service.is_streaming.store(true, Ordering::Release);
         let (route_restart_tx, route_restart_rx) = mpsc::unbounded_channel();
 
         let worker = tokio::spawn(
@@ -776,6 +785,47 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn stopped_stream_ignores_a_queued_output_route_notification() {
+        let info = SessionInfo {
+            exclusive_mode: false,
+            exclusive_granted: false,
+            is_playing: true,
+            bitrate: None,
+            jitter_config: JitterConfig::default(),
+            target_ip: None,
+            device_id: "phone-1".into(),
+            network_link: gemacast_core::domain::types::NetworkLink::WifiUnknown,
+        };
+        let session = Arc::new(MockSessionManager::new().with_session_info(info));
+        let client = Arc::new(MockStreamerControlClient::new());
+        let platform = Arc::new(MockPlatformService::new());
+        let service = Arc::new(make_service(session.clone(), client, platform));
+        service.is_streaming.store(true, Ordering::Release);
+
+        service.notify_streaming_stopped().await;
+        assert!(!service.is_streaming.load(Ordering::Acquire));
+
+        let (route_restart_tx, route_restart_rx) = mpsc::unbounded_channel();
+        let worker = tokio::spawn(
+            service
+                .clone()
+                .run_output_route_restart_loop(route_restart_rx),
+        );
+        route_restart_tx.send(()).unwrap();
+        drop(route_restart_tx);
+        worker.await.unwrap();
+
+        assert!(
+            !session
+                .take_calls()
+                .iter()
+                .any(|call| matches!(call, SessionCall::StartSession { .. })),
+            "a stale route notification must not revive a stopped stream"
+        );
+        assert!(!service.output_route_restart_pending.load(Ordering::Acquire));
+    }
+
+    #[tokio::test]
     async fn output_route_restart_loop_coalesces_duplicate_native_notifications() {
         let info = SessionInfo {
             exclusive_mode: false,
@@ -791,6 +841,7 @@ mod tests {
         let client = Arc::new(MockStreamerControlClient::new());
         let platform = Arc::new(MockPlatformService::new());
         let service = Arc::new(make_service(session.clone(), client, platform));
+        service.is_streaming.store(true, Ordering::Release);
         let (route_restart_tx, route_restart_rx) = mpsc::unbounded_channel();
 
         let worker = tokio::spawn(

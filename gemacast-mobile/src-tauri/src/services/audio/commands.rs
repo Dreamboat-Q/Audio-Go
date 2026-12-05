@@ -4,8 +4,8 @@ use gemacast_core::domain::types::DeviceId;
 use tauri::State;
 
 #[tauri::command]
-pub fn notify_streaming_stopped(state: State<'_, AppState>) -> Result<(), String> {
-    state.audio.notify_streaming_stopped();
+pub async fn notify_streaming_stopped(state: State<'_, AppState>) -> Result<(), String> {
+    state.audio.notify_streaming_stopped().await;
     Ok(())
 }
 
