@@ -31,15 +31,7 @@ pub async fn start_listening_for_streamers(
 
     let (presence_message_tx, presence_message_rx) = tokio::sync::mpsc::channel(8);
 
-    // Spawn mDNS listener
-    let mdns_tx = presence_message_tx.clone();
-    tokio::spawn(async move {
-        if let Err(e) = gemacast_core::discovery::MdnsListener::run(mdns_tx).await {
-            tracing::warn!("mDNS listener failed or not available: {}", e);
-        }
-    });
-
-    let listener = gemacast_core::network::PresenceListener::new(presence_message_tx)
+    let listener = gemacast_core::network::PresenceListener::new(presence_message_tx.clone())
         .await
         .map_err(|e| {
             let e_str = e.to_string();
@@ -58,6 +50,7 @@ pub async fn start_listening_for_streamers(
     let handle = DiscoveryListener::spawn(
         listener,
         presence_message_rx,
+        presence_message_tx,
         state.notifier.clone(),
         device_id,
         state.is_streaming.clone(),

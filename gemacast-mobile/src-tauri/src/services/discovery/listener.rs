@@ -20,13 +20,28 @@ impl DiscoveryListener {
             gemacast_core::control::messages::ControlMessage,
             std::net::SocketAddr,
         )>,
+        mdns_message_tx: tokio::sync::mpsc::Sender<(
+            gemacast_core::control::messages::ControlMessage,
+            std::net::SocketAddr,
+        )>,
         notifier: Arc<dyn FrontendNotifier>,
         device_id: DeviceId,
         is_streaming: Arc<AtomicBool>,
     ) -> JoinHandle<()> {
         tokio::spawn(async move {
+            // Own every discovery child task in this JoinSet. Aborting/restarting
+            // the outer discovery task drops the set and aborts mDNS, UDP receive,
+            // heartbeat and subnet-probe workers together.
             let mut set = tokio::task::JoinSet::new();
             let ctx = DispatchContext::new(notifier.clone());
+
+            // Start mDNS only after the UDP listener has bound successfully, and
+            // supervise it with the rest of discovery so it cannot leak on stop/restart.
+            set.spawn(async move {
+                if let Err(e) = gemacast_core::discovery::MdnsListener::run(mdns_message_tx).await {
+                    tracing::warn!("mDNS listener failed or not available: {}", e);
+                }
+            });
 
             let socket = listener.socket.clone();
             set.spawn(async move {
