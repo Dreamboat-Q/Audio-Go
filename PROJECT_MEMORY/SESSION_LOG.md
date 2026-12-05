@@ -252,3 +252,34 @@ Continue non-microphone work. Verify Wi-Fi/AP/hotspot/cellular transitions on a 
 - Android API-26–36 AudioManager device-inventory callbacks still do not guarantee notification when the active route changes among the same available-device set.
 - The Kotlin service sends route events through the Rust IPC listener into a Tauri `service-command` event; delivery after the Activity/WebView listener is removed is not yet verified. A backend-owned route restart path or physical background evidence is still needed.
 - No physical Windows/Android playback or audio-route acceptance has been performed. Microphone work remains deferred.
+
+
+## 2026-12-05 — Handoff repair: close resolved route bugs and reconcile CI
+
+### Repository snapshot
+- Rechecked GitHub live state: integration branch `work/audio-go-integration` at `0d5a335a52c333e56fb496d6a557771fa2bf587c`; main `6f49a5b5686f00f4af9000dff4280dee07767bea`; PR #2 remains open Draft.
+- Prior entry/status still used `80eb760` and said current CI/builds were pending. That was stale and has been replaced in START_HERE, CURRENT_STATUS, TASK_TRACKER, BLOCKERS and TEST_RESULTS. This entry supersedes those old status statements.
+
+### #24 issue → cause → fix → test → remaining limit
+- **Activity/WebView route delivery — RESOLVED:** native event now enters a backend-owned Rust restart channel instead of relying on Tauri JS. Test `output_route_change_is_dispatched_to_backend_not_webview`.
+- **Repeated/concurrent route restarts — RESOLVED:** callback debounce plus backend coalescing/cooldown/session serialization. Test `output_route_restart_loop_coalesces_duplicate_native_notifications`.
+- **Route change while paused — RESOLVED:** defer pending recovery until explicit resume. Test `output_route_restart_received_while_paused_waits_for_user_resume`.
+- **Stale event after stop — RESOLVED:** stopped stream is not revived. Test `stopped_stream_ignores_a_queued_output_route_notification`.
+- **WebSocket control channel lost on session rebuild — RESOLVED:** restore with previous IP/device ID. Test `restarting_session_should_restore_the_websocket_control_channel`.
+- **Oboe DeviceNotAvailable treated as network loss — RESOLVED:** local audio-session recovery is used.
+- **Remaining:** API 26–36 inventory callback cannot guarantee same-device-set route switching; API-37 callback not integrated (compile SDK 36 / oboe 0.6.1); physical Windows endpoint + Android speaker/wired/BT tests not performed. Do not reopen the resolved issues without new evidence.
+
+### #25 and #26 handoff
+- #25 WASAPI conversion source includes WAVEFORMATEXTENSIBLE channel-mask-aware downmix, non-48 kHz resampling and native 48 kHz stereo bypass; synthetic tests exist. Review edge cases, then leave hardware clock drift/driver quality for the unified acceptance pass.
+- #26 foreground-service/background playback source exists; screen-off, Doze and vendor battery behaviour remain unverified. `START_NOT_STICKY` does not guarantee process-death restart.
+
+### Exact-SHA evidence
+- CI `47496796083`: SUCCESS on `0d5a335a52c333e56fb496d6a557771fa2bf587c` — frontend, Windows, Android/JVM, dependency audit and website checks.
+- Test Builds `47496793058`: SUCCESS on `0d5a335a52c333e56fb496d6a557771fa2bf587c` — Windows x64, Android arm64 and Opus benchmark.
+- Artifacts: Windows `15922864063`; Android `15922504716`; Opus `15922988960`.
+- No physical installation/playback test. Local working tree cannot be inspected through GitHub connector.
+
+### Next action
+1. Evaluate API-37 routing callback bridge/upgrade cost with API 26–36 compatibility intact; maximum three distinct approaches, then park if needed.
+2. Review #25 channel-mask/downmix/resampler edge cases and patch only evidence-backed defects.
+3. Finish non-microphone automated checks, then perform one combined Windows + Android playback acceptance. Microphone remains last.

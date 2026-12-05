@@ -1,69 +1,64 @@
-# Current project status
+# Current project status / handoff
 
-Last reconciled: 2026-12-05
-Repository: `Dreamboat-Q/AudioGo`
+Last reconciled: 2026-12-05  
+Repository: `Dreamboat-Q/AudioGo` · Branch: `work/audio-go-integration` · PR #2: open Draft → `main`
 
-## Verified GitHub snapshot
+## Verified snapshot
 
-| Item | Current value |
+| Item | Value |
 |---|---|
-| Main | `6f49a5b5686f00f4af9000dff4280dee07767bea` |
-| Integration branch | `work/audio-go-integration`, current head `80eb76020e33f9a947eaeb5bf0b43506ddd2f053`; latest fully green CI SHA `d96f6a3428164d8ee29b732fe9b780fbb453a23e` |
-| Integration PR | [#2](https://github.com/Dreamboat-Q/AudioGo/pull/2), open draft, base `main`; current head `80eb76020e33f9a947eaeb5bf0b43506ddd2f053` |
-| Adaptive branch | `work/audio-go-adaptive`, SHA `87e3e6eaa8265c080b788fda25ca04dabbd82cb0` |
-| Adaptive PR | [#4](https://github.com/Dreamboat-Q/Audio-Go/pull/4), open draft, base `main`; do not merge wholesale |
-| Latest fully green CI Validation | Run `47482929343`, SHA `d96f6a3428164d8ee29b732fe9b780fbb453a23e`, success |
-| Latest successful Test Builds | Run `47492169240`, SHA `69d3dc145892a5763cae32d72b6253ea9f82a5e2`, success; current head Test Builds `47492452352` pending |
-| Windows test artifact | `Audio-Go-Windows-x64-test`, ID `15912068352`, 5,464,177 bytes |
-| Android test artifact | `Audio-Go-Android-arm64-debug-test`, ID `15912056602`, 72,029,990 bytes |
-| Opus benchmark artifact | `Audio-Go-Opus-frame-benchmark`, ID `15912485515`, 1,355 bytes |
-| Physical-device acceptance | Not performed / no evidence recorded |
-| Local working tree | Cannot be verified through the GitHub connector |
+| Integration head | `0d5a335a52c333e56fb496d6a557771fa2bf587c` |
+| Main head | `6f49a5b5686f00f4af9000dff4280dee07767bea` |
+| CI Validation | `47496796083` — **success**, exact SHA above |
+| Test Builds | `47496793058` — **success**, exact SHA above |
+| Windows artifact | `Audio-Go-Windows-x64-test`, ID `15922864063`, 5,439,641 bytes |
+| Android artifact | `Audio-Go-Android-arm64-debug-test`, ID `15922504716`, 72,087,746 bytes |
+| Opus benchmark | `Audio-Go-Opus-frame-benchmark`, ID `15922988960`, 910 bytes |
+| Physical Windows/Android acceptance | Not performed / no device evidence |
+| Local working tree | Unknown; GitHub connector cannot inspect local uncommitted files |
 
-## Current cross-cutting gate
+CI passed Frontend Prettier/ESLint/TypeScript/Bun tests; Windows Rustfmt/Clippy/Cargo/Volume Reader tests; Android Rustfmt/Clippy/JVM tests; Rust dependency audit; Vue/Vite website tests/build. Test Builds created Windows x64 and Android arm64 packages and ran the Opus benchmark. These prove automation/package creation only, not playback on physical devices.
 
-**Current integration head:** `80eb76020e33f9a947eaeb5bf0b43506ddd2f053`. Run `47492456531` (CI Validation) and `47492452352` (Test Builds) are pending/in progress for this exact SHA. On preceding SHA `69d3dc1`, Test Builds `47492169240` passed Windows x64 and Android arm64 packages; CI `47492173600` passed Frontend Checks (including Prettier/TypeScript/Bun tests), Android backend, dependency audit and Website Checks, while Windows backend was still running at checkpoint. The previous failed CI on `3304b6b` was only the Prettier step; commit `69d3dc1` corrected it.
+Adaptive PR #4 remains separate Draft work; do not merge wholesale. PR #2 is the active integration line.
 
+## Active numbered task: #24 — output-route recovery
 
+### Resolved problems — do not repeat these investigations without new evidence
 
-**Wireless-only platform/transport cleanup: source changes complete; CI and both test builds passed on the current validated application SHA.** Work performed:
-- Removed mobile/frontend/Tauri connection-mode selection and persisted mode state; network state now exposes Wi-Fi/LAN availability as a boolean.
-- The legacy connect wire field is serialized as the sole value `Wifi` for compatibility with existing desktop builds; it is not a user-selectable or alternate transport.
-- Removed stale network-link mode parameter and obsolete `ConnectionModes` re-export.
-- Removed the ADB-specific localhost icon/label from the phone UI; localhost peers display their IP address.
-- Removed orphaned ScreenCaptureKit capture code and tests, SCK-only counters, and the unused PipeWire/ScreenCaptureKit dependency chain; updated third-party notices and documentation.
-- Added Android P2P-backed hotspot recognition only when the local interface owns a gateway `.1` address; ordinary P2P client addresses are not treated as a hotspot.
-- Root README and generated Windows test-package instructions now describe Wi-Fi/LAN positively without obsolete transport references.
+| Symptom | Root cause | Fix now in source | Regression coverage |
+|---|---|---|---|
+| Route recovery could depend on Activity/WebView listener | Native event was routed to frontend service-command listener | IPC special-cases output-route event into backend-owned Rust restart channel; AudioService owns restart loop | `output_route_change_is_dispatched_to_backend_not_webview` |
+| Duplicate route notifications caused repeated restarts | Callback bursts / concurrent session transitions | Native callback debounce; backend coalescing, cooldown and serialized transitions | `output_route_restart_loop_coalesces_duplicate_native_notifications` |
+| Route change during pause could restart unexpectedly | Restart did not respect explicit playback state | Hold pending request until user resumes | `output_route_restart_received_while_paused_waits_for_user_resume` |
+| Late event could revive stopped playback | Queued notification outlived active session | Ignore queued route event when stream is stopped | `stopped_stream_ignores_a_queued_output_route_notification` |
+| Local audio restart killed PC control channel | Session manager aborts old WebSocket on session recreation | Reconnect WebSocket with prior target IP/device ID after rebuild | `restarting_session_should_restore_the_websocket_control_channel` |
+| Oboe disconnect appeared as network loss | Output device unavailable was mapped to link-loss path | Android `DeviceNotAvailable` requests local output-session recovery | Backend route path |
 
-The exact validated SHA 3ff1e250feae25050f1931b184e953c287223a4b passed frontend Prettier/ESLint/TypeScript/Bun tests, Android Rustfmt/Clippy/JVM tests, Windows Rustfmt/Clippy/Cargo workspace tests/Windows Volume Reader tests, Rust dependency audit, and both Windows x64 / Android arm64 test builds.
+### Still open
 
-## Numbered work status and next order
+- Android API 26–36 `AudioDeviceCallback` detects output additions/removals, but cannot guarantee a route switch when the available-device set stays unchanged.
+- API-37 AAudio routing callback is not integrated; current compile SDK is 36 and Rust `oboe` crate is 0.6.1. Investigate SDK/NDK and a minimal compatible binding path without raising minSdk or losing API 26–36 support.
+- Physical Windows endpoint and Android speaker/wired/Bluetooth route tests remain unperformed.
+- The backend path passes CI, but real background route switching is not physically accepted yet.
 
-- Scope: 26 implementation items; microphone items #8–#17 and reverse-microphone transport #21 remain deferred until the final phase.
-- #1–#7: implementation exists in source; physical Windows/Android behavior and latency calibration remain.
-- #18: reproducible 2.5/5/10/20 ms Opus encoder benchmark implemented and run in Windows CI. Results are encode-only, not end-to-end. Production remains at 10 ms; 2.5/5 ms low-packetization candidates are retained for a later full-path experiment rather than discarded.
-- #19–#23: implementation and automated coverage exist; congested-LAN and physical-device acceptance remain.
-- #24: partial. Windows watches default output endpoint changes/removal. Android also listens for output-device additions/removals using AudioDeviceCallback and silently requests a playback-session rebuild (code commit c111242e, validated at 3ff1e250). It does not guarantee detection of a system route switch when the available output-device set is unchanged; Android API 37's AAudio routing callback is the more complete path and is not available in the current API-36 / Oboe 0.6.1 build.
-- #25: source implementation and synthetic tests are present. Windows WASAPI decodes/downmixes non-stereo input and resamples non-48 kHz rates to 48 kHz stereo; hardware clock drift, driver-specific capture quality and physical endpoint behaviour remain unverified.
-- #26: background playback service implementation exists; screen-off, Doze, vendor battery and process-death behavior remain unverified.
+## Remaining non-microphone work
 
-Next: validate the current WebSocket-restoration fix `80eb760`. #24 now rebuilds Android playback locally on Oboe device-unavailable and re-establishes the PC control WebSocket after session recreation. Remaining #24 gaps: event dispatch still flows through the Tauri frontend listener (background/Activity-removed handling is not accepted), Android API-26–36 inventory callbacks cannot observe every same-device-set active route switch, and the API-37 AAudio callback is not exposed by the pinned Rust Oboe 0.6.1 crate. Then continue the final non-microphone acceptance preparation for #25/#26 and the unified Windows + Android playback session. Keep microphone work deferred.
+- **#25 sample-rate/channel conversion:** WASAPI reads WAVEFORMATEXTENSIBLE channel masks, performs channel-aware downmix, then resamples non-48 kHz sources to 48 kHz stereo. Native 48 kHz stereo bypasses conversion. Synthetic tests cover channel masks/mapping, tone preservation, chunk continuity, reset and bounds. Next: review edge cases; validate driver mapping, clock drift and sound quality on Windows hardware.
+- **#26 background playback:** Android foreground-service playback, wake/Wi-Fi locks and recents-swipe independence are implemented. Screen-off, Doze and vendor battery policy remain to test. `START_NOT_STICKY` does not guarantee process-death restart.
+- **#1–#7, #19–#20, #22–#23:** source/automated coverage exists; remaining work is physical validation (volume/mute, keepalive, latency calibration, congested Wi-Fi, reconnect, packet loss and AP/hotspot/network switching).
+- **#18:** Opus benchmark exists; production stays at 10 ms. Do not change packetization from encoder-only data.
+- **#8–#17 and #21:** intentionally deferred microphone phase.
 
-## Progress estimate
+## Next actions
 
-- 26 numbered tasks total; active numbered task is #24 (Android output-route coverage).
-- #24 current stage: roughly 85% source coverage complete. Device add/remove fallback, local Oboe disconnect recovery, duplicate-restart coordinator, WebSocket restoration and related regression tests are in source. `69d3dc1` package builds passed; `80eb760` validation is pending. Background event dispatch, same-device-set system rerouting and coordinated hardware acceptance remain. Estimate 2–4 focused hours for the next implementation/review checkpoint, with uncertainty around API/NDK integration.
-- Whole non-microphone project: approximately 1–2 focused development days plus one coordinated Windows + Android playback acceptance session (allow roughly 2–4 hours for the session and follow-up fixes). Device/vendor-specific route, Doze and audio endpoint behaviour are the largest uncertainties. Microphone work remains excluded and deferred.
+1. Review API-37 callback feasibility and compatibility cost; at most three distinct approaches, then document/park if not justified.
+2. Review #25 downmix/channel-mask/resampler edge cases; change code only for a demonstrated defect, then run Windows CI.
+3. Review #26 service lifecycle and finish non-microphone automated gates.
+4. Only then do one coordinated Windows + Android physical acceptance pass for playback, routes, background, volume/mute, reconnect, network changes and latency.
+5. Microphone work remains last.
 
-## Compatibility note
+## Estimate and caveats
 
-The Android Tauri/frontend layers no longer offer or persist a connection mode. `ConnectReq.mode` remains in the shared wire schema as `Wifi` only to preserve compatibility with existing Windows desktop builds; it cannot select another phone-to-PC path.
+Active task: **#24**. Route-restart implementation is substantially complete; remaining engineering is API-37 feasibility and device acceptance. Estimate: 2–4 focused hours for the engineering review, subject to NDK/API compatibility. Whole non-microphone project: roughly 1–2 focused development days plus one 2–4 hour coordinated device-acceptance session and any fixes. Estimates are uncertain, not measured time.
 
-## Product-surface cleanup — 2026-12-05
-
-- Root README, architecture, contributor guide and development constraints now describe Windows desktop + Android player, Wi-Fi/LAN-only transport, explicit excluded paths/platforms, and microphone as a deferred later phase.
-- Website About/features/how-it-works/download/FAQ/footer and metadata have been updated for the same scope. It points to this repository's Test Builds workflow; no public stable release has been published from this repository. Source changes are not yet deployed to an external website.
-- GO brand assets replace the old website logos/favicon and Windows MSI/Tauri ICO; Android adaptive icon uses a new GO vector drawable. User-facing app display label is Audio-Go; legacy application ID and install directory remain unchanged to preserve upgrades.
-- Retired ADB packaging and its MSI smoke-test dependency were removed. Unused iOS / Windows Store icon assets and the obsolete demo-image component were removed; license/vendor/source and historical logs remain.
-- A Vue/Vite build job is now included in CI. Do not mark website checks as passed until the exact current branch head has a successful CI run.
-- GitHub branch protections and repository About description remain manual GitHub Settings actions; current repository connector permissions did not allow changing those metadata settings.
+Older notes saying the WebView listener remained in the route-restart critical path or that CI on `80eb760` was pending are historical and superseded by this handoff and successful runs on `0d5a335a52c333e56fb496d6a557771fa2bf587c`.
