@@ -2,11 +2,11 @@
 import type { Component } from 'vue'
 import {
   ActivityIcon,
-  CableIcon,
   LayersIcon,
   ShieldCheckIcon,
   SlidersHorizontalIcon,
-  TabletSmartphoneIcon,
+  SmartphoneIcon,
+  WifiIcon,
 } from '@lucide/vue'
 import SectionHeading from '@/components/shared/SectionHeading.vue'
 import FeatureCard from './FeatureCard.vue'
@@ -20,55 +20,52 @@ interface Feature {
 
 const features: Feature[] = [
   {
-    icon: TabletSmartphoneIcon,
-    title: 'Support multiple phones',
-    body: 'Connect several phones at once. Each one picks its own aduio source and bitrate quality.',
-    tag: 'One stream per phone',
+    icon: SmartphoneIcon,
+    title: 'Multiple phones',
+    body: 'Connect more than one Android phone. Each phone keeps its own playback, audio source, bitrate and buffer settings.',
+    tag: 'Independent playback',
   },
   {
-    icon: CableIcon,
-    title: 'Three ways to connect',
-    body: 'Wi-Fi over your LAN, USB tethering, or an ADB cable. Switch between them from the phone.',
-    tag: 'Wi-Fi / USB / ADB',
+    icon: WifiIcon,
+    title: 'Wi-Fi / LAN only',
+    body: 'The PC and phone use the same reachable wireless network. Phone hotspots are supported; manual IP is an alternate discovery method.',
+    tag: 'No cable connection modes',
   },
   {
     icon: ActivityIcon,
-    title: 'Adaptive & customizable buffer ',
-    body: 'The buffer sizes itself based on the network condition. Buffer size is also customizable.',
-    tag: 'Sized dynamically',
+    title: 'Adaptive playback buffer',
+    body: 'The player monitors packet arrival patterns and adjusts its jitter-buffer target to balance smooth playback and delay.',
+    tag: 'Adaptive and fixed presets',
   },
   {
     icon: ShieldCheckIcon,
-    title: 'Paired with a code',
-    body: 'The first connection shows the same 6 digits on both screens. Approve it once on the PC and the phone stays paired.',
-    tag: 'TLS with a pinned certificate',
+    title: 'Authenticated pairing',
+    body: 'Initial pairing compares a six-digit code. The control channel uses TLS and a stored device identity for later reconnection.',
+    tag: 'TLS control channel',
   },
   {
     icon: LayersIcon,
-    title: 'Whole desktop or one app',
-    body: 'Send everything the PC plays, or just one app. Change it mid-stream without reconnecting.',
-    tag: 'Per-app capture',
+    title: 'Desktop or one application',
+    body: 'Capture the Windows desktop mix or an individual application. Phones selecting the same source can share capture.',
+    tag: 'Windows audio capture',
   },
   {
     icon: SlidersHorizontalIcon,
-    title: 'Customizable audio quality',
-    body: 'Nine Opus bitrates from 10 to 512 kbps, a custom value, or uncompressed PCM. Change it while streaming.',
-    tag: '10 to 512 kbps or raw',
+    title: 'Audio quality controls',
+    body: 'Choose Opus or uncompressed PCM, adjust bitrate and gain, and optionally match phone volume to the PC.',
+    tag: 'Per-phone controls',
   },
 ]
 
-const specs: string[] = ['48 kHz stereo', '10 ms frames', 'Opus or raw PCM']
+const specs: string[] = ['48 kHz stereo', '10 ms production frames', 'Opus or PCM']
 </script>
 
 <template>
-  <section
-    id="features"
-    class="flex flex-col items-center justify-center gap-y-10 px-4 py-20 sm:px-6 sm:py-24 lg:px-10"
-  >
+  <section id="features" class="flex flex-col items-center justify-center gap-y-10 px-4 py-20 sm:px-6 sm:py-24 lg:px-10">
     <SectionHeading
-      eyebrow="Features"
-      title="What Gemacast does"
-      subtitle="All available at current release."
+      eyebrow="Current feature set"
+      title="What Audio-Go does"
+      subtitle="Windows sends audio; Android receives and plays it over Wi-Fi / LAN."
     />
 
     <ul class="grid w-full max-w-6xl grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -82,14 +79,8 @@ const specs: string[] = ['48 kHz stereo', '10 ms frames', 'Opus or raw PCM']
       />
     </ul>
 
-    <ul
-      class="flex w-full max-w-6xl flex-col divide-y divide-border border border-primary bg-secondary sm:flex-row sm:divide-x sm:divide-y-0"
-    >
-      <li
-        v-for="spec in specs"
-        :key="spec"
-        class="font-mono flex-1 px-4 py-3 text-center text-xs font-bold text-secondary-foreground sm:text-sm"
-      >
+    <ul class="flex w-full max-w-6xl flex-col divide-y divide-border border border-primary bg-secondary sm:flex-row sm:divide-x sm:divide-y-0">
+      <li v-for="spec in specs" :key="spec" class="font-mono flex-1 px-4 py-3 text-center text-xs font-bold text-secondary-foreground sm:text-sm">
         {{ spec }}
       </li>
     </ul>

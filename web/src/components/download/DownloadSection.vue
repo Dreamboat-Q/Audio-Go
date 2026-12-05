@@ -5,19 +5,18 @@ import PcDownload from './PcDownload.vue'
 </script>
 
 <template>
-  <section
-    id="download"
-    class="flex flex-col items-center justify-center gap-y-10 px-4 py-20 sm:px-6 sm:py-24 lg:px-10"
-  >
+  <section id="download" class="flex flex-col items-center justify-center gap-y-10 px-4 py-20 sm:px-6 sm:py-24 lg:px-10">
     <SectionHeading
-      eyebrow="Download"
-      title="Two apps, no virtual cable needed"
-      subtitle="The streamer on your desktop, the player on your phone."
+      eyebrow="Development builds"
+      title="Windows + Android test packages"
+      subtitle="This repository has not published a public stable release yet. The current packages are CI test artifacts."
     />
-
     <div class="grid w-full max-w-5xl grid-cols-1 items-start gap-4 sm:gap-5 md:grid-cols-2">
       <PcDownload />
       <AndroidDownload />
     </div>
+    <p class="max-w-3xl text-center font-mono text-xs leading-relaxed text-muted-foreground">
+      Open the latest successful Test Builds workflow and download its artifacts. Workflow artifacts may require a GitHub sign-in and are not permanent release downloads.
+    </p>
   </section>
 </template>

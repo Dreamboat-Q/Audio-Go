@@ -13,38 +13,42 @@ const questions: Question[] = [
   {
     id: 'discovery',
     question: 'The phone cannot find my PC',
-    answer:
-      'Both devices must be on the same reachable network. Guest Wi-Fi, VPNs, and router client isolation can hide the PC. Confirm that Gemacast is running and that UDP 23555-23556 and TCP 23559 are allowed through the PC firewall. ADB mode does not use LAN discovery or firewall rules.',
+    answer: 'Both devices must be on the same reachable Wi-Fi/LAN. Guest Wi-Fi, VPNs and router client isolation can hide the PC. Confirm Audio-Go is running and allow UDP 23555-23556 plus TCP 23559 through the Windows firewall. If discovery fails, enter the PC address manually while staying on the same network.',
   },
   {
     id: 'latency',
-    question: 'What is the real end-to-end latency?',
-    answer:
-      "End-to-end latency includes PC capture and packetization, one-way transport, the phone's jitter buffer, decoding, and the phone's audio-output buffer. The phone reports round-trip time and jitter-buffer depth. RTT does not determine one-way delay unless the path is symmetric, and the app does not measure capture or hardware-output latency, so those metrics are not a complete end-to-end value.",
+    question: 'Does the latency number show total speaker delay?',
+    answer: 'No. The displayed value is a partial path estimate based on phone buffering, RTT/2 and the granted Android output queue. It does not fully measure Windows capture/encoding, decoder delay, the final DAC or Bluetooth output. RTT/2 assumes approximate path symmetry.',
   },
   {
-    id: 'dtim',
-    question: 'The buffer grows past 200 ms when the screen turns off',
-    answer:
-      'Some Android devices change Wi-Fi scheduling when the screen turns off. If packets begin arriving in larger batches, the adaptive buffer grows in response. Keep Screen On avoids the screen-off state; USB tethering and ADB avoid the Wi-Fi path.',
+    id: 'screen-off',
+    question: 'Why can buffering increase when the phone screen turns off?',
+    answer: 'Some Android devices batch Wi-Fi packets more heavily in screen-off or power-saving states. The adaptive jitter buffer may grow to avoid dropouts. The exact behaviour depends on the phone, Wi-Fi chipset and vendor power policy.',
   },
   {
     id: 'pairing',
-    question: 'Why is there a pairing step?',
-    answer:
-      "Pairing decides which phones may control the PC, request its process list, and select what it captures. After approval, the phone stores the PC identity. Automatic reconnection depends on the app's Auto Reconnect setting.",
-  },
-  {
-    id: 'code',
-    question: 'What is the six-digit code for?',
-    answer:
-      'Both devices independently derive the code from the authenticated pairing exchange. Matching codes provide a human check against a man-in-the-middle connection. Compare both screens before approving; the code is a verification value, not a password.',
+    question: 'Why is there a six-digit pairing step?',
+    answer: 'The code lets you compare the pairing exchange on the PC and phone before authorizing the phone. After approval, the phone stores the PC identity so normal reconnects do not require repeating the initial pairing.',
   },
   {
     id: 'encryption',
     question: 'Is the audio encrypted?',
-    answer:
-      'The control channel is encrypted and authenticated. UDP audio sent over Wi-Fi or USB tethering is not encrypted or authenticated; the protocol provides no confidentiality or integrity for those packets. ADB carries the stream through its loopback TCP forwarding path.',
+    answer: 'The control channel uses TLS and device authentication. The real-time UDP audio packets are not encrypted or authenticated, so use a trusted Wi-Fi/LAN. Pairing protects control access; it does not add confidentiality to the audio datagrams.',
+  },
+  {
+    id: 'transport',
+    question: 'Can I connect by USB, ADB or Ethernet tethering?',
+    answer: 'No. Audio-Go supports Wi-Fi/LAN only, including a phone hotspot when both devices are connected to the same wireless network. Manual IP entry is only another way to discover the same wireless peer.',
+  },
+  {
+    id: 'microphone',
+    question: 'Does the current version send phone microphone audio to Windows?',
+    answer: 'That feature is deferred. Phone-microphone-to-Windows streaming and virtual-microphone output will be reconsidered only after the current playback work, automated checks and the coordinated Windows + Android device-acceptance pass are complete.',
+  },
+  {
+    id: 'platforms',
+    question: 'Are macOS, Linux or iOS supported?',
+    answer: 'No. The delivery targets are Windows desktop and Android. Other platforms are outside the project scope.',
   },
 ]
 
@@ -52,12 +56,8 @@ const { isOpen, toggle } = useAccordion()
 </script>
 
 <template>
-  <section
-    id="faq"
-    class="flex flex-col items-center justify-center gap-y-10 px-4 py-20 sm:px-6 sm:py-24 lg:px-10"
-  >
+  <section id="faq" class="flex flex-col items-center justify-center gap-y-10 px-4 py-20 sm:px-6 sm:py-24 lg:px-10">
     <SectionHeading eyebrow="FAQ" title="Common questions" />
-
     <ul class="flex w-full max-w-3xl flex-col gap-y-3">
       <FaqItem
         v-for="entry in questions"
