@@ -104,8 +104,11 @@ impl SessionPlayer {
                 ) =>
             {
                 tracing::info!(
-                    "[Playback] Output device disconnected; rebuilding the playback session"
+                    "[Playback] Output device unavailable; requesting a local playback-session rebuild"
                 );
+                #[cfg(target_os = "android")]
+                notifier.emit_service_command("OUTPUT_ROUTE_CHANGED".to_string());
+                #[cfg(not(target_os = "android"))]
                 notifier.emit_link_lost();
             }
             Err(error) => notifier.emit_playback_error(error.to_string()),

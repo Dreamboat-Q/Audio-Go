@@ -6,8 +6,11 @@ import { playbackController } from './playback-controller';
 import { GemaCastError } from '../core/error';
 import { Status, type DiscoveredStreamer } from '../core/types';
 import { tauriBridge } from '../core/tauri-bridge';
+import { OutputRouteRestartCoordinator } from './output-route-restart-coordinator';
 
 export class AppEventsController {
+  private readonly outputRouteRestartCoordinator = new OutputRouteRestartCoordinator();
+
   start(): () => void {
     const unlisteners: Promise<UnlistenFn>[] = [];
 
@@ -127,14 +130,14 @@ export class AppEventsController {
         } else if (cmd === 'OUTPUT_ROUTE_CHANGED') {
           const state = useAppStore.getState();
           if (state.status === Status.Playing || state.status === Status.Connected) {
-            void tauriBridge
-              .restartSession({ exclusiveMode: state.settings.exclusiveMode })
-              .catch((error) => {
+            void this.outputRouteRestartCoordinator.run(() =>
+              tauriBridge.restartSession({ exclusiveMode: state.settings.exclusiveMode }).catch((error) => {
                 console.warn(
                   'Failed to restart playback after Android output-route change:',
                   error,
                 );
-              });
+              }),
+            );
           }
         }
       }),
