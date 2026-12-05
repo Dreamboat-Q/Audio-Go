@@ -1141,7 +1141,7 @@ mod tests {
         let platform = Arc::new(MockPlatformService::new());
         let service = make_service(session.clone(), client.clone(), platform.clone());
 
-        service.notify_streaming_stopped();
+        service.notify_streaming_stopped().await;
 
         let platform_calls = platform.take_calls();
         assert!(
@@ -1210,7 +1210,7 @@ mod tests {
             Arc::new(MockStreamerControlClient::new()),
             platform.clone(),
         );
-        service.notify_streaming_stopped();
+        service.notify_streaming_stopped().await;
         assert!(
             synced_stopped(&platform.take_calls()),
             "notify_streaming_stopped must sync the service"

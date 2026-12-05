@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Component } from 'vue'
+import { computed, type Component } from 'vue'
 import {
   ActivityIcon,
   LayersIcon,
@@ -9,6 +9,7 @@ import {
   WifiIcon,
 } from '@lucide/vue'
 import SectionHeading from '@/components/shared/SectionHeading.vue'
+import { useLanguage } from '@/composables/useLanguage'
 import FeatureCard from './FeatureCard.vue'
 
 interface Feature {
@@ -18,54 +19,60 @@ interface Feature {
   tag: string
 }
 
-const features: Feature[] = [
+const { text } = useLanguage()
+
+const features = computed<Feature[]>(() => [
   {
     icon: SmartphoneIcon,
-    title: 'Multiple phones',
-    body: 'Connect more than one Android phone. Each phone keeps its own playback, audio source, bitrate and buffer settings.',
-    tag: 'Independent playback',
+    title: text('features.phones.title'),
+    body: text('features.phones.body'),
+    tag: text('features.phones.tag'),
   },
   {
     icon: WifiIcon,
-    title: 'Wi-Fi / LAN only',
-    body: 'The PC and phone use the same reachable wireless network. Phone hotspots are supported; manual IP is an alternate discovery method.',
-    tag: 'No cable connection modes',
+    title: text('features.wifi.title'),
+    body: text('features.wifi.body'),
+    tag: text('features.wifi.tag'),
   },
   {
     icon: ActivityIcon,
-    title: 'Adaptive playback buffer',
-    body: 'The player monitors packet arrival patterns and adjusts its jitter-buffer target to balance smooth playback and delay.',
-    tag: 'Adaptive and fixed presets',
+    title: text('features.buffer.title'),
+    body: text('features.buffer.body'),
+    tag: text('features.buffer.tag'),
   },
   {
     icon: ShieldCheckIcon,
-    title: 'Authenticated pairing',
-    body: 'Initial pairing compares a six-digit code. The control channel uses TLS and a stored device identity for later reconnection.',
-    tag: 'TLS control channel',
+    title: text('features.pairing.title'),
+    body: text('features.pairing.body'),
+    tag: text('features.pairing.tag'),
   },
   {
     icon: LayersIcon,
-    title: 'Desktop or one application',
-    body: 'Capture the Windows desktop mix or an individual application. Phones selecting the same source can share capture.',
-    tag: 'Windows audio capture',
+    title: text('features.capture.title'),
+    body: text('features.capture.body'),
+    tag: text('features.capture.tag'),
   },
   {
     icon: SlidersHorizontalIcon,
-    title: 'Audio quality controls',
-    body: 'Choose Opus or uncompressed PCM, adjust bitrate and gain, and optionally match phone volume to the PC.',
-    tag: 'Per-phone controls',
+    title: text('features.quality.title'),
+    body: text('features.quality.body'),
+    tag: text('features.quality.tag'),
   },
-]
+])
 
-const specs: string[] = ['48 kHz stereo', '10 ms production frames', 'Opus or PCM']
+const specs = computed(() => [
+  text('features.spec1'),
+  text('features.spec2'),
+  text('features.spec3'),
+])
 </script>
 
 <template>
   <section id="features" class="flex flex-col items-center justify-center gap-y-10 px-4 py-20 sm:px-6 sm:py-24 lg:px-10">
     <SectionHeading
-      eyebrow="Current feature set"
-      title="What Audio-Go does"
-      subtitle="Windows sends audio; Android receives and plays it over Wi-Fi / LAN."
+      :eyebrow="text('features.eyebrow')"
+      :title="text('features.title')"
+      :subtitle="text('features.subtitle')"
     />
 
     <ul class="grid w-full max-w-6xl grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">

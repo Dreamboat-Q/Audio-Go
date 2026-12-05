@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { MonitorIcon, DownloadIcon, ExternalLinkIcon } from '@lucide/vue'
+import { useLanguage } from '@/composables/useLanguage'
 import { links } from '@/core/links'
 import ActionButton from '@/components/shared/ActionButton.vue'
+
+const { text } = useLanguage()
 </script>
 
 <template>
@@ -11,17 +14,17 @@ import ActionButton from '@/components/shared/ActionButton.vue'
         <MonitorIcon class="size-5" />
       </span>
       <div class="flex flex-col">
-        <h3 class="font-[Black_Ops_One] text-lg text-primary sm:text-xl">Windows sender</h3>
-        <p class="font-mono text-xs text-muted-foreground">Windows 10+ · x64</p>
+        <h3 class="font-[Black_Ops_One] text-lg text-primary sm:text-xl">{{ text('download.windows.title') }}</h3>
+        <p class="font-mono text-xs text-muted-foreground">{{ text('download.windows.platform') }}</p>
       </div>
     </header>
     <div class="flex flex-col gap-4 p-4 sm:p-5">
       <p class="font-mono text-xs leading-relaxed text-secondary-foreground">
-        The current CI artifact is a portable Windows x64 test folder containing the desktop executable.
+        {{ text('download.windows.body') }}
       </p>
       <ActionButton :href="links.testBuilds" external>
         <DownloadIcon class="size-4" />
-        <span>Find Windows test build</span>
+        <span>{{ text('download.windows.button') }}</span>
         <ExternalLinkIcon class="size-3.5" />
       </ActionButton>
     </div>

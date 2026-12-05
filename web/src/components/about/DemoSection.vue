@@ -1,20 +1,24 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import SectionHeading from '@/components/shared/SectionHeading.vue'
+import { useLanguage } from '@/composables/useLanguage'
 
-const steps = [
-  { title: 'Install the Windows and Android apps', body: 'Start the desktop sender on Windows and open the player on your Android phone.' },
-  { title: 'Join the same Wi-Fi / LAN', body: 'Both devices must be on the same reachable wireless network. A phone hotspot also works when both devices join it.' },
-  { title: 'Pair once, then connect', body: 'Compare the six-digit code on both devices and approve the initial pairing. The phone can reconnect over the same LAN.' },
-  { title: 'Choose audio and play', body: 'Select the Windows desktop mix or an individual application, then adjust playback and quality settings on the phone.' },
-]
+const { text } = useLanguage()
+
+const steps = computed(() => [
+  { title: text('demo.step1.title'), body: text('demo.step1.body') },
+  { title: text('demo.step2.title'), body: text('demo.step2.body') },
+  { title: text('demo.step3.title'), body: text('demo.step3.body') },
+  { title: text('demo.step4.title'), body: text('demo.step4.body') },
+])
 </script>
 
 <template>
   <section id="demo" class="flex flex-col items-center justify-center gap-y-10 px-4 py-20 sm:px-6 sm:py-24 lg:px-10">
     <SectionHeading
-      eyebrow="How it works"
-      title="A wireless PC-to-phone audio path"
-      subtitle="No USB, ADB or wired tether connection is supported."
+      :eyebrow="text('demo.eyebrow')"
+      :title="text('demo.title')"
+      :subtitle="text('demo.subtitle')"
     />
     <ol class="grid w-full max-w-5xl grid-cols-1 gap-3 sm:grid-cols-2">
       <li v-for="(step, index) in steps" :key="step.title" class="offset-shadow flex gap-4 border border-primary bg-card p-5">
@@ -26,7 +30,7 @@ const steps = [
       </li>
     </ol>
     <p class="max-w-3xl text-center font-mono text-xs leading-relaxed text-muted-foreground">
-      Audio runs over Wi-Fi / LAN UDP. Manual IP entry only changes how the PC is discovered; it does not add another transport.
+      {{ text('demo.note') }}
     </p>
   </section>
 </template>

@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { DownloadIcon, ExternalLinkIcon } from '@lucide/vue'
+import { useLanguage } from '@/composables/useLanguage'
 import { links } from '@/core/links'
 import ActionButton from '@/components/shared/ActionButton.vue'
 import AndroidLogo from '@/components/shared/AndroidLogo.vue'
+
+const { text } = useLanguage()
 </script>
 
 <template>
@@ -12,17 +15,17 @@ import AndroidLogo from '@/components/shared/AndroidLogo.vue'
         <AndroidLogo class="size-5" />
       </span>
       <div class="flex flex-col">
-        <h3 class="font-[Black_Ops_One] text-lg text-primary sm:text-xl">Android player</h3>
-        <p class="font-mono text-xs text-muted-foreground">Android 8.0+ · ARM64 debug APK</p>
+        <h3 class="font-[Black_Ops_One] text-lg text-primary sm:text-xl">{{ text('download.android.title') }}</h3>
+        <p class="font-mono text-xs text-muted-foreground">{{ text('download.android.platform') }}</p>
       </div>
     </header>
     <div class="flex flex-col gap-4 p-4 sm:p-5">
       <p class="font-mono text-xs leading-relaxed text-secondary-foreground">
-        The current CI artifact is a debug APK for development and coordinated playback acceptance.
+        {{ text('download.android.body') }}
       </p>
       <ActionButton :href="links.testBuilds" external>
         <DownloadIcon class="size-4" />
-        <span>Find Android APK</span>
+        <span>{{ text('download.android.button') }}</span>
         <ExternalLinkIcon class="size-3.5" />
       </ActionButton>
     </div>

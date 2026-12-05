@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { MonitorIcon, SmartphoneIcon, WifiIcon } from '@lucide/vue'
+import { useLanguage } from '@/composables/useLanguage'
+
+const { text } = useLanguage()
 </script>
 
 <template>
@@ -7,8 +10,8 @@ import { MonitorIcon, SmartphoneIcon, WifiIcon } from '@lucide/vue'
     <div class="relative flex flex-col items-center">
       <MonitorIcon class="text-primary size-20 bg-background sm:size-24" />
       <span class="font-mono absolute top-[12.5%] bottom-[29.2%] left-[8.3%] right-[8.3%] flex flex-col items-center justify-center text-foreground text-[0.5rem] leading-tight font-semibold pointer-events-none">
-        <span>Windows</span>
-        <span>Audio capture</span>
+        <span>{{ text('hero.windows') }}</span>
+        <span>{{ text('hero.capture') }}</span>
       </span>
     </div>
     <div class="flex flex-col items-center gap-y-2">
@@ -21,7 +24,7 @@ import { MonitorIcon, SmartphoneIcon, WifiIcon } from '@lucide/vue'
     </div>
     <div class="relative flex flex-col items-center pt-6">
       <SmartphoneIcon class="text-primary size-14 bg-background sm:size-18" />
-      <span class="font-mono absolute top-[10%] text-[0.55rem] text-foreground">Android</span>
+      <span class="font-mono absolute top-[10%] text-[0.55rem] text-foreground">{{ text('hero.android') }}</span>
     </div>
   </div>
 </template>
