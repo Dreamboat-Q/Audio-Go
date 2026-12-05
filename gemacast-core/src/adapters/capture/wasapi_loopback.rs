@@ -11,8 +11,8 @@ use std::time::{Duration, Instant};
 use tokio::sync::{Notify, mpsc};
 
 use super::wasapi_common::{
-    WasapiFormat, activate_process_loopback, decode_samples_to_f32,
-    downmix_to_stereo_with_mask, get_default_mix_format, parse_mix_format,
+    WasapiFormat, activate_process_loopback, decode_samples_to_f32, downmix_to_stereo_with_mask,
+    get_default_mix_format, parse_mix_format,
 };
 
 use windows::{

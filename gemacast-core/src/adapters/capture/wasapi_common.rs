@@ -686,8 +686,8 @@ mod tests {
             );
             ext.dwChannelMask = 0x0000_0003;
 
-            let format = unsafe { parse_mix_format(&ext as *const _ as *const WAVEFORMATEX) }
-                .unwrap();
+            let format =
+                unsafe { parse_mix_format(&ext as *const _ as *const WAVEFORMATEX) }.unwrap();
 
             assert_eq!(format.channel_mask, Some(0x0000_0003));
         }
@@ -700,8 +700,8 @@ mod tests {
             );
             ext.dwChannelMask = 0x0000_0001;
 
-            let format = unsafe { parse_mix_format(&ext as *const _ as *const WAVEFORMATEX) }
-                .unwrap();
+            let format =
+                unsafe { parse_mix_format(&ext as *const _ as *const WAVEFORMATEX) }.unwrap();
 
             assert_eq!(format.channel_mask, None);
         }
