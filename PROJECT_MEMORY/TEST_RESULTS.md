@@ -97,3 +97,9 @@ Successful CI or build artifacts must never be described as successful physical-
   - Android Audio-Go-Android-arm64-debug-test, ID 15912056602, 72,029,990 bytes.
   - Opus Audio-Go-Opus-frame-benchmark, ID 15912485515, 1,355 bytes.
 - Physical Android speaker/wired/Bluetooth route switching and physical Windows playback acceptance remain unperformed. No acoustic latency or hardware clock-drift claim is made.
+
+## Documentation, branding and website workflow additions — pending validation
+
+- The last fully verified application-source SHA remains `3ff1e250feae25050f1931b184e953c287223a4b` with CI Validation `47471358204` and Test Builds `47471352440` successful.
+- Later website, branding, installer display-name and workflow edits are newer than that validated SHA. They must not inherit the earlier pass. A fresh CI run must pass, including the new Website Checks job, before these edits are considered validated.
+- No physical Windows or Android acceptance has been recorded.
