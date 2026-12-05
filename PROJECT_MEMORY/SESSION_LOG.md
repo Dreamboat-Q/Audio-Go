@@ -214,3 +214,14 @@ Continue non-microphone work. Verify Wi-Fi/AP/hotspot/cellular transitions on a 
 - Artifacts: Windows 15912068352; Android 15912056602; benchmark 15912485515.
 - These are automated test/build results only. No physical Windows/Android device acceptance occurred.
 - Next concrete action: continue #24 by evaluating an API-37/native Oboe routing callback upgrade without disturbing API-26–36 support; if that integration is disproportionate, document the bounded fallback and proceed to the remaining non-microphone acceptance plan for #25/#26.
+
+## 2026-12-05 — Product scope, website, logo and repository housekeeping
+
+- Updated the root README, architecture, contributor guide, development constraints, Cargo workspace metadata, project website content and SEO metadata to define the supported product as Windows desktop sender + Android player over Wi-Fi/LAN only.
+- Clearly listed excluded scope: macOS/Linux/iOS delivery; USB/ADB-over-USB, USB tether/RNDIS, Ethernet tether and other cable-dependent phone paths; microphone-to-Windows streaming remains deferred to a later phase after playback acceptance.
+- Website About/features/how-it-works/download/FAQ/footer now describe current behaviour and point to the repository's Test Builds workflow. It explicitly says the repository has no public stable release yet. Website deployment to an external domain has not been performed.
+- Replaced GO logo SVGs, favicon and Windows ICO. Android adaptive launcher icon now uses a GO vector drawable. Display names changed to Audio-Go while the Android applicationId, legacy Program Files install directory and internal crate names remain to preserve upgrades and existing data.
+- Removed obsolete ADB packaging/test scaffolding, the unused DemoShot component, and unused iOS / Windows Store icon assets. Kept CHANGELOG and PROJECT_MEMORY history, LICENSE / third-party notices, vendor sources, Cargo.lock and files still used by supported Windows/Android targets.
+- Added a Vue/Vite build job to CI and set `cancel-in-progress: false` so a newer push does not cancel an in-progress same-ref validation. Current website build result must be checked against the latest branch head before claiming success.
+- GitHub repository About description, branch protection rulesets and legacy branch protection could not be changed through the available file-oriented GitHub actions. Recommended manual configuration: protect `main` from deletion/force-push, require PRs and the current CI checks; protect the integration branch from deletion/force-push but allow direct development commits.
+- Latest fully verified code evidence remains SHA `3ff1e250...`, CI `47471358204`, Test Builds `47471352440`. Later product-surface changes require their own green CI; no physical-device acceptance occurred.
