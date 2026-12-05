@@ -70,7 +70,7 @@ fn main() {
     let _lock_guard = lock_file;
 
     // -- Load user config and sync platform state -------------------------
-    let mut user_config = config::load_config();
+    let user_config = config::load_config();
 
     // Sync autostart with config (self-healing: if user manually deleted
     // the registry entry / .desktop file, we re-create it).
