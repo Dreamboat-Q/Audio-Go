@@ -331,6 +331,13 @@ impl AudioService {
             info.exclusive_mode,
         );
 
+        // start_session() tears down the previous session and its WebSocket task.
+        // Keep the peer identity so route-driven playback rebuilds also restore
+        // the control channel used for PC volume/mute synchronization.
+        let websocket_target = info
+            .target_ip
+            .map(|streamer_ip| (streamer_ip, info.device_id.clone()));
+
         self.session
             .start_session(SessionParams {
                 jitter_config,
@@ -342,6 +349,10 @@ impl AudioService {
                 network_link: info.network_link,
             })
             .await?;
+
+        if let Some((streamer_ip, device_id)) = websocket_target {
+            self.establish_websocket(streamer_ip, device_id).await?;
+        }
 
         self.platform
             .sync_service(PlaybackState::Playing, exclusive_mode);
@@ -596,6 +607,45 @@ mod tests {
             platform,
             Arc::new(AtomicBool::new(false)),
         )
+    }
+
+    #[tokio::test]
+    async fn restarting_session_should_restore_the_websocket_control_channel() {
+        let info = SessionInfo {
+            exclusive_mode: false,
+            exclusive_granted: false,
+            bitrate: Some(128_000),
+            jitter_config: JitterConfig::default(),
+            target_ip: Some("192.168.1.5".parse().unwrap()),
+            device_id: "phone-1".into(),
+            network_link: gemacast_core::domain::types::NetworkLink::WifiUnknown,
+        };
+        let session = Arc::new(MockSessionManager::new().with_session_info(info));
+        let client = Arc::new(MockStreamerControlClient::new());
+        let platform = Arc::new(MockPlatformService::new());
+        let service = make_service(session.clone(), client, platform.clone());
+
+        service.restart_session(true).await.unwrap();
+
+        let calls = session.take_calls();
+        assert!(calls.iter().any(|call| matches!(
+            call,
+            SessionCall::StartSession {
+                exclusive_mode: true,
+                ..
+            }
+        )));
+        assert!(
+            calls.iter().any(|call| matches!(call, SessionCall::StartWsClient)),
+            "restarting playback must recreate the WebSocket control task"
+        );
+        assert!(platform.take_calls().iter().any(|call| matches!(
+            call,
+            PlatformCall::SyncService {
+                state: PlaybackState::Playing,
+                is_exclusive: true,
+            }
+        )));
     }
 
     #[tokio::test]
