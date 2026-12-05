@@ -11,8 +11,8 @@ use std::time::{Duration, Instant};
 use tokio::sync::{Notify, mpsc};
 
 use super::wasapi_common::{
-    WasapiFormat, activate_process_loopback, decode_samples_to_f32, downmix_to_stereo,
-    get_default_mix_format, parse_mix_format,
+    WasapiFormat, activate_process_loopback, decode_samples_to_f32,
+    downmix_to_stereo_with_mask, get_default_mix_format, parse_mix_format,
 };
 
 use windows::{
@@ -440,6 +440,7 @@ unsafe fn initialize_application_loopback(
         format.native_channels,
         format.bits_per_sample,
         format.block_align,
+        format.channel_mask,
         format.is_float
     );
 
@@ -564,7 +565,12 @@ unsafe fn drain_capture_packets(
                 let stereo_input = if format.native_channels == 2 {
                     decoded.as_slice()
                 } else {
-                    downmix_to_stereo(decoded, format.native_channels, stereo_buf);
+                    downmix_to_stereo_with_mask(
+                        decoded,
+                        format.native_channels,
+                        format.channel_mask,
+                        stereo_buf,
+                    );
                     stereo_buf.as_slice()
                 };
                 resampler

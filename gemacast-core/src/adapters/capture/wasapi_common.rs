@@ -23,6 +23,8 @@ pub struct WasapiFormat {
     pub native_channels: usize,
     pub bits_per_sample: u16,
     pub block_align: usize,
+    /// Ordered WAVEFORMATEXTENSIBLE speaker positions; None means use a conventional layout.
+    pub channel_mask: Option<u32>,
     pub is_float: bool,
 }
 
@@ -135,11 +137,27 @@ pub unsafe fn parse_mix_format(
             .into());
         }
 
-        let is_float = if format_tag == 0xFFFE {
+        let (is_float, channel_mask) = if format_tag == 0xFFFE {
             if cb_size >= WAVEFORMATEXTENSIBLE_EXTENSION_SIZE {
                 let ext = ptr as *const windows::Win32::Media::Audio::WAVEFORMATEXTENSIBLE;
                 let sub_format = std::ptr::addr_of!((*ext).SubFormat).read_unaligned();
-                sub_format == KSDATAFORMAT_SUBTYPE_IEEE_FLOAT
+                let reported_mask = std::ptr::addr_of!((*ext).dwChannelMask).read_unaligned();
+                let channel_mask = if reported_mask != 0
+                    && reported_mask.count_ones() as usize == native_channels
+                {
+                    Some(reported_mask)
+                } else {
+                    if reported_mask != 0 {
+                        tracing::warn!(
+                            reported_mask,
+                            native_channels,
+                            mask_channels = reported_mask.count_ones(),
+                            "[WASAPI] channel mask disagrees with nChannels; using count-based fallback"
+                        );
+                    }
+                    None
+                };
+                (sub_format == KSDATAFORMAT_SUBTYPE_IEEE_FLOAT, channel_mask)
             } else {
                 // An EXTENSIBLE tag with a short extension is a malformed descriptor.
                 // Treated as integer PCM rather than read past the allocation: if the
@@ -150,10 +168,10 @@ pub unsafe fn parse_mix_format(
                     required = WAVEFORMATEXTENSIBLE_EXTENSION_SIZE,
                     "[WASAPI] EXTENSIBLE format has a short extension; SubFormat not read"
                 );
-                false
+                (false, None)
             }
         } else {
-            format_tag == 3 // WAVE_FORMAT_IEEE_FLOAT
+            (format_tag == 3, None) // WAVE_FORMAT_IEEE_FLOAT
         };
 
         Ok(WasapiFormat {
@@ -161,6 +179,7 @@ pub unsafe fn parse_mix_format(
             native_channels,
             bits_per_sample,
             block_align,
+            channel_mask,
             is_float,
         })
     }
@@ -656,7 +675,36 @@ mod tests {
             assert_eq!(format.native_channels, 2);
             assert_eq!(format.bits_per_sample, 32);
             assert_eq!(format.block_align, 8);
+            assert_eq!(format.channel_mask, None, "zero mask means unspecified");
             assert!(format.is_float);
+        }
+
+        #[test]
+        fn should_preserve_a_valid_extensible_speaker_mask() {
+            let mut ext = extensible_format(
+                WAVEFORMATEXTENSIBLE_EXTENSION_SIZE,
+                KSDATAFORMAT_SUBTYPE_IEEE_FLOAT,
+            );
+            ext.dwChannelMask = 0x0000_0003;
+
+            let format = unsafe { parse_mix_format(&ext as *const _ as *const WAVEFORMATEX) }
+                .unwrap();
+
+            assert_eq!(format.channel_mask, Some(0x0000_0003));
+        }
+
+        #[test]
+        fn should_ignore_an_extensible_mask_whose_channel_count_disagrees() {
+            let mut ext = extensible_format(
+                WAVEFORMATEXTENSIBLE_EXTENSION_SIZE,
+                KSDATAFORMAT_SUBTYPE_IEEE_FLOAT,
+            );
+            ext.dwChannelMask = 0x0000_0001;
+
+            let format = unsafe { parse_mix_format(&ext as *const _ as *const WAVEFORMATEX) }
+                .unwrap();
+
+            assert_eq!(format.channel_mask, None);
         }
 
         #[test]
@@ -841,6 +889,7 @@ mod tests {
                 native_channels: channels,
                 bits_per_sample: 32,
                 block_align: channels * 4,
+                channel_mask: None,
                 is_float: true,
             }
         }

@@ -39,88 +39,137 @@ pub fn validate_capture_format(rate: u32, channels: usize) -> Result<(), GemaCas
     }
 }
 
-/// Fold interleaved multi-channel audio down to interleaved stereo.
-///
-/// `output` is cleared and refilled with `input.len() / channels` stereo pairs. A
-/// trailing partial frame is discarded.
-///
-/// - **1 channel** — duplicated into both output channels at unity gain.
-/// - **2 channels** — copied verbatim at unity gain. This is the level every other
-///   branch has to match.
-/// - **more than 2** — folded by SMPTE index order: index 2 treated as front centre at
-///   −3 dB, 3 as LFE at 0.3, 4/5 as rear at −3 dB, 6/7 as side at −3 dB, then divided
-///   by the sum of the contributing coefficients.
-/// - **0 channels** — produces empty output. This is a malformed platform descriptor,
-///   not a valid stream; guarding it is what stops the `input.len() / channels` below
-///   from panicking on integer division by zero.
-pub fn downmix_to_stereo(input: &[f32], channels: usize, output: &mut Vec<f32>) {
-    output.clear();
+/// Windows speaker-position bits from WAVEFORMATEXTENSIBLE.dwChannelMask.
+const SPEAKER_FRONT_LEFT: u32 = 0x0000_0001;
+const SPEAKER_FRONT_RIGHT: u32 = 0x0000_0002;
+const SPEAKER_FRONT_CENTER: u32 = 0x0000_0004;
+const SPEAKER_LOW_FREQUENCY: u32 = 0x0000_0008;
+const SPEAKER_BACK_LEFT: u32 = 0x0000_0010;
+const SPEAKER_BACK_RIGHT: u32 = 0x0000_0020;
+const SPEAKER_FRONT_LEFT_OF_CENTER: u32 = 0x0000_0040;
+const SPEAKER_FRONT_RIGHT_OF_CENTER: u32 = 0x0000_0080;
+const SPEAKER_BACK_CENTER: u32 = 0x0000_0100;
+const SPEAKER_SIDE_LEFT: u32 = 0x0000_0200;
+const SPEAKER_SIDE_RIGHT: u32 = 0x0000_0400;
+const SPEAKER_TOP_CENTER: u32 = 0x0000_0800;
+const SPEAKER_TOP_FRONT_LEFT: u32 = 0x0000_1000;
+const SPEAKER_TOP_FRONT_CENTER: u32 = 0x0000_2000;
+const SPEAKER_TOP_FRONT_RIGHT: u32 = 0x0000_4000;
+const SPEAKER_TOP_BACK_LEFT: u32 = 0x0000_8000;
+const SPEAKER_TOP_BACK_CENTER: u32 = 0x0001_0000;
+const SPEAKER_TOP_BACK_RIGHT: u32 = 0x0002_0000;
 
-    // A zero channel count reaches here from an unvalidated `WAVEFORMATEX`. Guarding
-    // it is the whole reason this branch exists — `input.len() / channels` below is an
-    // integer division and panics rather than producing garbage.
+/// Common legacy WAVEFORMATEX layouts when a speaker mask is not supplied.
+fn fallback_channel_mask(channels: usize) -> Option<u32> {
+    match channels {
+        1 => Some(SPEAKER_FRONT_CENTER),
+        2 => Some(SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT),
+        3 => Some(SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT | SPEAKER_FRONT_CENTER),
+        // Quad, FL/FR/BL/BR. Do not assume channel three is LFE.
+        4 => Some(SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT | SPEAKER_BACK_LEFT | SPEAKER_BACK_RIGHT),
+        5 => Some(SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT | SPEAKER_FRONT_CENTER
+            | SPEAKER_BACK_LEFT | SPEAKER_BACK_RIGHT),
+        6 => Some(SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT | SPEAKER_FRONT_CENTER
+            | SPEAKER_LOW_FREQUENCY | SPEAKER_BACK_LEFT | SPEAKER_BACK_RIGHT),
+        7 => Some(SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT | SPEAKER_FRONT_CENTER
+            | SPEAKER_LOW_FREQUENCY | SPEAKER_BACK_CENTER | SPEAKER_SIDE_LEFT | SPEAKER_SIDE_RIGHT),
+        8 => Some(0x0000_063F), // 7.1: FL/FR/FC/LFE/BL/BR/SL/SR.
+        _ => None,
+    }
+}
+
+/// Fold interleaved audio into stereo using ordered speaker positions from a channel mask.
+/// A supplied mask is used only when its set-bit count matches the frame channel count.
+/// Unknown speaker positions are retained as quiet, centred contributions.
+pub fn downmix_to_stereo_with_mask(
+    input: &[f32],
+    channels: usize,
+    channel_mask: Option<u32>,
+    output: &mut Vec<f32>,
+) {
+    output.clear();
     if channels == 0 {
         return;
     }
 
     let frames = input.len() / channels;
-
-    match channels {
-        1 => {
-            output.reserve(frames * 2);
-            for &s in input.iter().take(frames) {
-                output.push(s);
-                output.push(s);
-            }
+    if channels == 1 {
+        output.reserve(frames * 2);
+        for &sample in input.iter().take(frames) {
+            output.push(sample);
+            output.push(sample);
         }
-        2 => {
-            output.reserve(input.len());
-            output.extend_from_slice(input);
-        }
-        _ => {
-            output.reserve(frames * 2);
-            for frame in input.chunks_exact(channels) {
-                // FL (0), FR (1), C (2)
-                let center = frame.get(2).copied().unwrap_or(0.0) * 0.707;
-
-                let mut left = frame[0] + center;
-                let mut right = frame[1] + center;
-
-                // LFE (3)
-                if channels >= 4 {
-                    let lfe = frame[3] * 0.3;
-                    left += lfe;
-                    right += lfe;
-                }
-
-                // RL (4), RR (5)
-                if channels >= 6 {
-                    left += frame[4] * 0.707;
-                    right += frame[5] * 0.707;
-                }
-
-                // SL (6), SR (7)
-                if channels >= 8 {
-                    left += frame[6] * 0.707;
-                    right += frame[7] * 0.707;
-                }
-
-                // Prevent clipping
-                let norm = if channels >= 8 {
-                    1.0 + 0.707 + 0.3 + 0.707 + 0.707
-                } else if channels >= 6 {
-                    1.0 + 0.707 + 0.3 + 0.707
-                } else if channels >= 4 {
-                    1.0 + 0.707 + 0.3
-                } else {
-                    1.0 + 0.707
-                };
-
-                output.push(left / norm);
-                output.push(right / norm);
-            }
-        }
+        return;
     }
+
+    let valid_mask = channel_mask
+        .filter(|mask| *mask != 0 && mask.count_ones() as usize == channels)
+        .or_else(|| fallback_channel_mask(channels));
+
+    output.reserve(frames * 2);
+    for frame in input.chunks_exact(channels) {
+        let mut left = 0.0f32;
+        let mut right = 0.0f32;
+
+        if let Some(mask) = valid_mask {
+            let mut channel_index = 0usize;
+            for bit_index in 0..32 {
+                let bit = 1u32 << bit_index;
+                if mask & bit == 0 {
+                    continue;
+                }
+                let sample = frame[channel_index];
+                channel_index += 1;
+                let (left_gain, right_gain) = speaker_gains(bit);
+                left += sample * left_gain;
+                right += sample * right_gain;
+            }
+        } else {
+            // Non-standard layouts without a usable mask: preserve all samples.
+            for (index, &sample) in frame.iter().enumerate() {
+                match index {
+                    0 => left += sample,
+                    1 => right += sample,
+                    _ if index % 2 == 0 => left += sample * 0.5,
+                    _ => right += sample * 0.5,
+                }
+            }
+        }
+
+        // Preserve isolated-channel gain. Attenuate only when the actual mix exceeds
+        // full scale; a fixed divisor needlessly reduces front-only 5.1 by about 8.7 dB.
+        let peak = left.abs().max(right.abs());
+        if peak > 1.0 {
+            let gain = 1.0 / peak;
+            left *= gain;
+            right *= gain;
+        }
+        output.push(left);
+        output.push(right);
+    }
+}
+
+fn speaker_gains(bit: u32) -> (f32, f32) {
+    const SURROUND_GAIN: f32 = 0.707;
+    const HEIGHT_GAIN: f32 = 0.5;
+    match bit {
+        SPEAKER_FRONT_LEFT => (1.0, 0.0),
+        SPEAKER_FRONT_RIGHT => (0.0, 1.0),
+        SPEAKER_FRONT_CENTER => (SURROUND_GAIN, SURROUND_GAIN),
+        SPEAKER_LOW_FREQUENCY => (0.3, 0.3),
+        SPEAKER_BACK_LEFT | SPEAKER_SIDE_LEFT | SPEAKER_FRONT_LEFT_OF_CENTER
+        | SPEAKER_TOP_FRONT_LEFT | SPEAKER_TOP_BACK_LEFT => (SURROUND_GAIN, 0.0),
+        SPEAKER_BACK_RIGHT | SPEAKER_SIDE_RIGHT | SPEAKER_FRONT_RIGHT_OF_CENTER
+        | SPEAKER_TOP_FRONT_RIGHT | SPEAKER_TOP_BACK_RIGHT => (0.0, SURROUND_GAIN),
+        SPEAKER_BACK_CENTER | SPEAKER_TOP_CENTER | SPEAKER_TOP_FRONT_CENTER
+        | SPEAKER_TOP_BACK_CENTER => (HEIGHT_GAIN, HEIGHT_GAIN),
+        _ => (HEIGHT_GAIN, HEIGHT_GAIN),
+    }
+}
+
+/// Backwards-compatible helper for callers without a speaker mask.
+pub fn downmix_to_stereo(input: &[f32], channels: usize, output: &mut Vec<f32>) {
+    downmix_to_stereo_with_mask(input, channels, None, output);
 }
 
 /// Convert one packed little-endian PCM sample to `f32`, nominally −1.0..=1.0.
@@ -280,44 +329,45 @@ mod tests {
             assert_eq!(out[1], 0.0, "rear-left must not leak into the right output");
         }
 
-        // Pins defect 2 from the module docs at its measured value, so behaviour commit
-        // 3 has a reference to change *from* and this test fails loudly when it does.
-        // Not an endorsement — 0.368 is the bug.
         #[test]
-        fn should_currently_attenuate_multichannel_relative_to_stereo() {
-            let mut stereo = Vec::new();
-            downmix_to_stereo(&[1.0, 0.0], 2, &mut stereo);
-
-            let mut surround = Vec::new();
-            // Identical front-left content, silence in every other 5.1 channel.
-            downmix_to_stereo(&[1.0, 0.0, 0.0, 0.0, 0.0, 0.0], 6, &mut surround);
-
-            assert_eq!(stereo[0], 1.0, "stereo is the unity reference");
-            let ratio = surround[0] / stereo[0];
-            assert!(
-                (ratio - 1.0 / 2.714).abs() < 0.001,
-                "5.1 front-left currently folds to {ratio} of the stereo level \
-                 (1/2.714 = 0.368, i.e. -8.7 dB). If this assertion is failing, the \
-                 normalization changed — that is behaviour commit 3, and it needs a \
-                 real 5.1 machine to verify."
+        fn should_preserve_front_left_unity_gain_in_a_silent_51_mix() {
+            let mut out = Vec::new();
+            downmix_to_stereo_with_mask(
+                &[1.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                6,
+                Some(0x0000_003F), // FL, FR, FC, LFE, BL, BR.
+                &mut out,
             );
+            assert_eq!(out, vec![1.0, 0.0]);
         }
 
-        // Pins defect 1: a quad stream's rear-left is folded as if it were the centre
-        // channel, so it appears in both outputs. Behaviour commit 3 reads
-        // `dwChannelMask` and this becomes a left-only signal.
         #[test]
-        fn should_currently_misroute_quad_rear_channels_as_centre_and_lfe() {
+        fn should_limit_correlated_multichannel_peaks_without_fixed_attenuation() {
             let mut out = Vec::new();
-            // FL FR BL BR, content only in back-left (index 2).
-            downmix_to_stereo(&[0.0, 0.0, 1.0, 0.0], 4, &mut out);
-            assert_eq!(
-                out[0], out[1],
-                "back-left is currently treated as centre, so it lands in both \
-                 channels. If this fails, the channel-mask fold landed — that is \
-                 behaviour commit 3."
+            downmix_to_stereo_with_mask(&[1.0; 6], 6, Some(0x0000_003F), &mut out);
+            assert!(out.iter().all(|sample| sample.abs() <= 1.0));
+            assert!(out[0] > 0.99 && out[1] > 0.99);
+        }
+
+        #[test]
+        fn should_route_quad_back_left_to_left_only_using_speaker_mask() {
+            let mut out = Vec::new();
+            downmix_to_stereo_with_mask(
+                &[0.0, 0.0, 1.0, 0.0],
+                4,
+                Some(0x0000_0033), // FL, FR, BL, BR.
+                &mut out,
             );
-            assert!(out[0] > 0.0);
+            assert!(out[0] > 0.7);
+            assert_eq!(out[1], 0.0);
+        }
+
+        #[test]
+        fn should_fallback_to_quad_speaker_order_when_mask_is_missing() {
+            let mut out = Vec::new();
+            downmix_to_stereo(&[0.0, 0.0, 1.0, 0.0], 4, &mut out);
+            assert!(out[0] > 0.7);
+            assert_eq!(out[1], 0.0);
         }
 
         #[test]
