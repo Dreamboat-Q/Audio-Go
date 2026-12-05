@@ -1145,7 +1145,6 @@ mod tests {
     }
 }
 
-
 #[cfg(test)]
 mod discontinuity_tests {
     use super::{
