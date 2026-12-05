@@ -42,5 +42,6 @@ Development branch: `work/audio-go-integration` · Integration PR: [#2](https://
 - `SESSION_LOG.md`: append-only history; newest entry wins.
 - `DECISIONS.md`: durable technical/product rationale.
 - `CHANGELOG.md` / `docs/PROJECT_ROADMAP.md`: historical/product context as needed.
+- `docs/FIRST_RELEASE_ACCEPTANCE.md`: one coordinated Windows + Android physical acceptance pass for the 15 in-scope tasks.
 
 Do not copy old progress percentages forward. Recompute from current GitHub state and remaining acceptance.

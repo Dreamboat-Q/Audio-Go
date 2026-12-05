@@ -8,18 +8,18 @@ Status means source state only unless physical acceptance is explicitly recorded
 
 | # | Work item | Current status | Remaining acceptance |
 |---|---|---|---|
-| 1 | Windows system + Audio-Go app volume control phone stream | Implemented; CI/build passed | Startup/ongoing gain, mute, reconnect resync and driver behaviour on Windows hardware |
+| 1 | Windows system + Audio-Go app volume control phone stream | Source hardened; CI/build passed on `b66ba18` | PC endpoint + Audio-Go app-session gain combined; persisted Gain/Match PC restored before stream creation; failed restore aborts; missing handshake state clears previous host data. Windows Volume Mixer and actual device behavior remain for physical acceptance |
 | 2 | Independent Android playback volume | Implemented | Verify independence from PC gain/mute on Android |
 | 3 | Independent Audio Gain | Implemented | Verify independence from PC master and Android system volume |
-| 4 | PC mute synchronization | Implemented; automated tests passed | Verify real mute/unmute; mute and zero volume remain distinct |
-| 5 | Silent render-session keepalive | Digital-silence implementation and sample-format tests passed | Volume Mixer persistence, inaudibility, output changes and background behaviour on Windows |
+| 4 | PC mute synchronization | Source hardened; automated tests + CI passed | Endpoint/app-session mute read errors fail closed; missing PC volume data clears previous host mute; mute and zero volume remain distinct. Verify real mute/unmute propagation on device |
+| 5 | Silent render-session keepalive | Source hardened; CI/build passed on `b66ba18` | Exact U16 digital silence midpoint 32768; stable CPAL DeviceId endpoint switching; startup welcome/duplicate popups removed. Verify Volume Mixer persistence, inaudibility and output changes |
 
 ## Group B — Latency diagnostics
 
 | # | Work item | Current status | Remaining acceptance |
 |---|---|---|---|
 | 6 | Main latency number and graph | Implemented; UI tests passed | Calibrate against physical loopback/recording |
-| 7 | Expandable latency breakdown | Implemented; UI tests passed | Add capture/encode or DAC/Bluetooth measurements only if instrumentation is reliable |
+| 7 | Expandable latency breakdown | Source hardened; frontend CI passed | History records only complete path estimates with valid UDP RTT; lower-bound readout remains separate. Physical loopback/acoustic calibration remains |
 
 Latency shown is a partial estimate (phone buffer residence + RTT/2 + granted Android output queue), not calibrated acoustic ear-to-ear latency. PC capture/encode and final DAC/Bluetooth delay are not measured.
 
@@ -64,7 +64,7 @@ These 11 microphone tasks are deliberately excluded from first release and do no
 
 1. Competitor audit: LAN Audio (MIT), Audio Share (Apache-2.0), AudioRelay proprietary (behaviour reference only), Audio Plus/AS2P license/source not verified. PR #4 includes USB/ADB TCP adaptation outside the wireless-only scope; never merge it wholesale. Reuse only the relevant Wi-Fi/LAN UDP pieces after scope filtering and MIT notice preservation.
 2. Product scope: Windows + Android only; Wi-Fi/LAN wireless only. Legacy `ConnectReq.mode` is fixed to `Wifi` for wire compatibility, not a selectable mode.
-3. Current exact-SHA validation: CI `47505051800` and Test Builds `47505045658` both succeeded on application SHA `26c83239108c5ef8e407b29551ab7d8d32453b35`; Windows x64, Android arm64 and Opus benchmark artifacts are listed in `TEST_RESULTS.md`.
+3. Current exact-SHA validation: CI `47532080793` and Test Builds `47532076638` both succeeded on application SHA `b66ba1873ecfcb77caf65f92445a4b7776e24977`; Windows x64 `15937753166`, Android arm64 `15938147137`, Opus benchmark `15937907856`.
 4. One coordinated physical Windows + Android playback acceptance after all non-microphone implementation and automated checks.
 5. Microphone is a separate future iteration, not a first-release task or acceptance condition.
 
