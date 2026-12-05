@@ -45,10 +45,7 @@ const WASAPI_BUFFER_FLAG_SILENT: u32 = 0x2;
 
 /// Reset interpolation history at a capture discontinuity, so the resampler cannot
 /// combine samples from opposite sides of a device-buffer gap.
-fn reset_resampler_for_capture_flags(
-    resampler: &mut Option<CaptureResampler>,
-    flags: u32,
-) -> bool {
+fn reset_resampler_for_capture_flags(resampler: &mut Option<CaptureResampler>, flags: u32) -> bool {
     if flags & WASAPI_BUFFER_FLAG_DATA_DISCONTINUITY == 0 {
         return false;
     }
@@ -1152,8 +1149,8 @@ mod tests {
 #[cfg(test)]
 mod discontinuity_tests {
     use super::{
-        reset_resampler_for_capture_flags, WASAPI_BUFFER_FLAG_DATA_DISCONTINUITY,
-        WASAPI_BUFFER_FLAG_SILENT,
+        WASAPI_BUFFER_FLAG_DATA_DISCONTINUITY, WASAPI_BUFFER_FLAG_SILENT,
+        reset_resampler_for_capture_flags,
     };
     use crate::audio::CaptureResampler;
 
@@ -1181,8 +1178,7 @@ mod discontinuity_tests {
             .unwrap()
             .to_vec();
 
-        let mut contiguous_reference =
-            CaptureResampler::new(44_100, 48_000, 2).unwrap();
+        let mut contiguous_reference = CaptureResampler::new(44_100, 48_000, 2).unwrap();
         let mut combined = before_gap.clone();
         combined.extend_from_slice(&after_gap);
         let expected_contiguous = contiguous_reference
@@ -1193,8 +1189,7 @@ mod discontinuity_tests {
 
         // A discontinuity must drop the old partial chunk and reset Rubato's filter
         // state. The next packet must behave exactly like a fresh resampler.
-        let mut after_discontinuity =
-            Some(CaptureResampler::new(44_100, 48_000, 2).unwrap());
+        let mut after_discontinuity = Some(CaptureResampler::new(44_100, 48_000, 2).unwrap());
         after_discontinuity
             .as_mut()
             .unwrap()
@@ -1212,10 +1207,7 @@ mod discontinuity_tests {
             .to_vec();
 
         let mut fresh = CaptureResampler::new(44_100, 48_000, 2).unwrap();
-        let expected_after_gap = fresh
-            .process_interleaved(&after_gap)
-            .unwrap()
-            .to_vec();
+        let expected_after_gap = fresh.process_interleaved(&after_gap).unwrap().to_vec();
         assert_eq!(actual_after_gap, expected_after_gap);
     }
 }
