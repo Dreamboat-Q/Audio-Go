@@ -1699,8 +1699,12 @@ mod tests {
             let session = Arc::new(MockSessionManager::new());
             let client = Arc::new(MockStreamerControlClient::new().with_pc_output_volume(0.5));
             let platform = Arc::new(MockPlatformService::new());
-            let service =
-                make_service_with_notifier(session.clone(), client, platform, Arc::new(MockFrontendNotifier::new()));
+            let service = make_service_with_notifier(
+                session.clone(),
+                client,
+                platform,
+                Arc::new(MockFrontendNotifier::new()),
+            );
 
             service.apply_playback_settings(0.8, true).await.unwrap();
             session.take_calls();
@@ -1717,8 +1721,12 @@ mod tests {
             let session = Arc::new(MockSessionManager::new());
             let client = Arc::new(MockStreamerControlClient::new());
             let platform = Arc::new(MockPlatformService::new());
-            let service =
-                make_service_with_notifier(session.clone(), client, platform, Arc::new(MockFrontendNotifier::new()));
+            let service = make_service_with_notifier(
+                session.clone(),
+                client,
+                platform,
+                Arc::new(MockFrontendNotifier::new()),
+            );
 
             service.apply_playback_settings(0.8, true).await.unwrap();
             apply_pc_state(&service, 0.2, true).await;

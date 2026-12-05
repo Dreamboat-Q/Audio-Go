@@ -445,7 +445,6 @@ pub fn stop_microphone_capture(app: tauri::AppHandle) -> Result<(), String> {
     }
 }
 
-
 #[cfg(test)]
 mod playback_gain_tests {
     use super::playback_gain_linear;
