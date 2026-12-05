@@ -370,3 +370,26 @@ Continue non-microphone work. Verify Wi-Fi/AP/hotspot/cellular transitions on a 
 1. Get current CI and Windows/Android builds green on `26c8323` (or fix exact logged failures).
 2. Continue other non-microphone reliability review; keep #24 API37 same-config case parked, and finish #22 physical acceptance later.
 3. One coordinated Windows + Android physical acceptance after all non-mic code and automation stabilize. Microphone remains last.
+
+
+## 2026-12-05 — final validation on #25/#22 fixes; #20 recovery timers reconciled
+
+### Exact source and validation
+- Application-code SHA: `26c83239108c5ef8e407b29551ab7d8d32453b35`.
+- CI Validation `47505051800`: SUCCESS. Windows Rustfmt, Clippy PC, Cargo tests, Windows Volume Reader tests; Android Rustfmt, Clippy Android, JVM tests; frontend Prettier/ESLint/TypeScript/Bun tests; website checks/build; Rust dependency audit all passed.
+- Test Builds `47505045658`: SUCCESS; Windows x64 artifact `15925793981` (5,440,716 bytes), Android arm64 artifact `15926377493` (72,163,649 bytes), Opus benchmark `15925569371` (909 bytes).
+- This exact SHA includes all three #25 changes (input staging preallocation, strict WASAPI PCM/float format parsing, DATA_DISCONTINUITY resampler reset) and #22 mDNS JoinSet lifecycle ownership. Both Windows and Android CI validate the shared Rust and platform-specific code paths.
+- No physical install/listen/route/network/background acceptance was performed. Package artefacts are not proof of audible playback. Local checkout/dirty state remains unknown through GitHub connector.
+
+### #20 — two separate probe loops, not conflicting requirements
+- The link-loss recovery path in `AudioService` uses 2 s probe interval, 2 s request timeout and a 60 s budget; tests assert recovery, device ID, 30 failures before give-up, cancellation on forced teardown and no stacked second loop.
+- `TokioSessionManager::run_probe_loop` uses a different 5 s HTTPS fallback only when WebSocket acknowledgements stop. It keeps the PC device registry alive if the control WebSocket heartbeat is not arriving. Do not change its 5 s period merely because the user-facing link-loss recovery policy is 2 s.
+- PC watchdog checks every 2 s and evicts after 15 s without probes; this is another distinct registry-liveness mechanism, not the phone's 60 s recovery loop.
+
+### #22 lifecycle fix now validated
+- mDNS was previously detached before UDP bind and not cancelled by the supervisor. It is now a child in the discovery `JoinSet`; UDP binds first, and stop/restart cancels all workers. Current CI on `26c8323` passes on Windows and Android. Physical AP/hotspot/cellular transition and rediscovery remain.
+
+### Next
+1. Continue source review for non-microphone tasks, prioritizing reliability gaps that can be demonstrated in source/tests.
+2. Keep #24 API-37 same-config route callback parked unless hardware or stable Rust binding changes the risk calculation.
+3. Once all non-microphone work is stable, do one combined Windows + Android physical acceptance pass; microphone remains last.

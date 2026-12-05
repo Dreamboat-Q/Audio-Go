@@ -4,12 +4,12 @@ Last reconciled: 2026-12-05 · Last application-code SHA: `26c83239108c5ef8e407b
 
 ## #22 — Network discovery worker lifecycle
 
-### Fixed in source; current CI pending
+### Fixed in source; current CI validated on `26c8323`
 - **Symptom:** mDNS kept running after `stop_listening_for_streamers` or a repeated `start_listening_for_streamers`; it could also start before the UDP discovery port bind completed and remain after a bind error.
 - **Cause:** mDNS was a detached `tokio::spawn`, while only the main `DiscoveryListener` JoinHandle was stored in AppState.
 - **Fix:** pass the mDNS channel sender into `DiscoveryListener::spawn` and spawn mDNS in the same `JoinSet` as UDP receive, heartbeat and subnet probe. Stop/restart aborts the outer task; dropping its JoinSet aborts every child. The UDP listener bind now happens before mDNS is created.
 - **Files:** `services/discovery/commands.rs`, `services/discovery/listener.rs`, mDNS fix commit `f1e5acf`. Exact files were re-fetched and blob hashes verified at current branch head.
-- **Remaining:** physical AP/hotspot/cellular switch, repeated start/stop and discovery rebind timing. CI/build on current head `26c8323` is in progress.
+- **Remaining:** physical AP/hotspot/cellular switch, repeated start/stop and discovery rebind timing. Windows + Android backend CI and dual-platform package builds succeeded on exact source SHA `26c8323`.
 
 ## #24 — Output-route recovery
 
@@ -29,7 +29,7 @@ Last reconciled: 2026-12-05 · Last application-code SHA: `26c83239108c5ef8e407b
 
 ## #25 — WASAPI format conversion and resampler
 
-### Fixed in current source; CI pending
+### Fixed in current source; CI passed on exact SHA `26c8323`
 - **Capture-thread input allocation:** `remainder` had only ~two FFT blocks of capacity but the API accepts a ring-sized input packet; `extend_from_slice` could allocate during capture. Now capacity is maximum design-bound samples plus one partial FFT block (checked arithmetic). Test: `should_not_grow_staging_or_output_buffers_on_a_full_ring_packet`.
 - **Unknown format misdecode:** parser treated every non-float WAVEFORMATEXTENSIBLE GUID as PCM. It now accepts only the PCM and IEEE-float subformats / legacy tags, rejecting unsupported tags and incomplete extensions. Tests cover PCM acceptance, unsupported GUID and truncated extension.
 - **Capture discontinuity left stale filter state — now fixed:** WASAPI GetBuffer returned flags, but DATA_DISCONTINUITY was not handled even though CaptureResampler::reset() existed. The packet path now resets the converter before processing a discontinuous packet. `resets_resampler_only_when_wasapi_reports_data_discontinuity` proves a SILENT-only packet does not reset, and output after a discontinuity matches a newly constructed resampler.
@@ -40,7 +40,7 @@ Last reconciled: 2026-12-05 · Last application-code SHA: `26c83239108c5ef8e407b
 ## #26 and remaining non-microphone acceptance
 
 - Android foreground-service playback and wake/Wi-Fi lock path exist. Source review found no code change justified: Activity unbind/recents swipe does not stop the started foreground service; explicit pause/stop releases locks. Screen-off, Doze and OEM battery policy still need device validation. `START_NOT_STICKY` does not guarantee process-death restart.
-- Tasks #1–#7 and #19–#23 have source/automated coverage; physical gain/mute/keepalive, latency calibration, congested Wi-Fi, reconnect, loss/reordering, AP/hotspot and route tests remain.
+- Tasks #1–#7 and #19–#23 have source/automated coverage; physical gain/mute/keepalive, latency calibration, congested Wi-Fi, reconnect, loss/reordering, AP/hotspot and route tests remain. #20 link-loss recovery policy is 2 s probe interval / 2 s request timeout / 60 s budget; a separate 5 s HTTPS fallback probes when WebSocket control heartbeats stop. These mechanisms serve different failure cases.
 
 ## #18 — frame tuning held
 

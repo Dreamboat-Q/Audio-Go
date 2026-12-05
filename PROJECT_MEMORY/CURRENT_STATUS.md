@@ -10,13 +10,13 @@ Repository: `Dreamboat-Q/AudioGo` · Branch: `work/audio-go-integration` · PR #
 | Last application-code commit | `26c83239108c5ef8e407b29551ab7d8d32453b35` |
 | Current branch head | Re-query GitHub ref on every recovery; the branch may advance with documentation-only commits |
 | Main head | `6f49a5b5686f00f4af9000dff4280dee07767bea` |
-| Current CI Validation | Run `47505051800` on `26c8323`, in progress at reconciliation |
-| Current Test Builds | Run `47505045658` on `26c8323`, in progress at reconciliation |
-| Last complete green CI / builds | Runs `47504064781` / `47504061473` on `0f4e032` (Windows + Android CI/builds green; predates #25 discontinuity and #22 mDNS lifecycle fixes) |
+| Current CI Validation | Run `47505051800` on `26c8323`, **SUCCESS** |
+| Current Test Builds | Run `47505045658` on `26c8323`, **SUCCESS** |
+| Current artifacts | Windows `15925793981`; Android `15926377493`; Opus benchmark `15925569371` |
 | Physical Windows/Android acceptance | Not performed / no device evidence |
 | Local working tree | Unknown; GitHub connector cannot inspect local uncommitted files |
 
-Previous green validation on `be048be` covered all frontend, Windows, Android/JVM, dependency-audit and website checks plus Windows/Android package builds, but predated the WASAPI parser and discontinuity changes. CI on `a6e2c2c` failed at Rustfmt only; the exact formatting was corrected in `0f4e032`. CI on `0f4e032` passed Android backend checks and was at Windows Volume Reader Tests; its Windows/Android builds succeeded. Current CI/build runs above target the newer discontinuity fix at `62b2b5f` and must finish before declaring #25 green.
+CI on exact application SHA `26c8323` passed all jobs: Windows Rustfmt, Clippy PC, Cargo tests and Windows Volume Reader tests; Android Rustfmt, Clippy Android and JVM unit tests; frontend Prettier/ESLint/TypeScript/Bun tests; website tests/build; and Rust dependency audit. Test Builds on the same SHA created Windows x64, Android arm64 and Opus benchmark artifacts. These results validate code compilation/tests and package generation only, not physical playback or device acceptance.
 
 Adaptive PR #4 remains separate Draft work; do not merge it wholesale. PR #2 remains the active integration line.
 
@@ -42,39 +42,39 @@ Adaptive PR #4 remains separate Draft work; do not merge it wholesale. PR #2 rem
 
 ## Task #22 — Wi-Fi/network discovery lifecycle
 
-### Fixed in source; CI on current head pending
+### Fixed in source; CI validated on exact SHA `26c8323`
 
 - **Leaked mDNS listener across stop/restart or bind failure:** `start_listening_for_streamers` previously spawned mDNS as a detached Tokio task before `PresenceListener::new` had bound the UDP discovery port. Only the main `DiscoveryListener` handle was stored, so stop/restart aborted the main listener but left mDNS running; a UDP bind error also returned after mDNS had already been started.
 - mDNS is now spawned inside the discovery supervisor's `JoinSet`. The mDNS sender is passed into `DiscoveryListener::spawn`; its task is owned alongside UDP receive, heartbeat and subnet probe. Aborting the stored outer task drops the JoinSet and cancels all child workers. The UDP listener is created/bound before `DiscoveryListener::spawn`, so bind failure no longer leaves an mDNS task behind.
 - Changed files: `gemacast-mobile/src-tauri/src/services/discovery/commands.rs` and `listener.rs`. Source was fetched back at current SHA and blob hashes verified.
 - Existing network-switch support remains: multicast memberships refresh every 3 seconds; interface enumeration is cached for up to 5 seconds; presence broadcasts are recalculated every loop; the subnet probe is suppressed during active streaming to avoid 2.4 GHz airtime spikes.
-- Remaining: physical Wi-Fi/AP/hotspot transitions and discovery rebind timing. Current CI/build runs must pass before marking code validated.
+- Remaining: physical Wi-Fi/AP/hotspot transitions, repeated start/stop and discovery rebind timing. The mDNS lifecycle change passes Windows and Android CI on exact SHA `26c8323`.
 
 ## Task #25 — WASAPI conversion / sample-rate path
 
-### Source changes in current SHA; CI pending
+### Three hardening fixes in current source; CI passed on exact SHA `26c8323`
 
 - **Input staging real-time allocation:** `CaptureResampler::remainder` previously reserved only about two processing chunks although a call could contain a full capture-ring-sized packet. A large packet could grow the Vec on the capture thread. It now reserves the design-bound packet plus one partial FFT block, using checked arithmetic. Regression test: `should_not_grow_staging_or_output_buffers_on_a_full_ring_packet`.
 - **Unsupported WASAPI formats silently decoded as PCM:** the parser previously treated every non-float extensible GUID as integer PCM, including unknown subformats and truncated extensions. It now explicitly accepts only PCM / IEEE-float legacy tags and PCM / IEEE-float extensible GUIDs, and rejects unknown or short formats. Tests include PCM acceptance, unknown GUID rejection and short-extension rejection.
 - **WASAPI data discontinuity did not reset interpolation history:** GetBuffer flags were read, but only SILENT was handled; DATA_DISCONTINUITY was ignored even though CaptureResampler::reset() existed. The capture path now resets the resampler before processing a packet marked DATA_DISCONTINUITY. Regression test `resets_resampler_only_when_wasapi_reports_data_discontinuity` proves SILENT alone does not reset, and post-discontinuity output matches a fresh resampler.
 - Existing channel-mask-aware downmix and non-48 kHz to 48 kHz stereo resampling remain in place; native 48 kHz stereo bypasses conversion.
 
-Remaining #25 acceptance: complete CI/builds on `26c8323`; later validate real driver layouts, clock drift and audible quality on Windows hardware in the unified device pass.
+Remaining #25 acceptance: validate real driver layouts, clock drift and audible quality on Windows hardware in the unified device pass.
 
 ## Other work
 
 - **#26 background playback:** lifecycle source review found no evidence-backed code defect requiring a change: started foreground service remains independent of Activity unbinding/recents swipe; playback owns partial wake lock and Wi-Fi lock, and explicit stop releases them. Screen-off, Doze and vendor battery-policy checks remain. `START_NOT_STICKY` does not guarantee process-death restart; do not conflate this with recents-swipe survival.
-- **#1–#7, #19–#20, #22–#23:** source and automated coverage exist; remaining checks are physical Windows/Android volume/mute, keepalive, latency calibration, congested Wi-Fi, reconnect, packet loss, AP/hotspot and network switching.
+- **#1–#7, #19–#20, #22–#23:** source and automated coverage exist; remaining checks are physical Windows/Android volume/mute, keepalive, latency calibration, congested Wi-Fi, reconnect, packet loss, AP/hotspot and network switching. #20's link-loss recovery uses a 2 s probe interval, 2 s per-probe timeout and 60 s budget; the separate 5 s HTTPS probe in `TokioSessionManager` only backs up a silent WebSocket control heartbeat.
 - **#18:** encoder benchmark exists; production remains 10 ms. Do not change packetization on encoder-only results.
 - **#8–#17 and #21:** intentionally deferred microphone phase.
 
 ## Next sequence
 
-1. Finish CI/build validation of `62b2b5fbef0bb1fbab62eda610773eca8eb85b19`; fix any failures before moving on.
-2. Finish the non-microphone automated gates; #26 code review is complete, device acceptance remains.
+1. Automated code/build gate for #22 and #25 is green on `26c8323`; continue remaining non-microphone source review and cross-task integration checks.
+2. Then run one coordinated Windows + Android physical playback acceptance; #22/#24/#25/#26 device checks remain.
 3. After code and automated gates are stable, run one coordinated Windows + Android physical playback acceptance covering volume/mute, routes, background, reconnect, network changes and perceived latency.
 4. Microphone work remains last.
 
 ## Estimate
 
-Active implementation task: **#25** — three evidence-backed WASAPI/resampler fixes are committed; CI/builds on `26c8323` are in progress. #22 mDNS lifecycle cleanup is committed too; physical acceptance remains later. Rough whole non-microphone estimate remains 1–2 focused development days plus one 2–4 hour coordinated device-acceptance session and any resulting fixes. This is a planning estimate, not measured time.
+Active implementation task: **#25** — three evidence-backed WASAPI/resampler fixes are committed and CI/builds are green on `26c8323`. #22 mDNS lifecycle cleanup is also CI-validated. Physical acceptance remains. Rough whole non-microphone estimate remains 1–2 focused development days plus one 2–4 hour coordinated device-acceptance session and any resulting fixes. This is a planning estimate, not measured time.

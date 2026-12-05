@@ -138,3 +138,12 @@ Historical note: earlier entries describing alternate wired/TCP encoder paths re
 - Found and fixed a further route-restart lifecycle issue in `80eb760`: the session manager's `start_session()` aborts the previous WebSocket, so the AudioService now recreates the control WebSocket after audio restart. Added a Rust test requiring the new WS task to be started.
 - `80eb760` CI run `47492456531` and Test Builds run `47492452352` were pending/in progress at checkpoint. No validation is claimed until results are inspected.
 - #24 remains partial: API-26–36 active-route same-device-set switching, event delivery without the WebView listener, API-37 native route callback, and physical speaker/wired/Bluetooth tests remain open.
+
+
+## 2026-12-05 — validation checkpoint 26c8323
+
+- CI Validation `47505051800` and Test Builds `47505045658` both passed on exact application SHA `26c83239108c5ef8e407b29551ab7d8d32453b35`.
+- Windows/Android backend checks, frontend and website suites, dependency audit, Windows x64 and Android arm64 packages all passed.
+- Validated the three #25 WASAPI/resampler hardening fixes and #22 discovery mDNS lifecycle ownership.
+- Reconciled #20's 2 s / 2 s / 60 s link-loss recovery with the separate 5 s HTTPS fallback used when WebSocket control heartbeats stop.
+- Physical Windows/Android playback and device-transition acceptance remains outstanding.
