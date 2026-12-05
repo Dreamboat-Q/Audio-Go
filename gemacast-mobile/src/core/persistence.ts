@@ -51,6 +51,14 @@ function sanitizeSettings(value: unknown): AppSettings {
     incoming.customBitrateKbps! <= 512
       ? incoming.customBitrateKbps!
       : DEFAULT_SETTINGS.customBitrateKbps;
+  const gainDb =
+    typeof incoming.gainDb === 'number' && Number.isFinite(incoming.gainDb)
+      ? Math.min(12, Math.max(-24, incoming.gainDb))
+      : DEFAULT_SETTINGS.gainDb;
+  const matchPcVolume =
+    typeof incoming.matchPcVolume === 'boolean'
+      ? incoming.matchPcVolume
+      : DEFAULT_SETTINGS.matchPcVolume;
   const savedPresets = Array.isArray(incoming.savedPresets)
     ? incoming.savedPresets
         .filter((preset): preset is SavedPreset => Boolean(preset?.name && preset.config))
@@ -65,6 +73,8 @@ function sanitizeSettings(value: unknown): AppSettings {
     ...DEFAULT_SETTINGS,
     ...normalizedIncoming,
     customBitrateKbps,
+    gainDb,
+    matchPcVolume,
     customJitterConfig: sanitizeJitterConfig(incoming.customJitterConfig, DEFAULT_AUTO_CONFIG),
     savedPresets,
   };
