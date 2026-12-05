@@ -40,6 +40,27 @@ use windows::{
 
 type CommandResult = Result<(), String>;
 
+const WASAPI_BUFFER_FLAG_DATA_DISCONTINUITY: u32 = 0x1;
+const WASAPI_BUFFER_FLAG_SILENT: u32 = 0x2;
+
+/// Reset interpolation history at a capture discontinuity, so the resampler cannot
+/// combine samples from opposite sides of a device-buffer gap.
+fn reset_resampler_for_capture_flags(
+    resampler: &mut Option<CaptureResampler>,
+    flags: u32,
+) -> bool {
+    if flags & WASAPI_BUFFER_FLAG_DATA_DISCONTINUITY == 0 {
+        return false;
+    }
+
+    if let Some(resampler) = resampler.as_mut() {
+        resampler.reset();
+        true
+    } else {
+        false
+    }
+}
+
 enum CaptureCommand {
     Play(std::sync::mpsc::SyncSender<CommandResult>),
     Pause(std::sync::mpsc::SyncSender<CommandResult>),
@@ -540,12 +561,19 @@ unsafe fn drain_capture_packets(
                 .map_err(AudioError::WindowsApi)?;
         }
 
+        if reset_resampler_for_capture_flags(resampler, flags) {
+            tracing::debug!(
+                frames,
+                "[WASAPI] capture data discontinuity; reset sample-rate converter"
+            );
+        }
+
         let process_result = (|| -> Result<(), GemaCastError> {
             if frames == 0 {
                 return Ok(());
             }
 
-            if (flags & 2) != 0 || buffer_ptr.is_null() {
+            if (flags & WASAPI_BUFFER_FLAG_SILENT) != 0 || buffer_ptr.is_null() {
                 // Keep silent packets in the native format and pass them through the
                 // same downmix/resampler path as real audio. Writing frames * 2
                 // directly is only correct for 48 kHz stereo and otherwise changes
@@ -1117,5 +1145,77 @@ mod tests {
                  `get_root_ancestor_pid` needs every entry to climb parent links"
             );
         }
+    }
+}
+
+
+#[cfg(test)]
+mod discontinuity_tests {
+    use super::{
+        reset_resampler_for_capture_flags, WASAPI_BUFFER_FLAG_DATA_DISCONTINUITY,
+        WASAPI_BUFFER_FLAG_SILENT,
+    };
+    use crate::audio::CaptureResampler;
+
+    #[test]
+    fn resets_resampler_only_when_wasapi_reports_data_discontinuity() {
+        let before_gap = vec![0.4f32; 100];
+        let after_gap = vec![0.2f32; 44_100 / 10 * 2];
+
+        // A SILENT packet alone is not a time discontinuity. Keep the pending
+        // partial chunk and prove the next output matches processing contiguous input.
+        let mut continuous = Some(CaptureResampler::new(44_100, 48_000, 2).unwrap());
+        continuous
+            .as_mut()
+            .unwrap()
+            .process_interleaved(&before_gap)
+            .unwrap();
+        assert!(!reset_resampler_for_capture_flags(
+            &mut continuous,
+            WASAPI_BUFFER_FLAG_SILENT,
+        ));
+        let actual_contiguous = continuous
+            .as_mut()
+            .unwrap()
+            .process_interleaved(&after_gap)
+            .unwrap()
+            .to_vec();
+
+        let mut contiguous_reference =
+            CaptureResampler::new(44_100, 48_000, 2).unwrap();
+        let mut combined = before_gap.clone();
+        combined.extend_from_slice(&after_gap);
+        let expected_contiguous = contiguous_reference
+            .process_interleaved(&combined)
+            .unwrap()
+            .to_vec();
+        assert_eq!(actual_contiguous, expected_contiguous);
+
+        // A discontinuity must drop the old partial chunk and reset Rubato's filter
+        // state. The next packet must behave exactly like a fresh resampler.
+        let mut after_discontinuity =
+            Some(CaptureResampler::new(44_100, 48_000, 2).unwrap());
+        after_discontinuity
+            .as_mut()
+            .unwrap()
+            .process_interleaved(&before_gap)
+            .unwrap();
+        assert!(reset_resampler_for_capture_flags(
+            &mut after_discontinuity,
+            WASAPI_BUFFER_FLAG_DATA_DISCONTINUITY,
+        ));
+        let actual_after_gap = after_discontinuity
+            .as_mut()
+            .unwrap()
+            .process_interleaved(&after_gap)
+            .unwrap()
+            .to_vec();
+
+        let mut fresh = CaptureResampler::new(44_100, 48_000, 2).unwrap();
+        let expected_after_gap = fresh
+            .process_interleaved(&after_gap)
+            .unwrap()
+            .to_vec();
+        assert_eq!(actual_after_gap, expected_after_gap);
     }
 }

@@ -135,11 +135,9 @@ impl CaptureResampler {
 
     /// Discard buffered state so the next call starts from a clean filter.
     ///
-    /// Call this after a WASAPI capture discontinuity
-    /// (`AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY`) where samples on either side of the
-    /// gap are not continuous and interpolating across them produces a click. Not wired to the discontinuity flag yet: that is
-    /// a behaviour change, and it waits on a field capture showing how often the flag
-    /// is actually set.
+    /// Call this after WASAPI reports
+    /// `AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY`: samples on either side of the gap are
+    /// not continuous, so filter history and any partial input chunk must be discarded.
     pub fn reset(&mut self) {
         self.remainder.clear();
         self.inner.reset();
