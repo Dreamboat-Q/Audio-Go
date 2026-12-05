@@ -1,6 +1,15 @@
 # Active blockers and next actions
 
-Last reconciled: 2026-12-05 · Last application-code SHA: `62b2b5fbef0bb1fbab62eda610773eca8eb85b19`
+Last reconciled: 2026-12-05 · Last application-code SHA: `26c83239108c5ef8e407b29551ab7d8d32453b35`
+
+## #22 — Network discovery worker lifecycle
+
+### Fixed in source; current CI pending
+- **Symptom:** mDNS kept running after `stop_listening_for_streamers` or a repeated `start_listening_for_streamers`; it could also start before the UDP discovery port bind completed and remain after a bind error.
+- **Cause:** mDNS was a detached `tokio::spawn`, while only the main `DiscoveryListener` JoinHandle was stored in AppState.
+- **Fix:** pass the mDNS channel sender into `DiscoveryListener::spawn` and spawn mDNS in the same `JoinSet` as UDP receive, heartbeat and subnet probe. Stop/restart aborts the outer task; dropping its JoinSet aborts every child. The UDP listener bind now happens before mDNS is created.
+- **Files:** `services/discovery/commands.rs`, `services/discovery/listener.rs`, mDNS fix commit `f1e5acf`. Exact files were re-fetched and blob hashes verified at current branch head.
+- **Remaining:** physical AP/hotspot/cellular switch, repeated start/stop and discovery rebind timing. CI/build on current head `26c8323` is in progress.
 
 ## #24 — Output-route recovery
 
@@ -25,7 +34,7 @@ Last reconciled: 2026-12-05 · Last application-code SHA: `62b2b5fbef0bb1fbab62e
 - **Unknown format misdecode:** parser treated every non-float WAVEFORMATEXTENSIBLE GUID as PCM. It now accepts only the PCM and IEEE-float subformats / legacy tags, rejecting unsupported tags and incomplete extensions. Tests cover PCM acceptance, unsupported GUID and truncated extension.
 - **Capture discontinuity left stale filter state — now fixed:** WASAPI GetBuffer returned flags, but DATA_DISCONTINUITY was not handled even though CaptureResampler::reset() existed. The packet path now resets the converter before processing a discontinuous packet. `resets_resampler_only_when_wasapi_reports_data_discontinuity` proves a SILENT-only packet does not reset, and output after a discontinuity matches a newly constructed resampler.
 - Existing channel-mask-aware downmix and sample-rate conversion remain intact.
-- CI on `a6e2c2c` failed before backend tests at Rustfmt only; a GUID constructor's line wrapping was corrected in `0f4e032`. CI on `0f4e032` has Android backend success and was running Windows Volume Reader Tests; Windows and Android builds succeeded. Current CI Validation `47504422456` and Test Builds `47504419299` target the new discontinuity fix in `62b2b5f`; do not claim green until they complete.
+- CI on `a6e2c2c` failed before backend tests at Rustfmt only; a GUID constructor's line wrapping was corrected in `0f4e032`. CI on `0f4e032` has Android backend success and was running Windows Volume Reader Tests; Windows and Android builds succeeded. Current CI Validation `47505051800` and Test Builds `47505045658` target source head `26c8323`; both were in progress at this handoff. CI attempts on `62b2b5f` and `4b99fa4` stopped at Rustfmt; the latter still had one extra blank line before the new test module. `26c8323` removed that newline at the uniquely located target marker. Do not claim green until current runs complete.
 - Physical driver layouts, clock drift and audible quality still need the unified Windows acceptance pass.
 
 ## #26 and remaining non-microphone acceptance

@@ -343,3 +343,30 @@ Continue non-microphone work. Verify Wi-Fi/AP/hotspot/cellular transitions on a 
 ### Next
 1. Finish CI/build on 62b2b5f; investigate any compiler, Clippy or regression-test failures.
 2. Finish remaining non-microphone automated gates, then one combined Windows + Android physical acceptance. Microphone remains last.
+
+
+## 2026-12-05 — #22 discovery task leak fixed; #25 formatter recovery recorded
+
+### #22 network discovery lifecycle
+- **Symptom:** `start_listening_for_streamers` launched mDNS with a detached Tokio task before `PresenceListener::new` bound UDP port 23555. Stop/restart cancelled only the stored outer discovery handle, not the detached mDNS daemon; a bind failure could also return while mDNS was already running.
+- **Cause:** the mDNS task did not belong to the discovery supervisor's task set.
+- **Fix:** pass the mDNS sender into `DiscoveryListener::spawn`; spawn the mDNS listener inside its `JoinSet` beside UDP receive, heartbeat and subnet probe. Dropping the outer task drops the `JoinSet` and aborts children. Move mDNS launch after successful UDP `PresenceListener::new` bind.
+- **Files:** `gemacast-mobile/src-tauri/src/services/discovery/commands.rs` and `listener.rs`, fix commit `f1e5acf0560dc03fcf6a6a620d1e83e9e03cd877`. Both files were fetched back and their blob SHAs verified at descendant `26c8323`.
+- **Remaining:** physical AP/hotspot/cellular route switch, repeated start/stop and discovery rebind timing; CI on current exact SHA pending.
+
+### #25 Rustfmt issue — exact recovery trail
+- `62b2b5f` failed Rustfmt on both Windows/Android due formatting differences in the new discontinuity helper/test. `4b99fa4` applied the main diffs, but CI still showed one blank line before `mod discontinuity_tests`.
+- The first follow-up patch accidentally removed the first matching blank line before another test module; the target module still had its blank line. This was detected by re-fetching the exact file after commit and checking the target marker's prefix.
+- `26c8323` removed the extra newline relative to the unique `mod discontinuity_tests` marker; re-fetch confirmed the file blob and target prefix. Latest CI `47505051800` is in progress and will determine whether Rustfmt is now green.
+
+### Current validation
+- CI `47505051800` and Test Builds `47505045658` target `26c8323`; both were in progress at handoff.
+- Prior full CI/build green `47504064781` / `47504061473` on `0f4e032`; it predates the discontinuity and mDNS lifecycle changes.
+- Windows/Android Test Builds on `62b2b5f` succeeded (`47504419299`), but backend test workflows at that SHA stopped at Rustfmt.
+- #26 source audit: started foreground service survives Activity unbind/recents removal; wake/Wi-Fi locks acquired during playback and released on pause/stop; START_NOT_STICKY does not guarantee process-death restart. Physical Doze/OEM acceptance remains.
+- No physical device tests performed; local checkout/dirty state is unknown through GitHub connector.
+
+### Next
+1. Get current CI and Windows/Android builds green on `26c8323` (or fix exact logged failures).
+2. Continue other non-microphone reliability review; keep #24 API37 same-config case parked, and finish #22 physical acceptance later.
+3. One coordinated Windows + Android physical acceptance after all non-mic code and automation stabilize. Microphone remains last.

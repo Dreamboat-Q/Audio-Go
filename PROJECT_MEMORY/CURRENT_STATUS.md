@@ -7,12 +7,12 @@ Repository: `Dreamboat-Q/AudioGo` · Branch: `work/audio-go-integration` · PR #
 
 | Item | Value |
 |---|---|
-| Last application-code commit | `62b2b5fbef0bb1fbab62eda610773eca8eb85b19` |
+| Last application-code commit | `26c83239108c5ef8e407b29551ab7d8d32453b35` |
 | Current branch head | Re-query GitHub ref on every recovery; the branch may advance with documentation-only commits |
 | Main head | `6f49a5b5686f00f4af9000dff4280dee07767bea` |
-| Current CI Validation | Run `47504422456` on `62b2b5f`, pending at reconciliation |
-| Current Test Builds | Run `47504419299` on `62b2b5f`, in progress at reconciliation |
-| Last complete green CI / builds | Runs `47503014732` / `47503009705` on `f8bf5c3` (docs-only head; app source unchanged from `0d5a335`) |
+| Current CI Validation | Run `47505051800` on `26c8323`, in progress at reconciliation |
+| Current Test Builds | Run `47505045658` on `26c8323`, in progress at reconciliation |
+| Last complete green CI / builds | Runs `47504064781` / `47504061473` on `0f4e032` (Windows + Android CI/builds green; predates #25 discontinuity and #22 mDNS lifecycle fixes) |
 | Physical Windows/Android acceptance | Not performed / no device evidence |
 | Local working tree | Unknown; GitHub connector cannot inspect local uncommitted files |
 
@@ -40,6 +40,16 @@ Adaptive PR #4 remains separate Draft work; do not merge it wholesale. PR #2 rem
 - Current Rust dependency is `oboe 0.6.1`; its documented builder API does not expose a routing callback setter. Upstream native Oboe 1.11.0 adds this callback. Three options assessed: wait for a maintained Rust wrapper update; fork/update the Rust wrapper + native Oboe/bindings; or retain the current API-26–36 disconnect recovery and park API-37 same-config callback. The third is selected for now: it avoids a wide unverified audio dependency fork. Revisit only with API-37 hardware or a stable wrapper path.
 - Physical Windows endpoint and Android speaker/wired/Bluetooth route acceptance remains outstanding.
 
+## Task #22 — Wi-Fi/network discovery lifecycle
+
+### Fixed in source; CI on current head pending
+
+- **Leaked mDNS listener across stop/restart or bind failure:** `start_listening_for_streamers` previously spawned mDNS as a detached Tokio task before `PresenceListener::new` had bound the UDP discovery port. Only the main `DiscoveryListener` handle was stored, so stop/restart aborted the main listener but left mDNS running; a UDP bind error also returned after mDNS had already been started.
+- mDNS is now spawned inside the discovery supervisor's `JoinSet`. The mDNS sender is passed into `DiscoveryListener::spawn`; its task is owned alongside UDP receive, heartbeat and subnet probe. Aborting the stored outer task drops the JoinSet and cancels all child workers. The UDP listener is created/bound before `DiscoveryListener::spawn`, so bind failure no longer leaves an mDNS task behind.
+- Changed files: `gemacast-mobile/src-tauri/src/services/discovery/commands.rs` and `listener.rs`. Source was fetched back at current SHA and blob hashes verified.
+- Existing network-switch support remains: multicast memberships refresh every 3 seconds; interface enumeration is cached for up to 5 seconds; presence broadcasts are recalculated every loop; the subnet probe is suppressed during active streaming to avoid 2.4 GHz airtime spikes.
+- Remaining: physical Wi-Fi/AP/hotspot transitions and discovery rebind timing. Current CI/build runs must pass before marking code validated.
+
 ## Task #25 — WASAPI conversion / sample-rate path
 
 ### Source changes in current SHA; CI pending
@@ -49,7 +59,7 @@ Adaptive PR #4 remains separate Draft work; do not merge it wholesale. PR #2 rem
 - **WASAPI data discontinuity did not reset interpolation history:** GetBuffer flags were read, but only SILENT was handled; DATA_DISCONTINUITY was ignored even though CaptureResampler::reset() existed. The capture path now resets the resampler before processing a packet marked DATA_DISCONTINUITY. Regression test `resets_resampler_only_when_wasapi_reports_data_discontinuity` proves SILENT alone does not reset, and post-discontinuity output matches a fresh resampler.
 - Existing channel-mask-aware downmix and non-48 kHz to 48 kHz stereo resampling remain in place; native 48 kHz stereo bypasses conversion.
 
-Remaining #25 acceptance: complete CI/builds on `62b2b5f`; later validate real driver layouts, clock drift and audible quality on Windows hardware in the unified device pass.
+Remaining #25 acceptance: complete CI/builds on `26c8323`; later validate real driver layouts, clock drift and audible quality on Windows hardware in the unified device pass.
 
 ## Other work
 
@@ -67,4 +77,4 @@ Remaining #25 acceptance: complete CI/builds on `62b2b5f`; later validate real d
 
 ## Estimate
 
-Active implementation task: **#25** — three evidence-backed source fixes are committed; the current-SHA CI/build is pending, and hardware acceptance is later. Rough whole non-microphone estimate remains 1–2 focused development days plus one 2–4 hour coordinated device-acceptance session and any resulting fixes. This is a planning estimate, not measured time.
+Active implementation task: **#25** — three evidence-backed WASAPI/resampler fixes are committed; CI/builds on `26c8323` are in progress. #22 mDNS lifecycle cleanup is committed too; physical acceptance remains later. Rough whole non-microphone estimate remains 1–2 focused development days plus one 2–4 hour coordinated device-acceptance session and any resulting fixes. This is a planning estimate, not measured time.
