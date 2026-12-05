@@ -23,6 +23,7 @@ pub struct AudioService {
     recovery_task: std::sync::Mutex<Option<tokio::task::JoinHandle<()>>>,
     volume_mix: Arc<std::sync::Mutex<VolumeMix>>,
     output_route_restart_pending: AtomicBool,
+    session_transition_lock: tokio::sync::Mutex<()>,
 }
 
 const RECOVERY_PROBE_INTERVAL: Duration = Duration::from_secs(2);
@@ -99,10 +100,12 @@ impl AudioService {
             recovery_task: std::sync::Mutex::new(None),
             volume_mix: Arc::new(std::sync::Mutex::new(VolumeMix::default())),
             output_route_restart_pending: AtomicBool::new(false),
+            session_transition_lock: tokio::sync::Mutex::new(()),
         }
     }
 
     pub async fn shutdown(&self) {
+        let _transition = self.session_transition_lock.lock().await;
         self.session.stop_session().await;
     }
 
@@ -144,6 +147,8 @@ impl AudioService {
                 }
             }
 
+            let _transition = self.session_transition_lock.lock().await;
+
             let Some(latest_info) = self.session.session_info().await else {
                 self.output_route_restart_pending
                     .store(false, Ordering::Release);
@@ -162,17 +167,18 @@ impl AudioService {
             }
 
             last_restart = Some(tokio::time::Instant::now());
-            if let Err(error) = self.restart_session(latest_info.exclusive_mode).await {
+            if let Err(error) = self.restart_session_locked(latest_info.exclusive_mode).await {
                 self.output_route_restart_pending
-                .store(true, Ordering::Release);
+                    .store(true, Ordering::Release);
                 tracing::warn!("[AudioService] Output-route playback rebuild failed: {error}");
             }
         }
     }
 
     pub async fn connect_to_streamer(&self, params: ConnectParams) -> Result<(), String> {
+        let _transition = self.session_transition_lock.lock().await;
         self.output_route_restart_pending
-                    .store(false, Ordering::Release);
+            .store(false, Ordering::Release);
         tracing::info!(
             "[AudioService] Connect: ip={}, device={:?}, jitter_preset=min_{}ms/cap_{}ms",
             params.ip,
@@ -275,6 +281,7 @@ impl AudioService {
         ip: IpAddr,
         device_id: DeviceId,
     ) -> Result<(), String> {
+        let _transition = self.session_transition_lock.lock().await;
         tracing::info!(
             "[AudioService] Disconnect: ip={}, device={:?}",
             ip,
@@ -287,7 +294,7 @@ impl AudioService {
 
         self.session.stop_session().await;
         self.output_route_restart_pending
-                    .store(false, Ordering::Release);
+            .store(false, Ordering::Release);
 
         *self.cached_link_pair.lock().unwrap() = None;
 
@@ -298,6 +305,7 @@ impl AudioService {
     }
 
     pub async fn start_audio_playback(&self, _resume: Option<ResumeParams>) -> Result<(), String> {
+        let _transition = self.session_transition_lock.lock().await;
         tracing::info!("[AudioService] Resume playback");
 
         if self
@@ -307,9 +315,9 @@ impl AudioService {
             let Some(info) = self.session.session_info().await else {
                 return Err("No active session".into());
             };
-            if let Err(error) = self.restart_session(info.exclusive_mode).await {
+            if let Err(error) = self.restart_session_locked(info.exclusive_mode).await {
                 self.output_route_restart_pending
-                .store(true, Ordering::Release);
+                    .store(true, Ordering::Release);
                 return Err(error);
             }
             return Ok(());
@@ -329,6 +337,7 @@ impl AudioService {
         _ip: Option<IpAddr>,
         _device_id: Option<DeviceId>,
     ) -> Result<(), String> {
+        let _transition = self.session_transition_lock.lock().await;
         tracing::info!("[AudioService] Pause playback");
         self.session.pause_playback().await?;
 
@@ -337,6 +346,7 @@ impl AudioService {
     }
 
     pub async fn kill_playback(&self) -> Result<(), String> {
+        let _transition = self.session_transition_lock.lock().await;
         tracing::warn!("[AudioService] Kill playback (forced teardown)");
         self.stop_link_recovery();
         self.session.stop_session().await;
@@ -354,7 +364,7 @@ impl AudioService {
     pub fn notify_streaming_stopped(&self) {
         self.stop_link_recovery();
         self.output_route_restart_pending
-                    .store(false, Ordering::Release);
+            .store(false, Ordering::Release);
         self.is_streaming.store(false, Ordering::Relaxed);
         self.platform.set_streaming_flag(false);
         self.platform.sync_service(PlaybackState::Stopped, false);
@@ -400,6 +410,11 @@ impl AudioService {
     }
 
     pub async fn restart_session(&self, exclusive_mode: bool) -> Result<(), String> {
+        let _transition = self.session_transition_lock.lock().await;
+        self.restart_session_locked(exclusive_mode).await
+    }
+
+    async fn restart_session_locked(&self, exclusive_mode: bool) -> Result<(), String> {
         let info = self
             .session
             .session_info()
@@ -448,7 +463,7 @@ impl AudioService {
         }
 
         self.output_route_restart_pending
-                    .store(false, Ordering::Release);
+            .store(false, Ordering::Release);
         self.platform
             .sync_service(PlaybackState::Playing, exclusive_mode);
 
