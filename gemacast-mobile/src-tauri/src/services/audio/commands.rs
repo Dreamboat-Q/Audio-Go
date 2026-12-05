@@ -274,11 +274,18 @@ pub async fn restart_session(
     state.audio.restart_session(exclusive_mode).await
 }
 
+fn playback_gain_linear(gain_db: f32) -> Result<f32, String> {
+    if !gain_db.is_finite() {
+        return Err("Playback gain dB must be finite".to_string());
+    }
+    let clamped_db = gain_db.clamp(-24.0, 12.0);
+    Ok(10f32.powf(clamped_db / 20.0))
+}
+
 #[tauri::command]
 pub async fn set_audio_gain(gain_db: f32, state: State<'_, AppState>) -> Result<(), String> {
     tracing::info!("[Cmd] set_audio_gain: {}dB", gain_db);
-    let clamped_db = gain_db.clamp(-24.0, 12.0);
-    let linear = 10f32.powf(clamped_db / 20.0);
+    let linear = playback_gain_linear(gain_db)?;
     state.audio.set_volume(linear).await
 }
 
@@ -294,11 +301,7 @@ pub async fn apply_playback_settings(
     match_pc_volume: bool,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
-    if !gain_db.is_finite() {
-        return Err("Playback gain dB must be finite".to_string());
-    }
-    let clamped_db = gain_db.clamp(-24.0, 12.0);
-    let linear = 10f32.powf(clamped_db / 20.0);
+    let linear = playback_gain_linear(gain_db)?;
     state
         .audio
         .apply_playback_settings(linear, match_pc_volume)
@@ -439,5 +442,29 @@ pub fn stop_microphone_capture(app: tauri::AppHandle) -> Result<(), String> {
     {
         let _ = app;
         Err("Phone microphone capture is available in the Android app".to_string())
+    }
+}
+
+
+#[cfg(test)]
+mod playback_gain_tests {
+    use super::playback_gain_linear;
+
+    #[test]
+    fn playback_gain_clamps_to_the_supported_db_range() {
+        assert!((playback_gain_linear(-30.0).unwrap() - 10f32.powf(-24.0 / 20.0)).abs() < 1e-6);
+        assert!((playback_gain_linear(20.0).unwrap() - 10f32.powf(12.0 / 20.0)).abs() < 1e-6);
+    }
+
+    #[test]
+    fn playback_gain_rejects_non_finite_values() {
+        assert!(playback_gain_linear(f32::NAN).is_err());
+        assert!(playback_gain_linear(f32::INFINITY).is_err());
+        assert!(playback_gain_linear(f32::NEG_INFINITY).is_err());
+    }
+
+    #[test]
+    fn playback_gain_converts_zero_db_to_unity() {
+        assert_eq!(playback_gain_linear(0.0).unwrap(), 1.0);
     }
 }
