@@ -249,10 +249,7 @@ impl AudioService {
             .map(|level| (level, response.pc_output_muted.unwrap_or(false)));
         let initial_volume = {
             let mut mix = self.volume_mix.lock().unwrap();
-            if let Some((level, muted)) = pc_output_state {
-                mix.pc_level = Some(level);
-                mix.pc_muted = muted;
-            }
+            mix.update_pc_state(pc_output_state);
             mix.effective()
         };
 

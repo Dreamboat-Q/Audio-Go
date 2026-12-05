@@ -20,6 +20,21 @@ impl Default for VolumeMix {
 }
 
 impl VolumeMix {
+    /// Replace the PC state from the current handshake. A missing value means
+    /// this streamer cannot report PC volume; never retain the previous PC's state.
+    pub fn update_pc_state(&mut self, state: Option<(f32, bool)>) {
+        match state {
+            Some((level, muted)) => {
+                self.pc_level = Some(level);
+                self.pc_muted = muted;
+            }
+            None => {
+                self.pc_level = None;
+                self.pc_muted = false;
+            }
+        }
+    }
+
     pub fn effective(&self) -> f32 {
         if !self.match_pc {
             return self.user_gain;
@@ -68,6 +83,38 @@ mod tests {
         assert_eq!(mix.pc_level, None);
         assert!(!mix.pc_muted);
         assert_eq!(mix.effective(), 1.0);
+    }
+
+    #[test]
+    fn missing_handshake_pc_state_clears_previous_level_and_mute() {
+        let mut mix = VolumeMix {
+            user_gain: 0.8,
+            match_pc: true,
+            pc_level: Some(0.2),
+            pc_muted: true,
+        };
+
+        mix.update_pc_state(None);
+
+        assert_eq!(mix.pc_level, None);
+        assert!(!mix.pc_muted);
+        assert_eq!(mix.effective(), 0.8);
+    }
+
+    #[test]
+    fn handshake_pc_state_replaces_previous_level_and_mute() {
+        let mut mix = VolumeMix {
+            user_gain: 0.8,
+            match_pc: true,
+            pc_level: Some(0.2),
+            pc_muted: true,
+        };
+
+        mix.update_pc_state(Some((0.5, false)));
+
+        assert_eq!(mix.pc_level, Some(0.5));
+        assert!(!mix.pc_muted);
+        assert_eq!(mix.effective(), 0.4);
     }
 
     #[test]
