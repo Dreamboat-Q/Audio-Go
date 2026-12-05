@@ -1,6 +1,6 @@
 # Durable user requirements
 
-Last reconciled: 2026-12-04
+Last reconciled: 2026-12-05
 
 ## Product scope
 - Supported delivery platforms: Windows desktop and Android.
