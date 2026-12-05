@@ -167,7 +167,10 @@ impl AudioService {
             }
 
             last_restart = Some(tokio::time::Instant::now());
-            if let Err(error) = self.restart_session_locked(latest_info.exclusive_mode).await {
+            if let Err(error) = self
+                .restart_session_locked(latest_info.exclusive_mode)
+                .await
+            {
                 self.output_route_restart_pending
                     .store(true, Ordering::Release);
                 tracing::warn!("[AudioService] Output-route playback rebuild failed: {error}");
