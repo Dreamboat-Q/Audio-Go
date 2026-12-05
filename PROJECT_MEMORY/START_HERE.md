@@ -18,7 +18,7 @@ Development branch: `work/audio-go-integration` · Integration PR: [#2](https://
 - Phone-to-PC audio over Wi-Fi/LAN wireless only, including Wi-Fi hotspot. No USB/ADB, wired transport or other platforms.
 - No recurring setup, daily cable insertion or repeated pairing/authorization. Any extra wireless method requires one-time setup, unattended reconnect and explicit approval.
 - No app-authored mute flash, badges, status indicators, tray prompts, toasts or other state notifications. Operation stays unobtrusive.
-- Microphone tasks #8–#17 and #21 are last. Do not start before every non-microphone task, automated check and coordinated playback acceptance is complete.
+- **First-release scope is exactly 15 numbered tasks:** #1–#7, #18–#20, #22–#26. Microphone #8–#17 and #21 are excluded from this release, completion percentage and today's workload; they belong to a separate future iteration.
 - Reuse mature open-source code when useful; verify license, notices, security and compatibility.
 - At most three genuinely different approaches per blocker. Record outcomes, park it if unresolved, and move on.
 - Commit coherent code promptly and update handoff memory in the same checkpoint.
@@ -36,7 +36,7 @@ Development branch: `work/audio-go-integration` · Integration PR: [#2](https://
 
 - `LATEST_HANDOFF.md`: concise first-read snapshot; start every recovery here.
 - `CURRENT_STATUS.md`: detailed current handoff and task-by-task status.
-- `TASK_TRACKER.md`: 26 tasks and acceptance still outstanding.
+- `TASK_TRACKER.md`: 15 first-release tasks; microphone items are future backlog and excluded.
 - `BLOCKERS.md`: unresolved gaps plus an explicit ledger of resolved issues.
 - `TEST_RESULTS.md`: exact-SHA CI/build evidence and physical-device status.
 - `SESSION_LOG.md`: append-only history; newest entry wins.
