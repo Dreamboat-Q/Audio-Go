@@ -1,10 +1,10 @@
 //! Windows render-session keepalive.
 //!
-//! A silent CPAL output stream keeps a real render session associated with the
-//! Audio-Go process. This makes Audio-Go visible in the Windows Volume Mixer and
-//! gives the app a per-process session whose volume can be observed separately
-//! from the system endpoint volume. The stream is recreated when the default
-//! output device changes or the audio backend reports a stream error.
+//! A CPAL output stream that emits only format-correct digital silence keeps a
+//! real render session associated with the Audio-Go process. This makes Audio-Go
+//! visible in the Windows Volume Mixer and gives the app a per-process session
+//! whose volume can be observed separately from the system endpoint volume. The
+//! stream is recreated when the default output device changes or the backend errors.
 
 use std::{
     sync::mpsc::{self, Receiver, RecvTimeoutError, Sender},

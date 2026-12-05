@@ -34,8 +34,6 @@ mod tray;
 mod trusted_devices;
 mod updater;
 
-use crate::dialog as rfd;
-
 #[cfg(test)]
 pub mod testing;
 
@@ -62,11 +60,8 @@ fn main() {
 
     use fs2::FileExt;
     if lock_file.try_lock_exclusive().is_err() {
-        rfd::MessageDialog::new()
-            .set_title("Gemacast")
-            .set_description("Gemacast is already running! Check your system tray.")
-            .set_level(rfd::MessageLevel::Info)
-            .show();
+        // The existing process already owns the tray and background engine.
+        // Exit silently; duplicate launch is not a user-facing state change.
         return;
     }
 
@@ -83,26 +78,10 @@ fn main() {
         tracing::warn!("Failed to sync autostart state: {}", e);
     }
 
-    // Show the one-time welcome dialog for first-time users.
-    if !user_config.welcome_dialog_shown {
-        rfd::MessageDialog::new()
-            .set_title("Gemacast")
-            .set_description(
-                "Gemacast is running in the background\n\
-                 Click the system tray icon to access :)",
-            )
-            .set_level(rfd::MessageLevel::Info)
-            .show();
-
-        user_config.welcome_dialog_shown = true;
-        if let Err(e) = config::save_config(&user_config) {
-            tracing::warn!("Failed to persist config after welcome dialog: {}", e);
-        }
-    }
-
-    // Keep a real Windows render session alive for the lifetime of the PC app.
-    // Its pilot tone is intentionally very low-level and is excluded from the
-    // process's own Application Loopback capture; failures must never block startup.
+    // Keep a real Windows render session alive for the PC app lifetime so its
+    // per-process Volume Mixer session exists. The callback writes format-correct
+    // digital silence only; this path must never introduce audible keepalive audio.
+    // Failure is non-fatal and must never block application startup.
     #[cfg(target_os = "windows")]
     let _session_keepalive =
         match gemacast_core::adapters::output_volume::session_keepalive::SessionKeepalive::start() {
