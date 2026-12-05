@@ -108,6 +108,21 @@ describe('connectToStreamer', () => {
     expect(useAppStore.getState().lastConnectedStreamer?.deviceId).toBe(streamer.deviceId);
   });
 
+  it('does not start playback when persisted volume settings cannot be restored', async () => {
+    setupInvokeMock({
+      apply_playback_settings: () => {
+        throw new Error('volume state unavailable');
+      },
+    });
+
+    const result = await connectToStreamer(makeDiscoveredStreamer());
+
+    expect(result.ok).toBe(false);
+    expect(invokeCalls.find((c) => c.cmd === 'apply_playback_settings')).toBeDefined();
+    expect(invokeCalls.find((c) => c.cmd === 'connect_to_streamer')).toBeUndefined();
+    expect(useAppStore.getState().status).toBe(Status.Listening);
+  });
+
   it('returns err and reverts to Listening on IPC failure', async () => {
     setupInvokeMock({
       connect_to_streamer: () => {

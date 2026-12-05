@@ -93,14 +93,10 @@ export class ConnectionController {
       // Seed the backend's in-memory mix before the output stream is created.
       // This restores persisted gain/matching on app-open and link-loss reconnect,
       // and ensures initial_volume uses the user's actual saved playback settings.
-      try {
-        await tauriBridge.applyPlaybackSettings({
-          gainDb: settings.gainDb,
-          matchPcVolume: settings.matchPcVolume,
-        });
-      } catch (e) {
-        console.warn('Failed to seed playback volume settings before connect:', e);
-      }
+      await tauriBridge.applyPlaybackSettings({
+        gainDb: settings.gainDb,
+        matchPcVolume: settings.matchPcVolume,
+      });
 
       await connectWithRetry(args, 0, 300);
 
