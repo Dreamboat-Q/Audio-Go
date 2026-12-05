@@ -34,6 +34,7 @@ const { isOpen, toggle } = useAccordion()
       <FaqItem
         v-for="entry in questions"
         :key="entry.id"
+        :id="entry.id"
         :question="entry.question"
         :answer="entry.answer"
         :is-open="isOpen(entry.id)"
