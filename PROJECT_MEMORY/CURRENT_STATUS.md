@@ -64,7 +64,7 @@ Remaining #25 acceptance: validate real driver layouts, clock drift and audible 
 ## Other work
 
 - **#26 background playback:** lifecycle source review found no evidence-backed code defect requiring a change: started foreground service remains independent of Activity unbinding/recents swipe; playback owns partial wake lock and Wi-Fi lock, and explicit stop releases them. Screen-off, Doze and vendor battery-policy checks remain. `START_NOT_STICKY` does not guarantee process-death restart; do not conflate this with recents-swipe survival.
-- **#1–#7, #19–#20, #22–#23:** source and automated coverage exist; remaining checks are physical Windows/Android volume/mute, keepalive, latency calibration, congested Wi-Fi, reconnect, packet loss, AP/hotspot and network switching. #20's link-loss recovery uses a 2 s probe interval, 2 s per-probe timeout and 60 s budget; the separate 5 s HTTPS probe in `TokioSessionManager` only backs up a silent WebSocket control heartbeat.
+- **#1–#7, #19–#20, #22–#23:** source and automated coverage exist; #23 received a first static review of the jitter buffer, UDP diagnostics, PCM assembly, PLC/rebuffer and stream-restart path, with no evidence-backed source change warranted. Physical Windows/Android volume/mute, keepalive, latency calibration, congested Wi-Fi, reconnect, packet loss, AP/hotspot and network switching remain. #20's link-loss recovery uses a 2 s probe interval, 2 s per-probe timeout and 60 s budget; the separate 5 s HTTPS probe in `TokioSessionManager` only backs up a silent WebSocket control heartbeat.
 - **#18:** encoder benchmark exists; production remains 10 ms. Do not change packetization on encoder-only results.
 - **#8–#17 and #21:** intentionally deferred microphone phase.
 

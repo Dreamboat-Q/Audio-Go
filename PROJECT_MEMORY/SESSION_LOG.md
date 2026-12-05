@@ -393,3 +393,12 @@ Continue non-microphone work. Verify Wi-Fi/AP/hotspot/cellular transitions on a 
 1. Continue source review for non-microphone tasks, prioritizing reliability gaps that can be demonstrated in source/tests.
 2. Keep #24 API-37 same-config route callback parked unless hardware or stable Rust binding changes the risk calculation.
 3. Once all non-microphone work is stable, do one combined Windows + Android physical acceptance pass; microphone remains last.
+
+
+## 2026-12-05 — #23 packet-loss / jitter receive path first-pass audit
+
+- Reviewed `receive_diagnostics.rs`, `packet_receiver.rs`, `pcm_assembly.rs`, jitter `buffer.rs`, `manager.rs`, `flow.rs`, `stats.rs` and their test modules on application SHA `26c8323`.
+- Confirmed existing coverage for provisional sequence-gap recovery by reordered packets, duplicates, too-late packets, reordered origin, separate local queue drops, PCM chunk reordering/duplicate/expiry/generation boundaries, stale packets, playhead fast-forward, small-gap decoder continuity, single loss PLC, sustained starvation/rebuffer, permanent outage reset, stream restart reanchor and bounded concealment.
+- The jitter buffer has fixed 512-slot capacity; PCM fragment assembly has 16 slots and a 100ms incomplete-frame expiry; network diagnostics use a bounded 513-slot sequence history. Queue drops are counted separately from sequence gaps.
+- **No source change justified in this first pass.** No demonstrated defect was found in the inspected loss/reorder/PLC path. This is not physical network validation: burst loss, reordering, congestion and heard PLC quality remain for the single field acceptance pass.
+- Do not rerun this entire static review on the next handoff unless new code, CI regression or user field evidence changes the path.
