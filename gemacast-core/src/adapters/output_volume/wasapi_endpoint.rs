@@ -43,9 +43,7 @@ pub fn read_master_volume_state() -> Option<OutputVolumeState> {
         let endpoint_scalar = normalize_level(endpoint.GetMasterVolumeLevelScalar().ok()?)?;
         let level_db = endpoint.GetMasterVolumeLevel().ok()?;
         let level = endpoint_db_to_linear_gain(level_db, endpoint_scalar)?;
-        let muted = mute_state_or_muted_on_error(
-            endpoint.GetMute().map(|value| value.as_bool()),
-        );
+        let muted = mute_state_or_muted_on_error(endpoint.GetMute().map(|value| value.as_bool()));
 
         Some(OutputVolumeState { level, muted })
     }
@@ -162,9 +160,7 @@ fn read_current_process_session_state() -> Result<Option<OutputVolumeState>, ()>
             let volume = control.cast::<ISimpleAudioVolume>().map_err(|_| ())?;
             let raw_level = volume.GetMasterVolume().map_err(|_| ())?;
             let level = normalize_level(raw_level).ok_or(())?;
-            let muted = mute_state_or_muted_on_error(
-                volume.GetMute().map(|value| value.as_bool()),
-            );
+            let muted = mute_state_or_muted_on_error(volume.GetMute().map(|value| value.as_bool()));
             return Ok(Some(OutputVolumeState { level, muted }));
         }
 
