@@ -29,6 +29,8 @@ pub struct WasapiFormat {
 }
 
 /// IEEE Float sub-format GUID: `00000003-0000-0010-8000-00aa00389b71`
+const KSDATAFORMAT_SUBTYPE_PCM: windows::core::GUID =
+    windows::core::GUID::from_u128(0x00000001_0000_0010_8000_00aa00389b71);
 const KSDATAFORMAT_SUBTYPE_IEEE_FLOAT: windows::core::GUID =
     windows::core::GUID::from_u128(0x00000003_0000_0010_8000_00aa00389b71);
 
@@ -137,10 +139,28 @@ pub unsafe fn parse_mix_format(
             .into());
         }
 
-        let (is_float, channel_mask) = if format_tag == 0xFFFE {
-            if cb_size >= WAVEFORMATEXTENSIBLE_EXTENSION_SIZE {
+        let (is_float, channel_mask) = match format_tag {
+            0xFFFE => {
+                if cb_size < WAVEFORMATEXTENSIBLE_EXTENSION_SIZE {
+                    return Err(AudioError::CaptureInstanceFailed(format!(
+                        "WAVEFORMATEXTENSIBLE extension is too short: cbSize={cb_size}, required={WAVEFORMATEXTENSIBLE_EXTENSION_SIZE}"
+                    ))
+                    .into());
+                }
+
                 let ext = ptr as *const windows::Win32::Media::Audio::WAVEFORMATEXTENSIBLE;
                 let sub_format = std::ptr::addr_of!((*ext).SubFormat).read_unaligned();
+                let is_float = if sub_format == KSDATAFORMAT_SUBTYPE_IEEE_FLOAT {
+                    true
+                } else if sub_format == KSDATAFORMAT_SUBTYPE_PCM {
+                    false
+                } else {
+                    return Err(AudioError::CaptureInstanceFailed(format!(
+                        "unsupported WAVEFORMATEXTENSIBLE SubFormat {sub_format:?}"
+                    ))
+                    .into());
+                };
+
                 let reported_mask = std::ptr::addr_of!((*ext).dwChannelMask).read_unaligned();
                 let channel_mask = if reported_mask != 0
                     && reported_mask.count_ones() as usize == native_channels
@@ -157,21 +177,16 @@ pub unsafe fn parse_mix_format(
                     }
                     None
                 };
-                (sub_format == KSDATAFORMAT_SUBTYPE_IEEE_FLOAT, channel_mask)
-            } else {
-                // An EXTENSIBLE tag with a short extension is a malformed descriptor.
-                // Treated as integer PCM rather than read past the allocation: if the
-                // bit depth is one the decoder handles the stream still plays, and if
-                // it is not, the unknown-format branch logs and emits silence.
-                tracing::warn!(
-                    cb_size,
-                    required = WAVEFORMATEXTENSIBLE_EXTENSION_SIZE,
-                    "[WASAPI] EXTENSIBLE format has a short extension; SubFormat not read"
-                );
-                (false, None)
+                (is_float, channel_mask)
             }
-        } else {
-            (format_tag == 3, None) // WAVE_FORMAT_IEEE_FLOAT
+            0x0001 => (false, None), // WAVE_FORMAT_PCM
+            0x0003 => (true, None),  // WAVE_FORMAT_IEEE_FLOAT
+            other => {
+                return Err(AudioError::CaptureInstanceFailed(format!(
+                    "unsupported WASAPI format tag {other:#06x}"
+                ))
+                .into());
+            }
         };
 
         Ok(WasapiFormat {
@@ -643,7 +658,7 @@ mod tests {
     /// | `wBitsPerSample == 0` rejection | `should_reject_zero_bits_per_sample` |
     /// | `nBlockAlign` cross-check | `should_use_the_computed_block_align…` |
     /// | zero-`block_align` rejection | `should_reject_a_bit_depth_below_one_byte…` |
-    /// | `cbSize >= 22` gate | `should_ignore_a_subformat_that_cbsize_says_is_absent`, `should_read_the_subformat_when_the_extension_is_exactly_long_enough` |
+    /// | `cbSize >= 22` gate | `should_reject_a_subformat_when_cbsize_says_it_is_absent`, `should_read_the_subformat_when_the_extension_is_exactly_long_enough` |
     /// | unknown-format counter | `should_count_and_silence_an_undecodable_format` |
     /// | zero-channel early return in the decoder | `should_return_without_dividing…` |
     ///
@@ -676,6 +691,31 @@ mod tests {
             assert_eq!(format.block_align, 8);
             assert_eq!(format.channel_mask, None, "zero mask means unspecified");
             assert!(format.is_float);
+        }
+
+        #[test]
+        fn should_accept_extensible_pcm_subformat() {
+            let ext = extensible_format(
+                WAVEFORMATEXTENSIBLE_EXTENSION_SIZE,
+                KSDATAFORMAT_SUBTYPE_PCM,
+            );
+            let parsed =
+                unsafe { parse_mix_format(&ext as *const _ as *const WAVEFORMATEX) }.unwrap();
+
+            assert!(!parsed.is_float);
+        }
+
+        #[test]
+        fn should_reject_unknown_extensible_subformats_instead_of_decoding_them_as_pcm() {
+            let unknown = windows::core::GUID::from_u128(
+                0x00000002_0000_0010_8000_00aa00389b71,
+            );
+            let ext = extensible_format(WAVEFORMATEXTENSIBLE_EXTENSION_SIZE, unknown);
+
+            assert!(matches!(
+                unsafe { parse_mix_format(&ext as *const _ as *const WAVEFORMATEX) },
+                Err(GemaCastError::Audio(AudioError::CaptureInstanceFailed(_)))
+            ));
         }
 
         #[test]
@@ -803,25 +843,16 @@ mod tests {
         }
 
         #[test]
-        fn should_ignore_a_subformat_that_cbsize_says_is_absent() {
-            // The behavioural half of the `cbSize` gate, and the case a driver really
-            // produces: the extension is fully populated in memory but `cbSize` reports
-            // it as absent. Every byte read here is in bounds, so what is under test is
-            // purely whether the parser honours the length field.
-            //
-            // This is the discriminating test for the gate. The boundary test below
-            // cannot be: with the gate removed it reads whatever follows the allocation,
-            // and that is overwhelmingly unlikely to spell the float GUID, so it returns
-            // the same `is_float == false` either way.
+        fn should_reject_a_subformat_when_cbsize_says_it_is_absent() {
+            // The extension bytes exist in this test allocation, but a real GetMixFormat
+            // descriptor with cbSize=0 does not promise that they are present. Do not
+            // reinterpret the unknown SubFormat as integer PCM.
             let ext = extensible_format(0, KSDATAFORMAT_SUBTYPE_IEEE_FLOAT);
 
-            let parsed =
-                unsafe { parse_mix_format(&ext as *const _ as *const WAVEFORMATEX) }.unwrap();
-
-            assert!(
-                !parsed.is_float,
-                "cbSize is the only thing that says the SubFormat is readable"
-            );
+            assert!(matches!(
+                unsafe { parse_mix_format(&ext as *const _ as *const WAVEFORMATEX) },
+                Err(GemaCastError::Audio(AudioError::CaptureInstanceFailed(_)))
+            ));
         }
 
         #[test]
@@ -844,12 +875,10 @@ mod tests {
                 "the allocation must end where a real GetMixFormat one would"
             );
 
-            let parsed = unsafe { parse_mix_format(owned.as_ptr()) }.unwrap();
-
-            // Falls back to integer PCM. 32-bit integer is a format the decoder handles,
-            // so the stream still plays rather than going silent.
-            assert!(!parsed.is_float);
-            assert_eq!(parsed.bits_per_sample, 32);
+            assert!(matches!(
+                unsafe { parse_mix_format(owned.as_ptr()) },
+                Err(GemaCastError::Audio(AudioError::CaptureInstanceFailed(_)))
+            ));
         }
 
         #[test]
@@ -870,12 +899,10 @@ mod tests {
             );
 
             ext.Format.cbSize = WAVEFORMATEXTENSIBLE_EXTENSION_SIZE - 1;
-            assert!(
-                !unsafe { parse_mix_format(&ext as *const _ as *const WAVEFORMATEX) }
-                    .unwrap()
-                    .is_float,
-                "one byte short is still short"
-            );
+            assert!(matches!(
+                unsafe { parse_mix_format(&ext as *const _ as *const WAVEFORMATEX) },
+                Err(GemaCastError::Audio(AudioError::CaptureInstanceFailed(_)))
+            ));
         }
     }
 
