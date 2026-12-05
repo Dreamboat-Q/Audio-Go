@@ -2,6 +2,7 @@ import { DeviceInfo } from '../device/DeviceInfo';
 import { StreamerList } from '../streamers/StreamerList';
 import { ManualConnect } from '../streamers/ManualConnect';
 import { ConnectionReadout } from '../latency/ConnectionReadout';
+import { PhoneMicrophone } from '../microphone/PhoneMicrophone';
 import { ToastContainer } from '../feedback/ToastContainer';
 import { SettingsDrawer } from '../settings/SettingsDrawer';
 import { useWakeLock } from '../../hooks/use-wake-lock';
@@ -27,6 +28,7 @@ export function AppShell() {
 
         {/* Hidden unless there is a live session to report on. */}
         <ConnectionReadout />
+        <PhoneMicrophone />
 
         <ManualConnect />
         <StreamerList />

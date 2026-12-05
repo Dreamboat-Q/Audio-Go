@@ -1,0 +1,71 @@
+# Audio-Go task tracker
+
+Last reconciled: 2026-12-05 · **First-release denominator: 15 tasks** (#1–#7, #18–#20, #22–#26). Microphone #8–#17 and #21 are future backlog only and excluded from progress/workload.
+
+Status means source state only unless physical acceptance is explicitly recorded.
+
+## Group A — Windows volume and mute
+
+| # | Work item | Current status | Remaining acceptance |
+|---|---|---|---|
+| 1 | Windows system + Audio-Go app volume control phone stream | Source hardened; CI/build passed on `b66ba18` | PC endpoint + Audio-Go app-session gain combined; persisted Gain/Match PC restored before stream creation; failed restore aborts; missing handshake state clears previous host data. Windows Volume Mixer and actual device behavior remain for physical acceptance |
+| 2 | Independent Android playback volume | Implemented | Verify independence from PC gain/mute on Android |
+| 3 | Independent Audio Gain | Implemented | Verify independence from PC master and Android system volume |
+| 4 | PC mute synchronization | Source hardened; automated tests + CI passed | Endpoint/app-session mute read errors fail closed; missing PC volume data clears previous host mute; mute and zero volume remain distinct. Verify real mute/unmute propagation on device |
+| 5 | Silent render-session keepalive | Source hardened; CI/build passed on `b66ba18` | Exact U16 digital silence midpoint 32768; stable CPAL DeviceId endpoint switching; startup welcome/duplicate popups removed. Verify Volume Mixer persistence, inaudibility and output changes |
+
+## Group B — Latency diagnostics
+
+| # | Work item | Current status | Remaining acceptance |
+|---|---|---|---|
+| 6 | Main latency number and graph | Implemented; UI tests passed | Calibrate against physical loopback/recording |
+| 7 | Expandable latency breakdown | Source hardened; frontend CI passed | History records only complete path estimates with valid UDP RTT; lower-bound readout remains separate. Physical loopback/acoustic calibration remains |
+
+Latency shown is a partial estimate (phone buffer residence + RTT/2 + granted Android output queue), not calibrated acoustic ear-to-ear latency. PC capture/encode and final DAC/Bluetooth delay are not measured.
+
+## Future backlog — microphone (excluded from first release; 11 items)
+
+| # | Work item | Status | Remaining work |
+|---|---|---|---|
+| 8 | Phone microphone start/stop | Deferred | Lifecycle and race tests |
+| 9 | Input route/focus | Deferred | Focus arbitration and route recovery |
+| 10 | Microphone gain | Deferred | Calibration/headroom |
+| 11 | Limiter | Deferred | Attack/release and speech distortion tests |
+| 12 | Noise suppression | Deferred | Device/CPU/latency coverage |
+| 13 | AGC | Deferred | Interaction with gain/limiter |
+| 14 | AEC | Deferred | Reference and route effectiveness |
+| 15 | Input source selection | Deferred | Device support/routing |
+| 16 | Input meters/clipping | Deferred | Peak hold and device validation |
+| 17 | Windows virtual microphone | Deferred | VB-Audio compatibility/device validation |
+
+These 11 microphone tasks are deliberately excluded from first release and do not count toward its progress or acceptance. Leave them untouched until a separate future microphone iteration is authorized.
+
+## Group C — Transport and playback reliability (first-release tasks #18–#20, #22–#26)
+
+| # | Work item | Current status | Remaining acceptance |
+|---|---|---|---|
+| 18 | Low-latency transport/frame tuning | Reproducible 2.5/5/10/20 ms Opus benchmark exists; production remains 10 ms | Full-path capture/pacer/jitter/decode proof before any frame-contract change |
+| 19 | Jitter monitoring/adaptive degradation | Source + automated coverage; first static review found no source defect | Bounded IAT history/histogram/gap windows, burst detection, hysteresis/ramp/downward probing, starvation-floor decay, 500 ms concealment/recovery windows and bounded WSOLA staging were reviewed; corresponding regression tests exist. No code edit justified in this pass. Congested-LAN and physical jitter/quality validation remain |
+| 20 | Disconnect recovery/reconnect | Source + automated tests; exact 2 s / 2 s / 60 s policy verified | Link-loss recovery probes every 2 s, each with a 2 s request timeout and a 60 s overall budget; tests cover recovery, device ID, budget expiry, cancellation and duplicate-loop prevention. A separate 5 s HTTPS probe in SessionManager only backs up missing WebSocket control heartbeats; it is not the link-loss recovery interval. Physical transient Wi-Fi loss and automatic wireless reconnect remain |
+| 21 | Reverse microphone transport | Deferred with microphone phase | Authentication/reconnect/device validation |
+| 22 | Wi-Fi/network-interface switching | Multicast/interface refresh implemented; mDNS task lifecycle leak fixed | mDNS is owned by the discovery JoinSet and starts only after UDP bind succeeds; stop/restart cancels it with UDP/heartbeat/subnet workers. CI on `26c8323` passed Windows + Android backends, frontend, website and dependency audit. Physical AP/hotspot/cellular transitions and discovery rebind timing remain |
+| 23 | Packet-loss detection/recovery | Source + automated coverage; first static review found no source defect | Fixed-capacity 512-slot jitter buffer, reorder/stale handling, PLC/rebuffer/stream reanchor, bounded PCM assembly expiry, UDP sequence diagnostics and distinct local queue-drop accounting have regression coverage. No edit made absent a demonstrated flaw. Physical loss/reordering/PLC and bounded-latency checks remain |
+| 24 | Audio output/Bluetooth route changes | Backend-owned recovery implemented; AAudio pre-API-37 disconnect path covered; API-37 same-config callback parked | Resolved: WebView dependency, duplicate restart, pause, stale-after-stop and lost-WebSocket cases. Before API 37, AAudio route changes disconnect the stream and local Oboe disconnect recovery handles them. API 37+ can keep compatible streams open and requires a routing-changed callback; Rust oboe 0.6.1 has no builder setter. Three options assessed; wrapper/native fork parked. Physical Windows endpoint + Android speaker/wired/BT checks remain. See CURRENT_STATUS/BLOCKERS |
+| 25 | Sample-rate/channel conversion | Downmix/resample path plus three evidence-backed hardening fixes committed; current-SHA CI/build pending | Input staging capacity covers one maximum packet + partial FFT block; WASAPI parser rejects unknown/truncated formats; DATA_DISCONTINUITY now resets filter history before the next packet. Tests cover capacity, format acceptance/rejection, and reset-vs-SILENT. CI/build on `26c8323` passed on Windows + Android; physical driver layout, clock drift and audible quality remain |
+| 26 | Android locked-screen/background playback | Foreground-service/lock implementation reviewed; no new source defect found | Source review confirms Activity unbind/recents swipe do not stop the started foreground service; wake/Wi-Fi locks are acquired for playback and released on pause/stop. Physical screen-off/Doze/vendor battery validation remains; `START_NOT_STICKY` does not guarantee process-death auto-restart |
+
+## First-release progress accounting
+
+- Denominator: **15 tasks** only (#1–#7, #18–#20, #22–#26).
+- Microphone #8–#17 and #21 are future backlog and excluded.
+- A task is not fully accepted solely because source exists or CI passes; record implementation, automated validation, package build and physical-device verification separately.
+
+## Cross-cutting gates
+
+1. Competitor audit: LAN Audio (MIT), Audio Share (Apache-2.0), AudioRelay proprietary (behaviour reference only), Audio Plus/AS2P license/source not verified. PR #4 includes USB/ADB TCP adaptation outside the wireless-only scope; never merge it wholesale. Reuse only the relevant Wi-Fi/LAN UDP pieces after scope filtering and MIT notice preservation.
+2. Product scope: Windows + Android only; Wi-Fi/LAN wireless only. Legacy `ConnectReq.mode` is fixed to `Wifi` for wire compatibility, not a selectable mode.
+3. Current exact-SHA validation: CI `47532080793` and Test Builds `47532076638` both succeeded on application SHA `b66ba1873ecfcb77caf65f92445a4b7776e24977`; Windows x64 `15937753166`, Android arm64 `15938147137`, Opus benchmark `15937907856`.
+4. One coordinated physical Windows + Android playback acceptance after all non-microphone implementation and automated checks.
+5. Microphone is a separate future iteration, not a first-release task or acceptance condition.
+
+When a reported defect is fixed, record the fix and matching regression test and explicitly close it. Do not let old session notes keep a resolved bug in the active queue.
