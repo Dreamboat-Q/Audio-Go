@@ -61,20 +61,43 @@ pub fn read_application_session_state() -> Option<OutputVolumeState> {
     let endpoint_state = read_master_volume_state()?;
     let session_state = read_current_process_session_state();
 
+    resolve_application_session_state(endpoint_state, session_state)
+}
+
+fn resolve_application_session_state(
+    endpoint_state: OutputVolumeState,
+    session_state: Result<Option<OutputVolumeState>, ()>,
+) -> Option<OutputVolumeState> {
     match session_state {
-        Some(session) => Some(OutputVolumeState {
-            // The Android stream should follow both Windows master volume and
-            // Gemacast's own Volume Mixer session slider. Both controls are
-            // independent gain stages in the Windows render path.
-            level: combine_session_and_endpoint_gain(session.level, endpoint_state.level)?,
-            muted: session.muted || endpoint_state.muted,
-        }),
-        None => Some(OutputVolumeState {
-            // Until the Gemacast render session exists, still synchronize the
-            // Windows endpoint master-volume gain.
+        Ok(Some(session)) => {
+            let Some(level) =
+                combine_session_and_endpoint_gain(session.level, endpoint_state.level)
+            else {
+                return Some(OutputVolumeState {
+                    level: 0.0,
+                    muted: true,
+                });
+            };
+            Some(OutputVolumeState {
+                level,
+                muted: session.muted || endpoint_state.muted,
+            })
+        }
+        Ok(None) => Some(OutputVolumeState {
+            // No Audio-Go render session exists yet; endpoint state is the only
+            // available gain stage and is the intended startup fallback.
             level: endpoint_state.level,
             muted: endpoint_state.muted,
         }),
+        Err(()) => {
+            // The session list could not be read reliably. Do not assume the
+            // Audio-Go session is unmuted or silently fall back to endpoint-only
+            // volume, which could bypass an app-session mute.
+            Some(OutputVolumeState {
+                level: 0.0,
+                muted: true,
+            })
+        }
     }
 }
 
@@ -100,52 +123,56 @@ fn endpoint_db_to_linear_gain(level_db: f32, endpoint_scalar: f32) -> Option<f32
     normalize_level(10.0_f32.powf(level_db / 20.0))
 }
 
-fn read_current_process_session_state() -> Option<OutputVolumeState> {
+fn read_current_process_session_state() -> Result<Option<OutputVolumeState>, ()> {
     unsafe {
         let _com_guard = ComInitializationGuard {
             should_uninitialize: CoInitializeEx(None, COINIT_MULTITHREADED).is_ok(),
         };
 
         let enumerator: IMMDeviceEnumerator =
-            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
-        let device = enumerator.GetDefaultAudioEndpoint(eRender, eConsole).ok()?;
-        let manager: IAudioSessionManager2 = device.Activate(CLSCTX_ALL, None).ok()?;
-        let sessions = manager.GetSessionEnumerator().ok()?;
-        let count = sessions.GetCount().ok()?;
+            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).map_err(|_| ())?;
+        let device = enumerator
+            .GetDefaultAudioEndpoint(eRender, eConsole)
+            .map_err(|_| ())?;
+        let manager: IAudioSessionManager2 = device.Activate(CLSCTX_ALL, None).map_err(|_| ())?;
+        let sessions = manager.GetSessionEnumerator().map_err(|_| ())?;
+        let count = sessions.GetCount().map_err(|_| ())?;
         let process_id = std::process::id();
 
+        let mut had_unreadable_session = false;
         for index in 0..count {
             // One stale or inaccessible session must not prevent us from finding
             // Audio-Go's session later in the enumerator.
             let Ok(control) = sessions.GetSession(index) else {
+                had_unreadable_session = true;
                 continue;
             };
             let Ok(control2) = control.cast::<IAudioSessionControl2>() else {
+                had_unreadable_session = true;
                 continue;
             };
             let Ok(session_process_id) = control2.GetProcessId() else {
+                had_unreadable_session = true;
                 continue;
             };
             if session_process_id != process_id {
                 continue;
             }
 
-            let Ok(volume) = control.cast::<ISimpleAudioVolume>() else {
-                continue;
-            };
-            let Ok(raw_level) = volume.GetMasterVolume() else {
-                continue;
-            };
-            let Some(level) = normalize_level(raw_level) else {
-                continue;
-            };
+            let volume = control.cast::<ISimpleAudioVolume>().map_err(|_| ())?;
+            let raw_level = volume.GetMasterVolume().map_err(|_| ())?;
+            let level = normalize_level(raw_level).ok_or(())?;
             let muted = mute_state_or_muted_on_error(
                 volume.GetMute().map(|value| value.as_bool()),
             );
-            return Some(OutputVolumeState { level, muted });
+            return Ok(Some(OutputVolumeState { level, muted }));
         }
 
-        None
+        if had_unreadable_session {
+            Err(())
+        } else {
+            Ok(None)
+        }
     }
 }
 
@@ -197,6 +224,33 @@ mod tests {
     #[test]
     fn a_failed_mute_read_fails_closed_as_muted() {
         assert!(mute_state_or_muted_on_error::<()>(Err(())));
+    }
+
+    #[test]
+    fn no_existing_process_session_uses_endpoint_state() {
+        let endpoint = OutputVolumeState {
+            level: 0.4,
+            muted: false,
+        };
+        assert_eq!(
+            resolve_application_session_state(endpoint, Ok(None)),
+            Some(endpoint)
+        );
+    }
+
+    #[test]
+    fn unreadable_process_session_fails_closed_instead_of_bypassing_app_mute() {
+        let endpoint = OutputVolumeState {
+            level: 0.8,
+            muted: false,
+        };
+        assert_eq!(
+            resolve_application_session_state(endpoint, Err(())),
+            Some(OutputVolumeState {
+                level: 0.0,
+                muted: true,
+            })
+        );
     }
 
     #[test]
