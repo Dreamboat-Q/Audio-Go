@@ -1,6 +1,6 @@
 # Test and build evidence
 
-Latest reconciled application-code validation: SHA `04d00b4504fd732995b87979d82e388c24225494` (2026-12-05). Historical snapshots below apply only to the exact commits and runs named.
+Latest reconciled application-code validation: SHA `3ff1e250feae25050f1931b184e953c287223a4b` (2026-12-05). Historical snapshots below apply only to the exact commits and runs named.
 
 Last reconciled: 2026-12-04
 
@@ -79,3 +79,21 @@ Successful CI or build artifacts must never be described as successful physical-
   - Windows `Audio-Go-Windows-x64-test`, ID `15863787758`, 5,464,196 bytes.
   - Android `Audio-Go-Android-arm64-debug-test`, ID `15863996577`, 72,034,566 bytes.
 - These results establish automated checks and package creation only. No Windows/Android physical playback acceptance, route-switch acceptance, congested-Wi-Fi test, or calibrated acoustic latency measurement is claimed.
+
+
+## Android output-route recovery code — application SHA 3ff1e250feae25050f1931b184e953c287223a4b
+
+- CI Validation run 47471358204: **success**.
+  - Frontend Checks: success — Prettier, ESLint, TypeScript typecheck and Bun tests.
+  - Rust Dependency Audit: success.
+  - Android backend: success — Rustfmt, Clippy Android and Android JVM Unit Tests (including the four new OutputDeviceChangeTrackerTest cases).
+  - Windows backend: success — Rustfmt, Clippy PC, Cargo workspace tests and Windows Volume Reader Tests.
+- Test Builds run 47471352440: **success**.
+  - Windows desktop x64 portable test package: success.
+  - Android arm64 debug APK: success.
+  - Opus frame-duration benchmark executed and uploaded.
+- Artifacts (build products only; not installed on physical devices):
+  - Windows Audio-Go-Windows-x64-test, ID 15912068352, 5,464,177 bytes.
+  - Android Audio-Go-Android-arm64-debug-test, ID 15912056602, 72,029,990 bytes.
+  - Opus Audio-Go-Opus-frame-benchmark, ID 15912485515, 1,355 bytes.
+- Physical Android speaker/wired/Bluetooth route switching and physical Windows playback acceptance remain unperformed. No acoustic latency or hardware clock-drift claim is made.
