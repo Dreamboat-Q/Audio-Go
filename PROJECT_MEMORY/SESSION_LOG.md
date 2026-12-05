@@ -283,3 +283,32 @@ Continue non-microphone work. Verify Wi-Fi/AP/hotspot/cellular transitions on a 
 1. Evaluate API-37 routing callback bridge/upgrade cost with API 26–36 compatibility intact; maximum three distinct approaches, then park if needed.
 2. Review #25 channel-mask/downmix/resampler edge cases and patch only evidence-backed defects.
 3. Finish non-microphone automated checks, then perform one combined Windows + Android playback acceptance. Microphone remains last.
+
+
+## 2026-12-05 — #25 hardening, #24 platform correction and Git-tree recovery
+
+### #25 findings and fixes
+- **Resampler staging growth on capture thread:** `CaptureResampler::remainder` reserved only ~two FFT chunks, although one `process_interleaved` call is designed to accept a full capture-ring-sized packet. This left a large-packet allocation path in `extend_from_slice`; the old test only asserted the output buffer did not grow. Commit `be048bef68a5dd50ca1165fa127330a772f242e7` reserves the maximum design-bound packet plus one partial FFT block with checked arithmetic. Regression test `should_not_grow_staging_or_output_buffers_on_a_full_ring_packet` leaves a partial block, sends a maximum packet and asserts staging capacity and output length remain unchanged.
+- **Unknown WASAPI format silently treated as integer PCM:** the old parser set `is_float = (SubFormat == IEEE_FLOAT)`, making every other extensible GUID look like PCM; it also treated a truncated WAVEFORMATEXTENSIBLE extension as PCM. Commit `a5b58f2be16d4456dbee04fdaac6993621944dfe` now explicitly allows PCM / IEEE-float legacy tags and extensible GUIDs and rejects unsupported or short formats. Tests cover extensible PCM acceptance, unknown GUID rejection and truncated extension rejection.
+- **Both changes present at current head:** resampler blob `9766b4b00f708bb8876d82bf2d26ceefc328458b`; WASAPI parser blob `81ab115e4935157e3190182e35c283fc488e0123`.
+
+### Git-tree assembly error — caught and corrected
+- Commit `a5b58f2` was initially built from an old base tree instead of the tree belonging to its actual parent. GitHub's commit comparison showed it had unexpectedly reverted the preceding resampler change (its file list included both `wasapi_common.rs` and `resampler.rs`).
+- This was a **repository tree assembly error**, not a Rust/test failure. It was corrected in `a6e2c2c10fdc25f102a33b74e0d47a4a8ce9aaa6`, built from actual parent tree `e54091c2b6e3a06b25946b7977c7adb44a3a03bf`. Both files were re-fetched at the repaired commit and matched the expected blob IDs above.
+- Prevention rule added to START_HERE: base every tree on the exact current parent's `tree.sha`; after commit, inspect changed-file list and fetch every modified path to verify intended content. Do not proceed on branch-update success alone.
+
+### #24 platform correction
+- The old note that API 26–36 could miss a same-device-set route change was too broad for AAudio. Oboe's current official guide says before Android API 37, AAudio disconnects the stream when routed devices change; the app's `DeviceNotAvailable` local recovery path is intended to handle that.
+- API 37 introduces the no-disconnect case when stream configuration stays compatible and a routing-changed callback is fired. This is not wired. Native Oboe 1.11.0 adds it; Rust crate `oboe 0.6.1` is still the latest documented published release and its builder API has no route-callback method.
+- Options assessed: wait for maintained Rust wrapper; fork/update Rust wrapper + native Oboe + FFI; or keep pre-37 disconnect recovery and park the API-37-only no-disconnect callback. Option 3 selected until API-37 hardware or a stable low-risk wrapper path exists. Physical output-route acceptance remains.
+
+### Exact-SHA validation
+- CI `47503627155`: pending on `a6e2c2c10fdc25f102a33b74e0d47a4a8ce9aaa6`.
+- Test Builds `47503621894`: in progress on `a6e2c2c10fdc25f102a33b74e0d47a4a8ce9aaa6`.
+- Do not reuse green results from `f8bf5c3` as validation of the new application code.
+- No physical device test; local checkout/dirty state remains unknown through GitHub connector.
+
+### Next
+1. Finish current-SHA CI/build and fix any failures.
+2. Review #26 lifecycle edges and remaining non-microphone gates.
+3. Perform one combined Windows + Android physical playback acceptance after non-microphone automation stabilizes. Microphone remains last.

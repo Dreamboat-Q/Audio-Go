@@ -1,34 +1,25 @@
 # Test and build evidence
 
-Latest verified code SHA: `0d5a335a52c333e56fb496d6a557771fa2bf587c` (2026-12-05).
+## Current source checkpoint — `a6e2c2c10fdc25f102a33b74e0d47a4a8ce9aaa6` (2026-12-05)
 
-## Latest integration branch validation
+- CI Validation `47503627155`: **pending** at reconciliation, exact SHA `a6e2c2c10fdc25f102a33b74e0d47a4a8ce9aaa6`.
+- Test Builds `47503621894`: **in progress** at reconciliation, exact SHA `a6e2c2c10fdc25f102a33b74e0d47a4a8ce9aaa6`.
+- The two new changes awaiting validation:
+  - `gemacast-core/src/audio/resampler.rs`: full bounded input-staging preallocation plus `should_not_grow_staging_or_output_buffers_on_a_full_ring_packet`.
+  - `gemacast-core/src/adapters/capture/wasapi_common.rs`: reject unsupported legacy/extensible formats and truncated extension; accept PCM/IEEE-float only with parser tests.
+- No current-SHA artifact or physical-device result is claimed yet.
 
-- **CI Validation run `47496796083`: SUCCESS**, exact head SHA `0d5a335a52c333e56fb496d6a557771fa2bf587c`.
-  - Frontend: Prettier, ESLint, TypeScript typecheck and Bun tests passed.
-  - Windows: Rustfmt, Clippy PC, Cargo Test (Windows), Windows Volume Reader Tests passed.
-  - Android: Rustfmt, Clippy Android and Android JVM Unit Tests passed.
-  - Rust dependency audit passed.
-  - Website: unit tests, type-check and Vue/Vite build passed.
-- **Test Builds run `47496793058`: SUCCESS**, same exact SHA.
-  - Windows x64 desktop test package build passed.
-  - Android arm64 debug APK build passed.
-  - Opus 2.5/5/10/20 ms encoder benchmark completed and uploaded.
-- Artifacts (not installed or tested on physical devices):
-  - Windows `Audio-Go-Windows-x64-test`: ID `15922864063`, 5,439,641 bytes.
-  - Android `Audio-Go-Android-arm64-debug-test`: ID `15922504716`, 72,087,746 bytes.
-  - Opus `Audio-Go-Opus-frame-benchmark`: ID `15922988960`, 910 bytes.
+## Last fully green integration checkpoint (application code unchanged)
 
-This supersedes previous entries that said validation on `80eb760` was still pending.
+- CI `47503014732`: SUCCESS on `f8bf5c3ee58696fa5559edf45ed563c25fee91ba`.
+- Test Builds `47503009705`: SUCCESS on the same docs-only checkpoint.
+- That checkpoint had no app-source change from `0d5a335a52c333e56fb496d6a557771fa2bf587c`; front-end, Windows, Android/JVM, Rust audit, website, Windows x64 build and Android arm64 build all passed.
+- Earlier artifacts on code SHA `0d5a335`: Windows `Audio-Go-Windows-x64-test` ID `15922864063`; Android `Audio-Go-Android-arm64-debug-test` ID `15922504716`; Opus benchmark ID `15922988960`. These are not artifacts for current SHA `a6e2c2c10fdc25f102a33b74e0d47a4a8ce9aaa6`.
 
 ## Physical-device acceptance
 
-**No physical Windows/Android playback acceptance is recorded.**
-
-Still to validate on devices: Windows Volume Mixer persistence, master/app gain and mute behaviour, output endpoint changes, capture fallback and audible quality; Android independent gain, speaker/wired/Bluetooth route changes, screen-off, Doze/vendor battery behaviour, reconnect and network/AP/hotspot changes; congested-Wi-Fi loss/jitter recovery; perceived latency versus recording. Keep measured and estimated values separate.
+**No physical Windows/Android playback acceptance is recorded.** Remaining checks include Windows Volume Mixer and output endpoint changes; Android independent gain, speaker/wired/Bluetooth route and screen-off/Doze/OEM behaviour; network loss/reconnect/AP/hotspot; congested Wi-Fi and perceived latency. Keep measured device results separate from CI and estimates.
 
 ## Evidence rule
 
-CI proves only checks run on the named SHA. Test Builds prove package generation. Neither proves APK/MSI/portable package installation, audible playback, route handling, background survival or physical latency. Every device record must state model/OS/build, steps, observations, result and tested source SHA.
-
-Older workflow results are retained in Git history; re-query live runs before relying on any historical SHA.
+Every validation result is tied to the exact SHA. Package creation is not APK/MSI installation, playback or field acceptance. Record device model/OS/build, test steps, observations, result and code SHA for physical checks.

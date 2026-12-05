@@ -7,58 +7,63 @@ Repository: `Dreamboat-Q/AudioGo` · Branch: `work/audio-go-integration` · PR #
 
 | Item | Value |
 |---|---|
-| Integration head | `0d5a335a52c333e56fb496d6a557771fa2bf587c` |
+| Current branch head | `a6e2c2c10fdc25f102a33b74e0d47a4a8ce9aaa6` |
+| Current application-code SHA | `a6e2c2c10fdc25f102a33b74e0d47a4a8ce9aaa6` |
 | Main head | `6f49a5b5686f00f4af9000dff4280dee07767bea` |
-| CI Validation | `47496796083` — **success**, exact SHA above |
-| Test Builds | `47496793058` — **success**, exact SHA above |
-| Windows artifact | `Audio-Go-Windows-x64-test`, ID `15922864063`, 5,439,641 bytes |
-| Android artifact | `Audio-Go-Android-arm64-debug-test`, ID `15922504716`, 72,087,746 bytes |
-| Opus benchmark | `Audio-Go-Opus-frame-benchmark`, ID `15922988960`, 910 bytes |
+| Current CI Validation | Run `47503627155`, pending at reconciliation |
+| Current Test Builds | Run `47503621894`, in progress at reconciliation |
+| Last complete green CI / builds | Runs `47503014732` / `47503009705` on `f8bf5c3` (docs-only head; app source unchanged from `0d5a335`) |
 | Physical Windows/Android acceptance | Not performed / no device evidence |
 | Local working tree | Unknown; GitHub connector cannot inspect local uncommitted files |
 
-CI passed Frontend Prettier/ESLint/TypeScript/Bun tests; Windows Rustfmt/Clippy/Cargo/Volume Reader tests; Android Rustfmt/Clippy/JVM tests; Rust dependency audit; Vue/Vite website tests/build. Test Builds created Windows x64 and Android arm64 packages and ran the Opus benchmark. These prove automation/package creation only, not playback on physical devices.
+Previous green validation covered Frontend, Windows, Android/JVM, Rust dependency audit and Vue/Vite website checks. The previous successful test-build run produced Windows x64 and Android arm64 packages. Those results do **not** validate the new application changes at `a6e2c2c10fdc25f102a33b74e0d47a4a8ce9aaa6`; current CI/build runs above must finish first.
 
-Adaptive PR #4 remains separate Draft work; do not merge wholesale. PR #2 is the active integration line.
+Adaptive PR #4 remains separate Draft work; do not merge it wholesale. PR #2 remains the active integration line.
 
-## Active numbered task: #24 — output-route recovery
+## Task #24 — output-route recovery
 
-### Resolved problems — do not repeat these investigations without new evidence
+### Resolved implementation issues — do not reopen without new evidence
 
-| Symptom | Root cause | Fix now in source | Regression coverage |
+| Symptom | Cause | Fix now in source | Regression coverage |
 |---|---|---|---|
-| Route recovery could depend on Activity/WebView listener | Native event was routed to frontend service-command listener | IPC special-cases output-route event into backend-owned Rust restart channel; AudioService owns restart loop | `output_route_change_is_dispatched_to_backend_not_webview` |
-| Duplicate route notifications caused repeated restarts | Callback bursts / concurrent session transitions | Native callback debounce; backend coalescing, cooldown and serialized transitions | `output_route_restart_loop_coalesces_duplicate_native_notifications` |
-| Route change during pause could restart unexpectedly | Restart did not respect explicit playback state | Hold pending request until user resumes | `output_route_restart_received_while_paused_waits_for_user_resume` |
-| Late event could revive stopped playback | Queued notification outlived active session | Ignore queued route event when stream is stopped | `stopped_stream_ignores_a_queued_output_route_notification` |
-| Local audio restart killed PC control channel | Session manager aborts old WebSocket on session recreation | Reconnect WebSocket with prior target IP/device ID after rebuild | `restarting_session_should_restore_the_websocket_control_channel` |
-| Oboe disconnect appeared as network loss | Output device unavailable was mapped to link-loss path | Android `DeviceNotAvailable` requests local output-session recovery | Backend route path |
+| Recovery depended on Activity/WebView presence | Native route event was forwarded to frontend listener | IPC dispatches directly to Rust backend-owned restart queue; AudioService owns recovery | `output_route_change_is_dispatched_to_backend_not_webview` |
+| Duplicate route events restarted repeatedly | Notification bursts / concurrent transitions | Native debounce plus backend coalescing, cooldown and serialized session changes | `output_route_restart_loop_coalesces_duplicate_native_notifications` |
+| Route event during pause restarted unexpectedly | Recovery ignored explicit playback state | Defer until explicit resume | `output_route_restart_received_while_paused_waits_for_user_resume` |
+| Late event revived stopped playback | Queued event outlived session | Ignore route request when stream is stopped | `stopped_stream_ignores_a_queued_output_route_notification` |
+| Local stream rebuild lost PC WebSocket | Session manager aborts old control socket | Restore previous target IP/device ID after local session rebuild | `restarting_session_should_restore_the_websocket_control_channel` |
+| Oboe output disconnect looked like network loss | Local device-unavailable was mapped to link loss | Android requests local output-session recovery |
 
-### Still open
+### API boundary — corrected
 
-- Android API 26–36 `AudioDeviceCallback` detects output additions/removals, but cannot guarantee a route switch when the available-device set stays unchanged.
-- API-37 AAudio routing callback is not integrated; current compile SDK is 36 and Rust `oboe` crate is 0.6.1. Investigate SDK/NDK and a minimal compatible binding path without raising minSdk or losing API 26–36 support.
-- Physical Windows endpoint and Android speaker/wired/Bluetooth route tests remain unperformed.
-- The backend path passes CI, but real background route switching is not physically accepted yet.
+- The old handoff claim that API 26–36 had an uncovered “same available-device set” route-change gap was too broad. Oboe's current guide says **before Android API 37, AAudio disconnects the stream when routed devices change**; the existing `DeviceNotAvailable` recovery path is intended to handle that disconnect. Physical device validation is still required.
+- **API 37+ adds a new case:** if the route changes but the stream configuration remains compatible, AAudio can keep the stream open and fire `AAudioStream_routingChangedCallback`. That callback is not integrated yet; the Android inventory callback cannot detect a route change when the set of available devices stays unchanged.
+- Current Rust dependency is `oboe 0.6.1`; its documented builder API does not expose a routing callback setter. Upstream native Oboe 1.11.0 adds this callback. Three options assessed: wait for a maintained Rust wrapper update; fork/update the Rust wrapper + native Oboe/bindings; or retain the current API-26–36 disconnect recovery and park API-37 same-config callback. The third is selected for now: it avoids a wide unverified audio dependency fork. Revisit only with API-37 hardware or a stable wrapper path.
+- Physical Windows endpoint and Android speaker/wired/Bluetooth route acceptance remains outstanding.
 
-## Remaining non-microphone work
+## Task #25 — WASAPI conversion / sample-rate path
 
-- **#25 sample-rate/channel conversion:** WASAPI reads WAVEFORMATEXTENSIBLE channel masks, performs channel-aware downmix, then resamples non-48 kHz sources to 48 kHz stereo. Native 48 kHz stereo bypasses conversion. Synthetic tests cover channel masks/mapping, tone preservation, chunk continuity, reset and bounds. Next: review edge cases; validate driver mapping, clock drift and sound quality on Windows hardware.
-- **#26 background playback:** Android foreground-service playback, wake/Wi-Fi locks and recents-swipe independence are implemented. Screen-off, Doze and vendor battery policy remain to test. `START_NOT_STICKY` does not guarantee process-death restart.
-- **#1–#7, #19–#20, #22–#23:** source/automated coverage exists; remaining work is physical validation (volume/mute, keepalive, latency calibration, congested Wi-Fi, reconnect, packet loss and AP/hotspot/network switching).
-- **#18:** Opus benchmark exists; production stays at 10 ms. Do not change packetization from encoder-only data.
+### Source changes in current SHA; CI pending
+
+- **Input staging real-time allocation:** `CaptureResampler::remainder` previously reserved only about two processing chunks although a call could contain a full capture-ring-sized packet. A large packet could grow the Vec on the capture thread. It now reserves the design-bound packet plus one partial FFT block, using checked arithmetic. Regression test: `should_not_grow_staging_or_output_buffers_on_a_full_ring_packet`.
+- **Unsupported WASAPI formats silently decoded as PCM:** the parser previously treated every non-float extensible GUID as integer PCM, including unknown subformats and truncated extensions. It now explicitly accepts only PCM / IEEE-float legacy tags and PCM / IEEE-float extensible GUIDs, and rejects unknown or short formats. Tests include PCM acceptance, unknown GUID rejection and short-extension rejection.
+- Existing channel-mask-aware downmix and non-48 kHz to 48 kHz stereo resampling remain in place; native 48 kHz stereo bypasses conversion.
+
+Remaining #25 acceptance: complete the current Windows/Android CI and package builds; later validate real driver layouts, clock drift and audible quality on Windows hardware in the unified device pass.
+
+## Other work
+
+- **#26 background playback:** Android foreground-service playback, wake/Wi-Fi locks and recents-swipe independence are implemented. Screen-off, Doze and vendor battery-policy checks remain. `START_NOT_STICKY` does not guarantee process-death restart.
+- **#1–#7, #19–#20, #22–#23:** source and automated coverage exist; remaining checks are physical Windows/Android volume/mute, keepalive, latency calibration, congested Wi-Fi, reconnect, packet loss, AP/hotspot and network switching.
+- **#18:** encoder benchmark exists; production remains 10 ms. Do not change packetization on encoder-only results.
 - **#8–#17 and #21:** intentionally deferred microphone phase.
 
-## Next actions
+## Next sequence
 
-1. Review API-37 callback feasibility and compatibility cost; at most three distinct approaches, then document/park if not justified.
-2. Review #25 downmix/channel-mask/resampler edge cases; change code only for a demonstrated defect, then run Windows CI.
-3. Review #26 service lifecycle and finish non-microphone automated gates.
-4. Only then do one coordinated Windows + Android physical acceptance pass for playback, routes, background, volume/mute, reconnect, network changes and latency.
-5. Microphone work remains last.
+1. Finish CI/build validation of `a6e2c2c10fdc25f102a33b74e0d47a4a8ce9aaa6`; fix any failures before moving on.
+2. Review #26 lifecycle edges and remaining non-microphone automated gates.
+3. After code and automated gates are stable, run one coordinated Windows + Android physical playback acceptance covering volume/mute, routes, background, reconnect, network changes and perceived latency.
+4. Microphone work remains last.
 
-## Estimate and caveats
+## Estimate
 
-Active task: **#24**. Route-restart implementation is substantially complete; remaining engineering is API-37 feasibility and device acceptance. Estimate: 2–4 focused hours for the engineering review, subject to NDK/API compatibility. Whole non-microphone project: roughly 1–2 focused development days plus one 2–4 hour coordinated device-acceptance session and any fixes. Estimates are uncertain, not measured time.
-
-Older notes saying the WebView listener remained in the route-restart critical path or that CI on `80eb760` was pending are historical and superseded by this handoff and successful runs on `0d5a335a52c333e56fb496d6a557771fa2bf587c`.
+Active implementation task: **#25** — two evidence-backed source fixes are committed; automated validation is pending, hardware acceptance is later. Rough whole non-microphone estimate remains 1–2 focused development days plus one 2–4 hour coordinated device-acceptance session and any resulting fixes. This is a planning estimate, not measured time.

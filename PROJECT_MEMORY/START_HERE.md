@@ -9,7 +9,7 @@ Development branch: `work/audio-go-integration` · Integration PR: [#2](https://
 1. Read `CURRENT_STATUS.md`: current SHA, CI/build evidence, resolved issues, open gaps and next action.
 2. Read active rows in `TASK_TRACKER.md` and matching sections in `BLOCKERS.md`. Skip unrelated history.
 3. Read only the newest dated entry in `SESSION_LOG.md`; newer entries supersede older snapshots.
-4. Query GitHub again before coding: live branch/PR SHA, CI jobs and artifacts. Inspect the actual source and tests at that SHA.
+4. Query GitHub again before coding: live branch/PR SHA, CI jobs and artifacts. Inspect the actual source and tests at that SHA. After each commit, verify its tree and every changed file before starting more work.
 5. For anything marked resolved, check its named source/test once. Do not repeat the old investigation unless new evidence contradicts the fix.
 
 ## Hard product constraints
@@ -27,6 +27,7 @@ Development branch: `work/audio-go-integration` · Integration PR: [#2](https://
 
 - Track each issue as **symptom → cause → fix → regression test → remaining limit**. Mark resolved issues explicitly so a later session does not re-open them.
 - GitHub source/commit is implementation evidence. CI and artifacts apply only to their exact SHA. Physical acceptance needs an explicit device test record.
+- **Commit-tree guard:** build each new tree from the exact `tree.sha` of its current parent commit, never from an older checkpoint. After every commit, inspect its changed-file list and fetch every changed file at the new SHA; compare the resulting blob IDs/content with the intended versions before continuing.
 - A conversation turn does not run a persistent coding agent. CI validates/builds; it does not implement the next task.
 - GitHub connector access cannot establish local working-tree cleanliness. Mark local state unknown unless a local checkout was inspected.
 - Progress reports include task number, current stage, completion/remaining estimates and whole-project estimate. Estimates must be labelled as such.
