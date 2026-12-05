@@ -302,10 +302,9 @@ pub unsafe fn decode_samples_to_f32(
 
 /// Downmix multi-channel audio to stereo (interleaved L/R pairs).
 ///
-/// Re-exported from [`crate::audio::mixdown`], which is platform-neutral so this
-/// arithmetic can be tested on every CI leg rather than only the Windows one. Two
-/// known defects in the multi-channel fold are documented there.
-pub use crate::audio::mixdown::downmix_to_stereo;
+/// Re-exported from [`crate::audio::mixdown`], which is platform-neutral so channel
+/// folding and gain behaviour can be tested on every CI leg rather than Windows only.
+pub use crate::audio::mixdown::{downmix_to_stereo, downmix_to_stereo_with_mask};
 
 // ---------------------------------------------------------------------------
 // Shared async activation helpers

@@ -315,7 +315,12 @@ mod tests {
         #[test]
         fn should_mix_the_lfe_channel_into_both_sides() {
             let mut out = Vec::new();
-            downmix_to_stereo(&[0.0, 0.0, 0.0, 1.0], 4, &mut out);
+            downmix_to_stereo_with_mask(
+                &[0.0, 0.0, 0.0, 1.0],
+                4,
+                Some(0x0000_000F), // FL, FR, FC, LFE.
+                &mut out,
+            );
             assert_eq!(out[0], out[1], "LFE is non-directional");
             assert!(out[0] > 0.0);
         }

@@ -435,7 +435,7 @@ unsafe fn initialize_application_loopback(
     tracing::info!(
         capture_kind,
         endpoint = endpoint_name.as_deref().unwrap_or("<name unavailable>"),
-        "[WASAPI] Application loopback: native_rate={}, native_channels={}, bits={}, block_align={}, is_float={}",
+        "[WASAPI] Application loopback: native_rate={}, native_channels={}, bits={}, block_align={}, channel_mask={:?}, is_float={}",
         format.native_rate,
         format.native_channels,
         format.bits_per_sample,
