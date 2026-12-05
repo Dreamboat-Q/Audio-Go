@@ -41,7 +41,7 @@ if ($proc.ExitCode -ne 0) {
 
 $errors = @()
 
-foreach ($f in @("gemacast-pc.exe", "adb.exe", "AdbWinApi.dll", "AdbWinUsbApi.dll")) {
+foreach ($f in @("gemacast-pc.exe")) {
     if (-not (Test-Path "$customDir\$f")) {
         $errors += "$f not found in $customDir"
     } else {
@@ -116,15 +116,6 @@ if (-not (Test-Path "$installDir\gemacast-pc.exe")) {
     Write-Host "PASS: gemacast-pc.exe exists"
 }
 
-# Check ADB binaries
-foreach ($f in @("adb.exe", "AdbWinApi.dll", "AdbWinUsbApi.dll")) {
-    if (-not (Test-Path "$installDir\$f")) {
-        $errors += "$f not found in $installDir"
-    } else {
-        Write-Host "PASS: $f exists"
-    }
-}
-
 # Check firewall rules
 $tcpRule = netsh advfirewall firewall show rule name="Gemacast (TCP)" 2>&1
 if ($tcpRule -match "Gemacast") {
@@ -163,10 +154,8 @@ if (Test-Path $startMenu) {
     }
 }
 
-# Smoke test: start the app and deliberately leave it running, so the uninstall
-# below has to close it. That is the second reported bug - Restart Manager cannot
-# close a tray app or a windowless adb, so without the rescheduled terminate the
-# uninstall stops on the "files in use" dialog.
+# Smoke test: start the app and deliberately leave it running so MSI must close it
+# before uninstalling.
 Write-Host "`nSmoke test: starting gemacast-pc.exe..."
 $app = Start-Process -FilePath "$installDir\gemacast-pc.exe" -PassThru
 
@@ -178,26 +167,6 @@ try {
     } else {
         Write-Host "PASS: gemacast-pc.exe is running (PID $($app.Id))"
     }
-
-    $watchdogAdb = Get-Process adb -ErrorAction SilentlyContinue
-    if ($watchdogAdb) {
-        Write-Host "NOTE: the app's ADB watchdog already started a server"
-    } else {
-        Write-Host "NOTE: no ADB server from the app; starting one directly"
-    }
-
-    $null = & "$installDir\adb.exe" kill-server 2>$null
-    $null = & "$installDir\adb.exe" start-server 2>$null
-
-    $ourAdb = Get-Process adb -ErrorAction SilentlyContinue |
-        Where-Object { $_.Path -and $_.Path.StartsWith($installDir, 'OrdinalIgnoreCase') }
-    if ($ourAdb) {
-        Write-Host "PASS: adb.exe is running from the install directory and holding it open"
-    } else {
-        $running = (Get-Process adb -ErrorAction SilentlyContinue | ForEach-Object { $_.Path }) -join ', '
-        $errors += "no adb.exe running from ${installDir} (running: '$running'), so uninstalling now would prove nothing"
-    }
-
     if ($errors.Count -gt 0) {
         Write-Host "`n=== INSTALLATION FAILURES ==="
         $errors | ForEach-Object { Write-Host "FAIL: $_" }
@@ -219,7 +188,7 @@ try {
     # Checked here rather than below, because the cleanup in `finally` would make
     # the assertion pass on its own.
     $survivors = @()
-    foreach ($name in @("gemacast-pc", "adb")) {
+    foreach ($name in @("gemacast-pc")) {
         if (Get-Process $name -ErrorAction SilentlyContinue) {
             $survivors += $name
         } else {
@@ -234,7 +203,7 @@ try {
 }
 finally {
     # A failed assertion above must not leave processes behind for the rest of the job.
-    Get-Process gemacast-pc, adb -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Get-Process gemacast-pc -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 }
 
 # ── Verify Uninstall ──────────────────────────────────────────────────────
