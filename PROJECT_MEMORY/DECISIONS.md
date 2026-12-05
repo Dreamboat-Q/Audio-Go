@@ -39,3 +39,23 @@ Last reconciled: 2026-12-05
 - The shared `ConnectReq.mode` serialization field remains fixed to `ConnectionMode::Wifi` so updated phones continue to interoperate with existing Windows desktop builds. It is protocol compatibility only, not a user setting or alternate path.
 - `NetworkLinkDetector` now detects from the client IP; it no longer accepts an unused connection-mode parameter.
 - Android Wi-Fi hotspot detection accepts P2P tether interface patterns only when the local interface owns gateway IPv4 `.1`; an ordinary P2P client is not enough.
+
+
+## 2026-12-05 — Opus frame benchmark and latency candidate policy
+
+- Added a reproducible Windows CI benchmark for 2.5, 5, 10 and 20 ms Opus frame durations. It measures encoder call wall-time distribution, packet rate, payload size and estimated IPv4/UDP overhead; it is not an acoustic/end-to-end latency test or an OS CPU counter.
+- Keep the production transport at 10 ms. Do not make a production frame-size change based on encoder-only measurements because capture aggregation, pacer deadlines, loss/PLC sequence accounting, PCM reassembly and decoder buffering share the 10 ms contract.
+- Preserve 2.5/5 ms as future experimental lower-packetization candidates until a full-path compatibility design and unified physical-device tests show whether the latency benefit is real and stable.
+
+## 2026-12-05 — Android output-route detection scope
+
+- Added AudioManager.registerAudioDeviceCallback in the Android service to observe output-device inventory additions/removals, debounce them, and silently request a playback-session rebuild. The service defers the rebuild while playback is paused. No app-authored status UI or extra notification was added.
+- This is a compatibility fallback, not complete active-route observability. An available-device set can remain unchanged while Android changes the stream's routed device.
+- Android NDK documents AAudioStreamBuilder_setRoutingChangedCallback as available since API level 37. Oboe's guide states that before API 37 route changes disconnect AAudio streams; API 37 can issue a routing callback when the stream configuration remains compatible. The current project uses Android compile SDK 36 and Rust oboe crate 0.6.1, so a complete API-37 path would require an SDK/NDK and native Oboe/Rust bridge upgrade. Do not claim the Kotlin fallback catches every route change.
+- References: https://developer.android.com/ndk/reference/group/audio#AAudioStreamBuilder_setRoutingChangedCallback ; https://github.com/google/oboe/blob/main/docs/FullGuide.md#handle-routing-changed-event ; https://github.com/google/oboe/releases/tag/1.11.0 ; https://docs.rs/crate/oboe/0.6.1
+
+## 2026-12-05 — Long-running work and CI execution boundary
+
+- GitHub Actions in this repository validate commits and produce builds; they do not create subsequent code changes or keep a coding agent alive after a conversation turn ends.
+- ci.yml has same-ref concurrency with cancel-in-progress enabled. A newer push may cancel an older PR validation. Batch coherent code changes and avoid mid-run pushes unless required to fix a real issue.
+- Use atomic code + memory checkpoints and record the next concrete action, exact SHA, CI/build run IDs and artifact IDs. Never describe workflow completion as automatic development continuation.
