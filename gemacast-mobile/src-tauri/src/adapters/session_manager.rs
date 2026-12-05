@@ -177,6 +177,7 @@ impl SessionManager for TokioSessionManager {
         guard.as_ref().map(|s| SessionInfo {
             exclusive_mode: s.exclusive_mode,
             exclusive_granted: s.exclusive_granted,
+            is_playing: s.playback_control.user_wants_playing(),
             bitrate: s.bitrate,
             jitter_config: s
                 .jitter_config

@@ -22,6 +22,7 @@ pub struct SessionParams {
 pub struct SessionInfo {
     pub exclusive_mode: bool,
     pub exclusive_granted: bool,
+    pub is_playing: bool,
     pub bitrate: Option<i32>,
     pub jitter_config: JitterConfig,
     pub target_ip: Option<IpAddr>,

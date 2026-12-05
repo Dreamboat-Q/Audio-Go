@@ -22,6 +22,7 @@ pub struct AudioService {
     cached_link_pair: std::sync::Mutex<Option<LinkPair>>,
     recovery_task: std::sync::Mutex<Option<tokio::task::JoinHandle<()>>>,
     volume_mix: Arc<std::sync::Mutex<VolumeMix>>,
+    output_route_restart_pending: AtomicBool,
 }
 
 const RECOVERY_PROBE_INTERVAL: Duration = Duration::from_secs(2);
@@ -97,6 +98,7 @@ impl AudioService {
             cached_link_pair: std::sync::Mutex::new(None),
             recovery_task: std::sync::Mutex::new(None),
             volume_mix: Arc::new(std::sync::Mutex::new(VolumeMix::default())),
+            output_route_restart_pending: AtomicBool::new(false),
         }
     }
 
@@ -113,14 +115,24 @@ impl AudioService {
         let mut last_restart: Option<tokio::time::Instant> = None;
 
         while requests.recv().await.is_some() {
+            // Mark immediately so a simultaneous user resume can own the recovery.
+            self.output_route_restart_pending.store(true, Ordering::Release);
+
             // Merge inventory and native-stream notifications from one physical route change.
             tokio::time::sleep(Duration::from_millis(350)).await;
             while requests.try_recv().is_ok() {}
 
             let Some(info) = self.session.session_info().await else {
+                self.output_route_restart_pending.store(false, Ordering::Release);
                 last_restart = None;
                 continue;
             };
+
+            // Keep a paused stream paused. The pending rebuild is consumed when
+            // the user next resumes playback.
+            if !info.is_playing {
+                continue;
+            }
 
             if let Some(last) = last_restart {
                 let remaining = OUTPUT_ROUTE_RESTART_COOLDOWN.saturating_sub(last.elapsed());
@@ -130,14 +142,20 @@ impl AudioService {
                 }
             }
 
+            if !self.output_route_restart_pending.swap(false, Ordering::AcqRel) {
+                continue;
+            }
+
             last_restart = Some(tokio::time::Instant::now());
             if let Err(error) = self.restart_session(info.exclusive_mode).await {
+                self.output_route_restart_pending.store(true, Ordering::Release);
                 tracing::warn!("[AudioService] Output-route playback rebuild failed: {error}");
             }
         }
     }
 
     pub async fn connect_to_streamer(&self, params: ConnectParams) -> Result<(), String> {
+        self.output_route_restart_pending.store(false, Ordering::Release);
         tracing::info!(
             "[AudioService] Connect: ip={}, device={:?}, jitter_preset=min_{}ms/cap_{}ms",
             params.ip,
@@ -251,6 +269,7 @@ impl AudioService {
         let _ = client.disconnect(device_id).await;
 
         self.session.stop_session().await;
+        self.output_route_restart_pending.store(false, Ordering::Release);
 
         *self.cached_link_pair.lock().unwrap() = None;
 
@@ -262,6 +281,21 @@ impl AudioService {
 
     pub async fn start_audio_playback(&self, _resume: Option<ResumeParams>) -> Result<(), String> {
         tracing::info!("[AudioService] Resume playback");
+
+        if self
+            .output_route_restart_pending
+            .swap(false, Ordering::AcqRel)
+        {
+            let Some(info) = self.session.session_info().await else {
+                return Err("No active session".into());
+            };
+            if let Err(error) = self.restart_session(info.exclusive_mode).await {
+                self.output_route_restart_pending.store(true, Ordering::Release);
+                return Err(error);
+            }
+            return Ok(());
+        }
+
         self.session.resume_playback().await?;
         let info = self.session.session_info().await;
         let exclusive = info.as_ref().is_some_and(|i| i.exclusive_mode);
@@ -287,6 +321,8 @@ impl AudioService {
         tracing::warn!("[AudioService] Kill playback (forced teardown)");
         self.stop_link_recovery();
         self.session.stop_session().await;
+        self.output_route_restart_pending.store(false, Ordering::Release);
+        self.output_route_restart_pending.store(false, Ordering::Release);
 
         *self.cached_link_pair.lock().unwrap() = None;
 
@@ -298,6 +334,7 @@ impl AudioService {
 
     pub fn notify_streaming_stopped(&self) {
         self.stop_link_recovery();
+        self.output_route_restart_pending.store(false, Ordering::Release);
         self.is_streaming.store(false, Ordering::Relaxed);
         self.platform.set_streaming_flag(false);
         self.platform.sync_service(PlaybackState::Stopped, false);
@@ -390,6 +427,7 @@ impl AudioService {
             self.establish_websocket(streamer_ip, device_id).await?;
         }
 
+        self.output_route_restart_pending.store(false, Ordering::Release);
         self.platform
             .sync_service(PlaybackState::Playing, exclusive_mode);
 
@@ -646,6 +684,59 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn output_route_restart_received_while_paused_waits_for_user_resume() {
+        let info = SessionInfo {
+            exclusive_mode: false,
+            exclusive_granted: false,
+            is_playing: false,
+            bitrate: None,
+            jitter_config: JitterConfig::default(),
+            target_ip: None,
+            device_id: "phone-1".into(),
+            network_link: gemacast_core::domain::types::NetworkLink::WifiUnknown,
+        };
+        let session = Arc::new(MockSessionManager::new().with_session_info(info));
+        let client = Arc::new(MockStreamerControlClient::new());
+        let platform = Arc::new(MockPlatformService::new());
+        let service = Arc::new(make_service(session.clone(), client, platform));
+        let (route_restart_tx, route_restart_rx) = mpsc::unbounded_channel();
+
+        let worker = tokio::spawn(
+            service
+                .clone()
+                .run_output_route_restart_loop(route_restart_rx),
+        );
+        route_restart_tx.send(()).unwrap();
+        drop(route_restart_tx);
+        worker.await.unwrap();
+
+        assert!(service.output_route_restart_pending.load(Ordering::Acquire));
+        assert!(
+            !session
+                .take_calls()
+                .iter()
+                .any(|call| matches!(call, SessionCall::StartSession { .. }))
+        );
+
+        service.start_audio_playback(None).await.unwrap();
+
+        let calls = session.take_calls();
+        assert!(
+            calls
+                .iter()
+                .any(|call| matches!(call, SessionCall::StartSession { .. })),
+            "a paused route recovery should rebuild on explicit resume"
+        );
+        assert!(
+            !calls
+                .iter()
+                .any(|call| matches!(call, SessionCall::ResumePlayback)),
+            "the dead playback control must not be resumed"
+        );
+        assert!(!service.output_route_restart_pending.load(Ordering::Acquire));
+    }
+
+    #[tokio::test]
     async fn output_route_restart_loop_coalesces_duplicate_native_notifications() {
         let info = SessionInfo {
             exclusive_mode: false,
@@ -688,6 +779,7 @@ mod tests {
         let info = SessionInfo {
             exclusive_mode: false,
             exclusive_granted: false,
+            is_playing: true,
             bitrate: Some(128_000),
             jitter_config: JitterConfig::default(),
             target_ip: Some("192.168.1.5".parse().unwrap()),
