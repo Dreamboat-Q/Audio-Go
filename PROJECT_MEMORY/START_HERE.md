@@ -1,7 +1,7 @@
 # Audio-Go — project memory entry
 
 Last reconciled: 2026-12-05
-Latest validated application-code SHA: `04d00b4504fd732995b87979d82e388c24225494`
+Latest validated application-code SHA: `3ff1e250feae25050f1931b184e953c287223a4b`
 Repository: https://github.com/Dreamboat-Q/Audio-Go
 Primary development branch: `work/audio-go-integration`
 Primary integration PR: [#2](https://github.com/Dreamboat-Q/Audio-Go/pull/2)
@@ -33,6 +33,14 @@ Separate adaptive PR: [#4](https://github.com/Dreamboat-Q/Audio-Go/pull/4), stil
 ## Progress reporting
 
 There are 26 numbered implementation tasks. Report the current numbered task or cross-cutting gate, current completion estimate, remaining time for that work, and total project remaining time. Recalculate from actual remaining work and recent throughput; state uncertainty rather than invent precision.
+
+## Long-running development and automatic continuation
+
+- GitHub Actions in this repository are validators/builders, not autonomous coding agents. The CI workflow runs on pushes to main, pull requests to main, and manual dispatch. The Test Builds workflow runs on pushes to the integration branch and manual dispatch. Neither contains a scheduled coding task or a job that writes the next feature.
+- A ChatGPT conversation turn does not remain as a persistent background development process after the active turn/session ends. Never claim that coding will continue after the response. CI/build completion means validation has ended, not that the next task started.
+- CI uses same-ref concurrency with cancel-in-progress enabled. A newer push to the same PR ref may cancel the older CI run. Avoid pushing formatting-only or incremental commits while CI is running unless a fix is necessary; batch coherent changes, validate, then checkpoint.
+- Long sessions must be resumable through repository state: commit coherent code, record its exact SHA, update affected memory files in the same handoff, and record CI/build run IDs, artifacts, unfinished work, and the single next concrete action.
+- At each recovery, inspect the real branch head and CI again. The local working tree is unknown when no local checkout is mounted; GitHub refs cannot prove whether local uncommitted files existed.
 
 ## Evidence hierarchy
 
