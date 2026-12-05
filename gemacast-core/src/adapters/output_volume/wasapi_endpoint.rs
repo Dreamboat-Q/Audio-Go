@@ -43,10 +43,9 @@ pub fn read_master_volume_state() -> Option<OutputVolumeState> {
         let endpoint_scalar = normalize_level(endpoint.GetMasterVolumeLevelScalar().ok()?)?;
         let level_db = endpoint.GetMasterVolumeLevel().ok()?;
         let level = endpoint_db_to_linear_gain(level_db, endpoint_scalar)?;
-        let muted = endpoint
-            .GetMute()
-            .map(|value| value.as_bool())
-            .unwrap_or(false);
+        let muted = mute_state_or_muted_on_error(
+            endpoint.GetMute().map(|value| value.as_bool()),
+        );
 
         Some(OutputVolumeState { level, muted })
     }
@@ -83,6 +82,11 @@ fn combine_session_and_endpoint_gain(session_gain: f32, endpoint_gain: f32) -> O
     let session_gain = normalize_level(session_gain)?;
     let endpoint_gain = normalize_level(endpoint_gain)?;
     normalize_level(session_gain * endpoint_gain)
+}
+
+/// If Windows cannot confirm a mute state, silence is safer than reporting unmuted.
+fn mute_state_or_muted_on_error<E>(result: Result<bool, E>) -> bool {
+    result.unwrap_or(true)
 }
 
 fn endpoint_db_to_linear_gain(level_db: f32, endpoint_scalar: f32) -> Option<f32> {
@@ -135,10 +139,9 @@ fn read_current_process_session_state() -> Option<OutputVolumeState> {
             let Some(level) = normalize_level(raw_level) else {
                 continue;
             };
-            let muted = volume
-                .GetMute()
-                .map(|value| value.as_bool())
-                .unwrap_or(false);
+            let muted = mute_state_or_muted_on_error(
+                volume.GetMute().map(|value| value.as_bool()),
+            );
             return Some(OutputVolumeState { level, muted });
         }
 
@@ -183,6 +186,17 @@ mod tests {
             assert!(state.level.is_finite());
             assert!((0.0..=1.0).contains(&state.level));
         }
+    }
+
+    #[test]
+    fn a_successful_mute_read_preserves_the_reported_state() {
+        assert!(mute_state_or_muted_on_error::<()>(Ok(true)));
+        assert!(!mute_state_or_muted_on_error::<()>(Ok(false)));
+    }
+
+    #[test]
+    fn a_failed_mute_read_fails_closed_as_muted() {
+        assert!(mute_state_or_muted_on_error::<()>(Err(())));
     }
 
     #[test]
