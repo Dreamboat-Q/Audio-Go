@@ -1,6 +1,6 @@
 {
   "$schema": "tauri.schema.json",
-  "productName": "Gemacast",
+  "productName": "Audio-Go",
   "version": "0.6.0",
   "identifier": "com.apir.gemacast",
   "build": {
@@ -13,7 +13,7 @@
     "withGlobalTauri": false,
     "windows": [
       {
-        "title": "Gemacast",
+        "title": "Audio-Go",
         "width": 800,
         "height": 600
       }

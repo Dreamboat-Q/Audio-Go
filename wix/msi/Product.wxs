@@ -12,8 +12,8 @@
     UpgradeCode preserved from the old cargo-wix MSI for upgrade compatibility.
   -->
 
-  <Package Name="Gemacast"
-           Manufacturer="Echa Apriliyanto"
+  <Package Name="Audio-Go"
+           Manufacturer="Audio-Go Project"
            Version="$(var.Version)"
            UpgradeCode="6D490F3C-E477-4FC8-ABF4-71D7CFEA7B53"
            Scope="perMachine"
@@ -55,11 +55,7 @@
     <!-- Close the desktop application before upgrade or uninstall. -->
     <util:CloseApplication Id="CloseGemacast" Target="gemacast-pc.exe" Sequence="1" CloseMessage="yes" PromptToContinue="no" RebootPrompt="no" TerminateProcess="5" />
 
-    <!-- Don't let MSI hand the close over to Restart Manager. RM runs at
-         InstallValidate, before we are allowed to terminate anything, and it cannot
-         close either process anyway - the tray app ignores WM_QUERYENDSESSION and
-         adb has no window at all. It just raised MsiRMFilesInUse and then reported
-         it had failed. With RM off, the terminate below does the work instead. -->
+    <!-- Explicitly close the desktop application before upgrading or uninstalling. -->
     <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />
 
     <!-- Forcefully delete ANY firewall rules associated with the executable on uninstall (catches Windows Defender auto-generated rules).
@@ -111,7 +107,7 @@
     </StandardDirectory>
 
     <StandardDirectory Id="ProgramMenuFolder">
-      <Directory Id="ApplicationProgramsFolder" Name="Gemacast" />
+      <Directory Id="ApplicationProgramsFolder" Name="Audio-Go" />
     </StandardDirectory>
 
     <!-- ===== Application Files ===== -->
@@ -124,14 +120,14 @@
               Source="$(var.SourceDir)\gemacast-pc.exe"
               KeyPath="yes">
           <fire:FirewallException Id="GemacastFirewallTcp"
-                                  Name="Gemacast (TCP)"
-                                  Description="Allow Gemacast inbound TCP for audio streaming"
+                                  Name="Audio-Go (TCP)"
+                                  Description="Allow Audio-Go inbound TCP control traffic"
                                   Protocol="tcp"
                                   Scope="any"
                                   Profile="all" />
           <fire:FirewallException Id="GemacastFirewallUdp"
-                                  Name="Gemacast (UDP)"
-                                  Description="Allow Gemacast inbound UDP for device discovery"
+                                  Name="Audio-Go (UDP)"
+                                  Description="Allow Audio-Go inbound UDP discovery and audio traffic"
                                   Protocol="udp"
                                   Scope="any"
                                   Profile="all" />
@@ -172,8 +168,8 @@
     <DirectoryRef Id="ApplicationProgramsFolder">
       <Component Id="StartMenuShortcut" Guid="*">
         <Shortcut Id="AppStartMenuShortcut"
-                  Name="Gemacast"
-                  Description="Low-latency real-time audio streaming from PC to Android"
+                  Name="Audio-Go"
+                  Description="Low-latency Windows PC-to-Android audio over Wi-Fi/LAN"
                   Target="[INSTALLFOLDER]gemacast-pc.exe"
                   WorkingDirectory="INSTALLFOLDER"
                   Icon="ProductICO" />
@@ -190,12 +186,13 @@
     <StandardDirectory Id="DesktopFolder">
       <Component Id="DesktopShortcut" Guid="*" Condition="CREATEDESKTOPSHORTCUT = 1">
         <Shortcut Id="AppDesktopShortcut"
-                  Name="Gemacast"
-                  Description="Low-latency real-time audio streaming from PC to Android"
+                  Name="Audio-Go"
+                  Description="Low-latency Windows PC-to-Android audio over Wi-Fi/LAN"
                   Target="[INSTALLFOLDER]gemacast-pc.exe"
                   WorkingDirectory="INSTALLFOLDER"
                   Icon="ProductICO" />
-        <RemoveFile Id="CleanDesktopShortcut" Name="Gemacast.lnk" On="uninstall" />
+        <RemoveFile Id="CleanAudioGoDesktopShortcut" Name="Audio-Go.lnk" On="uninstall" />
+        <RemoveFile Id="CleanLegacyGemacastDesktopShortcut" Name="Gemacast.lnk" On="uninstall" />
         <RegistryValue Root="HKCU"
                        Key="Software\EchaApriliyanto\Gemacast"
                        Name="DesktopInstalled"
@@ -205,7 +202,7 @@
 
     <!-- ===== Features ===== -->
 
-    <Feature Id="Main" Title="Gemacast" Level="1">
+    <Feature Id="Main" Title="Audio-Go" Level="1">
       <ComponentGroupRef Id="ProductComponents" />
       <ComponentRef Id="StartMenuShortcut" />
       <ComponentRef Id="DesktopShortcut" />
@@ -215,9 +212,9 @@
 
     <Icon Id="ProductICO" SourceFile="$(var.IconDir)\Product.ico" />
     <Property Id="ARPPRODUCTICON" Value="ProductICO" />
-    <Property Id="ARPHELPLINK" Value="https://github.com/apirJS/gemacast" />
-    <Property Id="ARPURLINFOABOUT" Value="https://github.com/apirJS/gemacast" />
-    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/apirJS/gemacast/releases" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/Dreamboat-Q/Audio-Go" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/Dreamboat-Q/Audio-Go" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/Dreamboat-Q/Audio-Go/releases" />
     <!-- Hide Modify button — single-feature installer, nothing to modify -->
     <Property Id="ARPNOMODIFY" Value="1" />
 

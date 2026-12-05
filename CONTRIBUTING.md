@@ -1,4 +1,4 @@
-# Contributing to Gemacast
+# Contributing to Audio-Go
 
 [Architecture](ARCHITECTURE.md) · [Repository rules](CLAUDE.md) ·
 [Website](web/README.md) · [Container checks](docker/README.md)
@@ -24,7 +24,7 @@ Frontend commands are defined in each application's `package.json`.
 
 ```bash
 git clone https://github.com/Dreamboat-Q/Audio-Go.git
-cd gemacast
+cd Audio-Go
 ```
 
 Install dependencies for the frontend being developed:
@@ -42,7 +42,7 @@ The Windows desktop build does not bundle ADB or any phone-connection helper run
 
 ### Android SDK
 
-Install the Android packages listed above and `platform-tools`. Configure:
+Install the Android packages listed above. Configure:
 
 | Variable | Value |
 | --- | --- |
@@ -178,7 +178,7 @@ PC panic reports overwrite `crash.log` in the configuration directory:
 
 ## Reporting bugs
 
-Include these fields in an [issue](https://github.com/apirJS/gemacast/issues):
+Include these fields in an [issue](https://github.com/Dreamboat-Q/Audio-Go/issues):
 
 - Windows and Android app versions or source commit.
 - PC OS and audio device; phone model and Android version.

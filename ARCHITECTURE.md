@@ -144,32 +144,3 @@ Implementation: [chunk format](gemacast-core/src/audio/pcm_datagram.rs),
 [send-age limit](gemacast-core/src/stream/streamer/captured_frame.rs),
 [reassembly](gemacast-core/src/stream/player/pcm_assembly.rs).
 
-### ADB TCP
-
-[TcpAudioFramer](gemacast-core/src/network/adb/framer.rs) prefixes each base
-packet with its byte length as a four-byte big-endian integer. PCM remains a
-complete frame; the UDP chunk layout is not used.
-
-## Execution boundaries
-
-| Boundary | Implementation |
-| --- | --- |
-| PC UI/background | Tao event loop and a separate Tokio runtime; `AppCommand` and `TrayEvent` carry messages |
-| Mobile UI/native | Controllers call `tauri-bridge.ts`; Tauri commands delegate to native services |
-| Native Android | Mobile platform facade calls Kotlin through JNI |
-| Platform audio | Core port traits and concrete adapters |
-
-Core ports are in `gemacast-core/src/ports/`; application ports are in each
-application's `traits/` directory. Concrete implementations are composed in the
-PC background engine and mobile `lib.rs`.
-
-Development constraints are in [CLAUDE.md](CLAUDE.md). Build and validation
-commands are in [CONTRIBUTING.md](CONTRIBUTING.md).
-
-
-## Delivery boundary
-
-Only the Windows desktop sender and Android player are delivery targets.
-macOS, Linux and iOS are not supported products. Phone-microphone-to-Windows
-streaming is deferred until all playback work and the unified device-acceptance
-pass are complete.
