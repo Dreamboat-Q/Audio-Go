@@ -77,7 +77,6 @@ class GemaCastService : Service() {
     private val outputDeviceChangeTracker = OutputDeviceChangeTracker()
     private var outputDeviceCallback: AudioDeviceCallback? = null
     private var outputDeviceCheck: Runnable? = null
-    private var outputRouteRestartPending = false
     private var wakeLock: PowerManager.WakeLock? = null
     private var highPerfWifiLock: WifiManager.WifiLock? = null
     private var lowLatencyWifiLock: WifiManager.WifiLock? = null
@@ -132,12 +131,9 @@ class GemaCastService : Service() {
             val changed = outputDeviceChangeTracker.update(outputDeviceDescriptors())
             if (!changed || !isRunning) return@Runnable
 
-            if (isPlayingState) {
-                sendUdpCommand("OUTPUT_ROUTE_CHANGED")
-            } else {
-                // Do not restart a user-paused stream. Apply the pending rebuild on resume.
-                outputRouteRestartPending = true
-            }
+            // Rust owns the pending/playing-state decision. Notify it even while paused.
+            // The background AudioService rebuilds now or defers until explicit user resume.
+            sendUdpCommand("OUTPUT_ROUTE_CHANGED")
         }
         outputDeviceCheck = check
         outputRouteHandler.postDelayed(check, 350L)
@@ -562,10 +558,6 @@ class GemaCastService : Service() {
                     }
                 }
                 updatePlaybackState(true)
-                if (outputRouteRestartPending) {
-                    outputRouteRestartPending = false
-                    sendUdpCommand("OUTPUT_ROUTE_CHANGED")
-                }
             }
             PlaybackState.STOPPED -> stopStreaming()
         }
@@ -574,7 +566,6 @@ class GemaCastService : Service() {
 
     private fun stopStreaming() {
         isRunning = false
-        outputRouteRestartPending = false
         // Post the terminal state first so any attached controller observes
         // STATE_STOPPED, then drop the session entirely. Deactivating alone is
         // not enough: an unreleased session stays in MediaSessionManager and OEM
