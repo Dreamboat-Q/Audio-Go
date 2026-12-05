@@ -103,3 +103,18 @@ Successful CI or build artifacts must never be described as successful physical-
 - The last fully verified application-source SHA remains `3ff1e250feae25050f1931b184e953c287223a4b` with CI Validation `47471358204` and Test Builds `47471352440` successful.
 - Later website, branding, installer display-name and workflow edits are newer than that validated SHA. They must not inherit the earlier pass. A fresh CI run must pass, including the new Website Checks job, before these edits are considered validated.
 - No physical Windows or Android acceptance has been recorded.
+
+
+## Logo resource correction and route-recovery follow-up — 2026-12-05
+
+### GO icon assets
+- Rebuilt the Windows ICO using transparent PNG frames fetched from the integration branch (32×32, 128×128 and 256×256) and replaced Tauri `icon.ico`, website `favicon.ico` and WiX `Product.ico` with the same valid PNG-compressed multi-resolution blob.
+- Windows + Android Test Builds run `47484055887` on SHA `3304b6b696530ba3cdd92535f7a9a2c6750e5b51`: **success** for Windows x64 and Android arm64 package builds. Device-level visual inspection remains unperformed.
+
+### Android route recovery
+- Commit `3304b6b` changed Android Oboe `DeviceNotAvailable` to request local playback-session rebuild and added the 750 ms frontend duplicate-restart coordinator with two TS tests.
+- CI run `47484058878` on `3304b6b`: Android backend, Windows backend, dependency audit and Vue/Vite passed; only Prettier in `app-events-controller.ts` failed. Formatting fix is `69d3dc1`.
+- CI run `47492173600` on `69d3dc1`: frontend checks (including Prettier/Bun tests), Android backend, dependency audit and Vue/Vite passed; Windows backend was still running at checkpoint. Test Builds `47492169240` on `69d3dc1`: Windows and Android packages both passed.
+- Code review found a WebSocket lifecycle regression risk: `restart_session()` called `start_session()`, which aborts the tracked WebSocket. Commit `80eb76020e33f9a947eaeb5bf0b43506ddd2f053` restores the WebSocket after playback session recreation and adds a Rust regression test.
+- Current head `80eb760`: CI run `47492456531` and Test Builds run `47492452352` pending/in progress at checkpoint. No pass is claimed yet.
+- Physical route switching, WebView-removed/background routing, control channel continuity on hardware, and full Android output route acceptance are not tested on devices.

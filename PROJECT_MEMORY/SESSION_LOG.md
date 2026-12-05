@@ -225,3 +225,30 @@ Continue non-microphone work. Verify Wi-Fi/AP/hotspot/cellular transitions on a 
 - Added a Vue/Vite build job to CI and set `cancel-in-progress: false` so a newer push does not cancel an in-progress same-ref validation. Current website build result must be checked against the latest branch head before claiming success.
 - GitHub repository About description, branch protection rulesets and legacy branch protection could not be changed through the available file-oriented GitHub actions. Recommended manual configuration: protect `main` from deletion/force-push, require PRs and the current CI checks; protect the integration branch from deletion/force-push but allow direct development commits.
 - Latest fully verified code evidence remains SHA `3ff1e250...`, CI `47471358204`, Test Builds `47471352440`. Later product-surface changes require their own green CI; no physical-device acceptance occurred.
+
+
+## 2026-12-05 — Protect-main check, binary icon repair and Android route control recovery
+
+### Ruleset / branch state
+- Canonical GitHub repo now resolves to `Dreamboat-Q/AudioGo`; `Dreamboat-Q/Audio-Go` is a redirect. Use the canonical name for future calls.
+- Verified `Protect main` via its saved ruleset record: `Active`, target only `refs/heads/main`, empty bypass list, deletion and force-push blocked, PR required, required approval count 0, stale approvals dismissed, conversation resolution required, Squash only, up-to-date branch required, required checks `CI` and `Website Checks (Vue / Vite)`. No mismatch found. User created the ruleset in GitHub UI; no further mutation required.
+- Main remains `6f49a5b5686f00f4af9000dff4280dee07767bea`. PR #2 stays open Draft against `main`; do not merge or mark Ready without user instruction.
+
+### Logo asset repair
+- User-approved GO mark is a G and O with three unequal-height vertical bars inside the O; no play triangle or extra outside decoration. Transparent background is preferred; black fill is used only where the Android adaptive launcher requires a background.
+- SVG and vector artwork were present, but the first manually uploaded `.ico` was not the exact verified local file and still contained old DIB frames; Windows resource compiler returned RC2176.
+- Rebuilt an ICO from PNG frames read from the repository itself and replaced `gemacast-mobile/src-tauri/icons/icon.ico`, `web/public/favicon.ico`, and `wix/assets/Product.ico` with the identical PNG-compressed multi-resolution blob. Android launcher and density assets were updated too.
+- Test Builds `47484055887` on `3304b6b` passed Windows x64 and Android arm64 package generation. This is not physical icon appearance acceptance.
+
+### #24 route recovery
+- Commit `3304b6b696530ba3cdd92535f7a9a2c6750e5b51` changed Oboe device-unavailable on Android to emit `OUTPUT_ROUTE_CHANGED`, and added a frontend coordinator that coalesces overlapping event sources with a 750 ms cooldown. Added two TS unit tests.
+- CI `47484058878` on `3304b6b`: Android backend, Windows backend, Rust dependency audit and Vue/Vite succeeded; only Prettier failed on `app-events-controller.ts`. Style-only correction `69d3dc145892a5763cae32d72b6253ea9f82a5e2` resolved the formatting check.
+- CI `47492173600` on `69d3dc1`: frontend, Android backend, dependency audit and website checks passed; Windows backend was still running at last observation. Test Builds `47492169240` on `69d3dc1`: Windows and Android jobs both passed.
+- Lifecycle audit found `TokioSessionManager::start_session()` first stops the previous session and aborts its WebSocket task. The original route rebuild restored audio but did not recreate that WebSocket, risking loss of PC volume/mute updates. Commit `80eb76020e33f9a947eaeb5bf0b43506ddd2f053` now re-establishes the WebSocket using the remembered target IP/device ID after the new playback session succeeds; Rust regression test added.
+- CI run `47492456531` and Test Builds `47492452352` were queued/in progress on `80eb760` at checkpoint; no pass is claimed.
+
+### Remaining route limits
+- Android NDK's `AAudioStreamBuilder_setRoutingChangedCallback` is documented as API 37. Upstream Oboe 1.11.0 adds that callback, but the Rust crate in the project is `oboe` 0.6.1 and does not expose the routing callback. A full API-37 path requires a native/Rust binding upgrade, not just changing compile SDK.
+- Android API-26–36 AudioManager device-inventory callbacks still do not guarantee notification when the active route changes among the same available-device set.
+- The Kotlin service sends route events through the Rust IPC listener into a Tauri `service-command` event; delivery after the Activity/WebView listener is removed is not yet verified. A backend-owned route restart path or physical background evidence is still needed.
+- No physical Windows/Android playback or audio-route acceptance has been performed. Microphone work remains deferred.

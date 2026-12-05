@@ -126,3 +126,15 @@ Historical note: earlier entries describing alternate wired/TCP encoder paths re
 - Removed the unused website DemoShot component, retired ADB runtime staging and MSI test/verification steps, and removed unused iOS/Windows Store icon resources. Historic CHANGELOG and PROJECT_MEMORY session logs remain for provenance and recovery.
 - Added a Vue/Vite website build job to CI and changed same-ref CI concurrency to avoid cancelling an already-running validation. The newly-added website build check still needs a confirmed successful run before it is recorded as passed.
 - GitHub repository About metadata and branch protection could not be edited through the available repository file actions; the exact manual settings are noted in the session handoff.
+
+
+## 2026-12-05 — GO icon binary repair and local Android route recovery
+
+- Verified the user's saved `Protect main` ruleset is Active and correctly protects only `refs/heads/main`; no configuration changes were needed.
+- Replaced the malformed ICO upload by rebuilding a PNG-compressed multi-size ICO from the branch's transparent PNG frames. Applied the same valid blob to Tauri, website favicon and WiX installer icons. Updated Android launcher assets.
+- Windows x64 and Android arm64 Test Builds passed on `3304b6b696530ba3cdd92535f7a9a2c6750e5b51` (run `47484055887`). This confirms package generation accepts the current formats, not that the user has inspected icon appearance on real devices.
+- Android Oboe `DeviceNotAvailable` now triggers a local session rebuild through `OUTPUT_ROUTE_CHANGED` instead of emitting network link-loss. Added a coordinator that merges concurrent route events and applies a 750 ms cooldown.
+- Corrected Prettier formatting in `69d3dc1`; frontend checks, Android backend, dependency audit and website checks passed on that SHA, Windows backend was still running at checkpoint. Windows and Android package builds passed on `69d3dc1` (Test Builds `47492169240`).
+- Found and fixed a further route-restart lifecycle issue in `80eb760`: the session manager's `start_session()` aborts the previous WebSocket, so the AudioService now recreates the control WebSocket after audio restart. Added a Rust test requiring the new WS task to be started.
+- `80eb760` CI run `47492456531` and Test Builds run `47492452352` were pending/in progress at checkpoint. No validation is claimed until results are inspected.
+- #24 remains partial: API-26–36 active-route same-device-set switching, event delivery without the WebView listener, API-37 native route callback, and physical speaker/wired/Bluetooth tests remain open.

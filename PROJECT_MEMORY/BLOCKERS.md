@@ -10,10 +10,13 @@ Last reconciled: 2026-12-05
 - Keep 2.5/5 ms as future lower-packetization candidates; do not change production while capture, pacer, sequence/PLC, PCM reassembly and decoder still require a 10 ms unit.
 - Next work only if pursuing lower latency: design a backward-compatible end-to-end frame contract and add receiver/pacer/jitter tests before any production switch.
 
-## #24 — Audio device / Bluetooth output-route changes (partial)
+## #24 — Audio device / Bluetooth output-route changes (partial; control-channel restoration added 2026-12-05)
 
 - Windows CPAL loopback monitors the default output endpoint and restarts capture on endpoint change/removal.
-- Android Oboe output-stream `DeviceNotAvailable` enters the existing link-loss/reconnect path.
+- Android Oboe output-stream `DeviceNotAvailable` now emits the internal `OUTPUT_ROUTE_CHANGED` command and requests a local session rebuild rather than treating an output change as network loss.
+- Frontend `OutputRouteRestartCoordinator` coalesces concurrent route notifications and enforces a 750 ms cooldown; tests cover coalescing, cooldown and retry after a failed restart.
+- A further lifecycle audit found `TokioSessionManager::start_session()` aborts the old WebSocket. Commit `80eb760` now re-establishes the control WebSocket after a route-driven playback session rebuild, using the previous target IP and device ID; a Rust regression test covers this.
+- CI/build on `69d3dc1`: Frontend Checks, Android backend, dependency audit and Vue/Vite succeeded; Test Builds produced Windows and Android packages. Windows backend was still running at the time of the checkpoint. `80eb760` CI/Test Builds are still pending/in progress.
 - Added Kotlin AudioDeviceCallback to detect output-device additions/removals, debounce by 350 ms, and request a silent session rebuild. Paused playback defers the rebuild until resume. Four JVM tests cover the device snapshot tracker; CI/build passed on SHA 3ff1e250feae25050f1931b184e953c287223a4b.
 - This does not guarantee detection when Android changes the active route among devices that were already present in the available-output set. Android API 37 provides AAudioStreamBuilder_setRoutingChangedCallback; current compile SDK is 36 and the project uses Rust oboe 0.6.1, so full coverage requires an SDK/NDK and native Oboe/Rust bridge upgrade. References are recorded in DECISIONS.md.
 - Physical speaker/wired-headphone/Bluetooth route transition tests remain part of the unified playback acceptance gate.
@@ -51,3 +54,5 @@ No Windows or Android physical playback acceptance is recorded. Do not request p
 ## Blocker policy
 
 For one issue, try no more than three genuinely different approaches. Record each result, then park it and move to an independent task. Microphone work remains last.
+
+- Background limitation: Kotlin route changes currently flow through the Rust IPC listener into a Tauri frontend `service-command` event. Behaviour when the Activity/WebView listener is absent after recents removal is not yet verified; keep #24 partial until a backend-owned route restart path or device evidence closes this gap.
