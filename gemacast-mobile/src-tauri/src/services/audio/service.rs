@@ -116,14 +116,16 @@ impl AudioService {
 
         while requests.recv().await.is_some() {
             // Mark immediately so a simultaneous user resume can own the recovery.
-            self.output_route_restart_pending.store(true, Ordering::Release);
+            self.output_route_restart_pending
+                .store(true, Ordering::Release);
 
             // Merge inventory and native-stream notifications from one physical route change.
             tokio::time::sleep(Duration::from_millis(350)).await;
             while requests.try_recv().is_ok() {}
 
             let Some(info) = self.session.session_info().await else {
-                self.output_route_restart_pending.store(false, Ordering::Release);
+                self.output_route_restart_pending
+                    .store(false, Ordering::Release);
                 last_restart = None;
                 continue;
             };
@@ -143,7 +145,8 @@ impl AudioService {
             }
 
             let Some(latest_info) = self.session.session_info().await else {
-                self.output_route_restart_pending.store(false, Ordering::Release);
+                self.output_route_restart_pending
+                    .store(false, Ordering::Release);
                 last_restart = None;
                 continue;
             };
@@ -151,20 +154,25 @@ impl AudioService {
                 continue;
             }
 
-            if !self.output_route_restart_pending.swap(false, Ordering::AcqRel) {
+            if !self
+                .output_route_restart_pending
+                .swap(false, Ordering::AcqRel)
+            {
                 continue;
             }
 
             last_restart = Some(tokio::time::Instant::now());
             if let Err(error) = self.restart_session(latest_info.exclusive_mode).await {
-                self.output_route_restart_pending.store(true, Ordering::Release);
+                self.output_route_restart_pending
+                .store(true, Ordering::Release);
                 tracing::warn!("[AudioService] Output-route playback rebuild failed: {error}");
             }
         }
     }
 
     pub async fn connect_to_streamer(&self, params: ConnectParams) -> Result<(), String> {
-        self.output_route_restart_pending.store(false, Ordering::Release);
+        self.output_route_restart_pending
+                    .store(false, Ordering::Release);
         tracing::info!(
             "[AudioService] Connect: ip={}, device={:?}, jitter_preset=min_{}ms/cap_{}ms",
             params.ip,
@@ -278,7 +286,8 @@ impl AudioService {
         let _ = client.disconnect(device_id).await;
 
         self.session.stop_session().await;
-        self.output_route_restart_pending.store(false, Ordering::Release);
+        self.output_route_restart_pending
+                    .store(false, Ordering::Release);
 
         *self.cached_link_pair.lock().unwrap() = None;
 
@@ -299,7 +308,8 @@ impl AudioService {
                 return Err("No active session".into());
             };
             if let Err(error) = self.restart_session(info.exclusive_mode).await {
-                self.output_route_restart_pending.store(true, Ordering::Release);
+                self.output_route_restart_pending
+                .store(true, Ordering::Release);
                 return Err(error);
             }
             return Ok(());
@@ -330,8 +340,8 @@ impl AudioService {
         tracing::warn!("[AudioService] Kill playback (forced teardown)");
         self.stop_link_recovery();
         self.session.stop_session().await;
-        self.output_route_restart_pending.store(false, Ordering::Release);
-        self.output_route_restart_pending.store(false, Ordering::Release);
+        self.output_route_restart_pending
+            .store(false, Ordering::Release);
 
         *self.cached_link_pair.lock().unwrap() = None;
 
@@ -343,7 +353,8 @@ impl AudioService {
 
     pub fn notify_streaming_stopped(&self) {
         self.stop_link_recovery();
-        self.output_route_restart_pending.store(false, Ordering::Release);
+        self.output_route_restart_pending
+                    .store(false, Ordering::Release);
         self.is_streaming.store(false, Ordering::Relaxed);
         self.platform.set_streaming_flag(false);
         self.platform.sync_service(PlaybackState::Stopped, false);
@@ -436,7 +447,8 @@ impl AudioService {
             self.establish_websocket(streamer_ip, device_id).await?;
         }
 
-        self.output_route_restart_pending.store(false, Ordering::Release);
+        self.output_route_restart_pending
+                    .store(false, Ordering::Release);
         self.platform
             .sync_service(PlaybackState::Playing, exclusive_mode);
 
