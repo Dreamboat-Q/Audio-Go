@@ -529,6 +529,27 @@ impl AudioService {
         Ok(())
     }
 
+    /// Restore both persisted playback settings together after a new connection.
+    /// This avoids retaining stale in-memory values across disconnect/reconnect.
+    pub async fn apply_playback_settings(
+        &self,
+        user_gain: f32,
+        match_pc: bool,
+    ) -> Result<(), String> {
+        if !user_gain.is_finite() || user_gain < 0.0 {
+            return Err("Playback gain must be a finite non-negative value".to_string());
+        }
+
+        let effective = {
+            let mut mix = self.volume_mix.lock().unwrap();
+            mix.user_gain = user_gain;
+            mix.match_pc = match_pc;
+            mix.effective()
+        };
+        self.session.set_volume(effective).await;
+        Ok(())
+    }
+
     #[cfg(test)]
     pub fn volume_mix(&self) -> VolumeMix {
         *self.volume_mix.lock().unwrap()
@@ -1752,6 +1773,35 @@ mod tests {
                     .iter()
                     .any(|e| matches!(e, FrontendEvent::PcVolumeChanged { .. }))
             );
+        }
+
+        #[tokio::test]
+        async fn reconnect_settings_restore_gain_and_matching_as_one_update() {
+            let (session, service) = service();
+            apply_pc_state(&service, 0.5, false).await;
+            session.take_calls();
+
+            service.apply_playback_settings(0.8, true).await.unwrap();
+
+            assert_eq!(volumes(&session.take_calls()), vec![0.4]);
+            let mix = service.volume_mix();
+            assert_eq!(mix.user_gain, 0.8);
+            assert!(mix.match_pc);
+        }
+
+        #[tokio::test]
+        async fn reconnect_settings_restore_zero_gain_and_disable_stale_matching() {
+            let (session, service) = service();
+            apply_pc_state(&service, 0.5, false).await;
+            service.set_match_pc_volume(true).await.unwrap();
+            session.take_calls();
+
+            service.apply_playback_settings(1.0, false).await.unwrap();
+
+            assert_eq!(volumes(&session.take_calls()), vec![1.0]);
+            let mix = service.volume_mix();
+            assert_eq!(mix.user_gain, 1.0);
+            assert!(!mix.match_pc);
         }
 
         #[tokio::test]

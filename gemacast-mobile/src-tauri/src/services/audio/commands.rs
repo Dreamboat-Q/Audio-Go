@@ -288,6 +288,23 @@ pub async fn set_match_pc_volume(enabled: bool, state: State<'_, AppState>) -> R
     state.audio.set_match_pc_volume(enabled).await
 }
 
+#[tauri::command]
+pub async fn apply_playback_settings(
+    gain_db: f32,
+    match_pc_volume: bool,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    if !gain_db.is_finite() {
+        return Err("Playback gain dB must be finite".to_string());
+    }
+    let clamped_db = gain_db.clamp(-24.0, 12.0);
+    let linear = 10f32.powf(clamped_db / 20.0);
+    state
+        .audio
+        .apply_playback_settings(linear, match_pc_volume)
+        .await
+}
+
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NetworkLinkPairInfo {

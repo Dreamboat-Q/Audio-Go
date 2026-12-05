@@ -119,6 +119,11 @@ export const tauriBridge = {
   setAudioGain: (args: { gainDb: number }) => invoke('set_audio_gain', args),
 
   setMatchPcVolume: (args: { enabled: boolean }) => invoke('set_match_pc_volume', args),
+  applyPlaybackSettings: (args: { gainDb: number; matchPcVolume: boolean }) =>
+    invoke('apply_playback_settings', {
+      gainDb: args.gainDb,
+      matchPcVolume: args.matchPcVolume,
+    }),
 
   restartSession: (args: { exclusiveMode: boolean }) => invoke('restart_session', args),
 

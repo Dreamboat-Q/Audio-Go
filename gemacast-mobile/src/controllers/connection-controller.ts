@@ -118,11 +118,14 @@ export class ConnectionController {
         .then((pair) => store.getState().setNetworkLinkPair(pair))
         .catch((e) => console.warn('Failed to fetch network link pair:', e));
 
-      const gainDb = store.getState().settings.gainDb;
-      if (gainDb !== 0) {
-        tauriBridge.setAudioGain({ gainDb }).catch((e) => {
-          console.warn('Failed to re-apply audio gain:', e);
+      const playbackSettings = store.getState().settings;
+      try {
+        await tauriBridge.applyPlaybackSettings({
+          gainDb: playbackSettings.gainDb,
+          matchPcVolume: playbackSettings.matchPcVolume,
         });
+      } catch (e) {
+        console.warn('Failed to restore playback volume settings:', e);
       }
 
       return ok(true);

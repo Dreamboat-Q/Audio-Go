@@ -38,6 +38,7 @@ beforeEach(() => {
     change_audio_source: undefined,
     start_link_recovery: undefined,
     stop_link_recovery: undefined,
+    apply_playback_settings: undefined,
   });
   useAppStore.getState().init(makeDeviceInfo());
   useAppStore.getState().setStatus(Status.Listening);
@@ -75,6 +76,26 @@ describe('connectToStreamer', () => {
     expect(call).toBeTruthy();
     expect((call?.args as Record<string, unknown>).ip).toBe('10.0.0.1');
     expect((call?.args as Record<string, unknown>).mode).toBeUndefined();
+  });
+
+  it('restores persisted gain and PC-volume matching after every connection', async () => {
+    useAppStore.getState().updateSettings({ gainDb: -6, matchPcVolume: true });
+
+    const result = await connectToStreamer(makeDiscoveredStreamer());
+
+    expect(result.ok).toBe(true);
+    const call = invokeCalls.find((c) => c.cmd === 'apply_playback_settings');
+    expect(call?.args).toEqual({ gainDb: -6, matchPcVolume: true });
+  });
+
+  it('restores unity gain and matching-off after settings changed while disconnected', async () => {
+    useAppStore.getState().updateSettings({ gainDb: 0, matchPcVolume: false });
+
+    const result = await connectToStreamer(makeDiscoveredStreamer());
+
+    expect(result.ok).toBe(true);
+    const call = invokeCalls.find((c) => c.cmd === 'apply_playback_settings');
+    expect(call?.args).toEqual({ gainDb: 0, matchPcVolume: false });
   });
 
   it('saves lastConnectedStreamer on connect', async () => {
