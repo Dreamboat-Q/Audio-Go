@@ -9,7 +9,7 @@ The mobile interface uses React; the download website uses Vue.
 flowchart LR
     Capture[OS capture] --> Frames[48 kHz stereo frames]
     Frames --> Encoder[Per-phone encoder]
-    Encoder --> Transport[UDP or ADB TCP]
+    Encoder --> Transport[Wi-Fi/LAN UDP only]
     Transport --> Receiver[Packet reception and reassembly]
     Receiver --> Jitter[Jitter buffer and decoder]
     Jitter --> Output[Native audio output]
@@ -68,8 +68,8 @@ playback consumption. Phones have independent playback clocks and buffers.
 
 ## Connection lifecycle
 
-1. LAN discovery uses UDP presence/probes and mDNS. ADB discovery uses a
-   forwarded TCP connection.
+1. LAN discovery uses UDP presence/probes and mDNS. Manual IP entry may be used
+   to find a peer on the same Wi-Fi/LAN.
 2. The phone authenticates through HTTPS using a P-256 challenge bound to the
    PC certificate. Initial pairing requires comparison-code confirmation.
 3. The PC creates the source subscription, commits the session, and returns its
@@ -87,25 +87,27 @@ Implementation: [connect client](gemacast-core/src/control/http_connect.rs),
 
 ## Transport
 
-Ports are defined in [network/ports.rs](gemacast-core/src/network/ports.rs).
+The only supported phone-to-PC audio transport is UDP over Wi-Fi/LAN. The PC and
+phone must be on the same reachable wireless network; a phone hotspot is valid
+when both devices join that network. Manual IP entry changes discovery only.
 
 | Channel | Endpoint | Format |
 | --- | --- | --- |
 | LAN discovery | UDP 23555 | Presence and probe messages |
 | Control | PC TCP 23559 | HTTPS requests and WSS events |
 | LAN audio | Phone UDP 23556 | Audio datagrams; PC source port is ephemeral |
-| ADB audio | PC loopback TCP 23557 | Authenticated handshake, then length-prefixed audio |
-| ADB discovery | PC loopback TCP 23558 | Newline-delimited control JSON |
 
-USB tethering uses the LAN protocol. The
-[ADB watchdog](gemacast-core/src/network/adb/reverse.rs) forwards TCP 23557,
-23558, and 23559. The phone connects through loopback to the forwarded ports.
-ADB audio authenticates device ID, session token, and generation using the
-[audio handshake](gemacast-core/src/stream/player/handshake.rs).
+The PC sends audio from an ephemeral UDP port. The phone returns heartbeat and
+RTT traffic to that sender port. Firewalls must allow discovery, the audio flow
+and replies. The control channel uses the same Wi-Fi/LAN path.
 
-Control uses TLS. LAN audio has no encryption or authentication; sequence and
-generation fields identify ordering and sender replacement, not packet integrity.
-ADB audio uses forwarded TCP without application-layer encryption.
+There is no USB, ADB-over-USB, USB tether/RNDIS, Ethernet tether or other wired
+phone-to-PC mode. Do not add a cable transport or a new alternate transport
+without one-time setup, unattended reconnect and explicit approval.
+
+Control uses TLS and device authentication. LAN UDP audio is not encrypted or
+authenticated; sequence and generation fields identify ordering and sender
+replacement, not packet integrity. Use a trusted network.
 
 ## Audio wire format
 
@@ -163,3 +165,11 @@ PC background engine and mobile `lib.rs`.
 
 Development constraints are in [CLAUDE.md](CLAUDE.md). Build and validation
 commands are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+
+## Delivery boundary
+
+Only the Windows desktop sender and Android player are delivery targets.
+macOS, Linux and iOS are not supported products. Phone-microphone-to-Windows
+streaming is deferred until all playback work and the unified device-acceptance
+pass are complete.

@@ -47,8 +47,12 @@ Repository instructions for changes to Gemacast. Architecture is documented in
   the request's `device_id`. `/sources` and `/processes` use `authenticate_token`.
 - Session tokens remain memory-only and rotate on connection. Preserve
   `SessionGeneration` checks during request, socket, and WebSocket cleanup.
-- ADB forwards control, discovery, and audio. Its audio handshake validates
-  device ID, token, and generation; loopback alone does not authorize control.
+- Phone-to-PC audio is Wi-Fi/LAN UDP only. Do not add USB, ADB-over-USB,
+  USB tether/RNDIS, wired Ethernet tethering or recurring cable setup. Manual IP
+  entry is discovery on the same wireless LAN, not another transport.
+- Windows and Android are the only delivery targets. Defer all microphone work
+  until playback implementation, automated checks and the coordinated device
+  acceptance pass are complete.
 - Persist trust only after approval. A changed PC certificate requires the user
   to forget that identity; a changed phone key requires re-pair approval.
 - Changes to dispatcher error text must update `connect_error_code` mappings
@@ -100,7 +104,7 @@ Repository instructions for changes to Gemacast. Architecture is documented in
 
 - Run focused regression tests, the owning suite, and affected native-target
   checks from [CONTRIBUTING.md](CONTRIBUTING.md#validate).
-- Pairing/session changes require LAN and ADB coverage. JNI changes require a
+- Pairing/session changes require Wi-Fi/LAN regression coverage, including manual-IP discovery. JNI changes require a
   release APK; JVM tests do not exercise R8.
 - Inject time in timing tests. Tests that share a real Windows audio device must be serialized.
   Shared mocks belong in each crate's `testing.rs` under `#[cfg(test)]`.

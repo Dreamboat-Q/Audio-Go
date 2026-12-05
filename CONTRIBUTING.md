@@ -23,7 +23,7 @@ Frontend commands are defined in each application's `package.json`.
 ## Setup
 
 ```bash
-git clone https://github.com/apirJS/gemacast.git
+git clone https://github.com/Dreamboat-Q/Audio-Go.git
 cd gemacast
 ```
 
@@ -38,7 +38,7 @@ Install dependencies for the frontend being developed:
 
 Windows builds require MSVC C++ build tools, the Windows SDK, Clang, CMake, and WebView2 for the Tauri desktop UI.
 
-The PC build script downloads the Windows ADB runtime using curl and extracts it with the Windows tar utility. Uncached builds require network access.
+The Windows desktop build does not bundle ADB or any phone-connection helper runtime. Phone-to-PC audio runs over Wi-Fi/LAN only.
 
 ### Android SDK
 
@@ -50,16 +50,17 @@ Install the Android packages listed above and `platform-tools`. Configure:
 | `ANDROID_HOME` | Android SDK directory |
 | `NDK_HOME`, `ANDROID_NDK_HOME`, `ANDROID_NDK_ROOT` | SDK directory followed by `ndk/25.2.9519653` |
 
-Add SDK `platform-tools` to `PATH` and accept the SDK licenses. From the
-repository root:
+Accept the SDK licenses. Android builds target ARM64 and do not require a
+phone connected by USB. From the repository root:
 
 ```bash
 cargo install cargo-ndk
 rustup target add aarch64-linux-android
 ```
 
-Android builds target ARM64 (`aarch64-linux-android`). A connected phone must
-have USB debugging enabled and appear as `device` in `adb devices`.
+Android builds target ARM64 (`aarch64-linux-android`). The APK can be built
+without a phone attached. Real-device playback acceptance is a separate,
+coordinated Windows + Android step after non-microphone work.
 
 ## Build
 
@@ -167,7 +168,7 @@ cargo run -p gemacast-pc
 ```
 
 PC and Android release builds compile out Rust tracing. Android diagnostics
-require a debug APK and `adb logcat`.
+require a debug APK and Android Studio Logcat.
 
 PC panic reports overwrite `crash.log` in the configuration directory:
 
@@ -179,9 +180,9 @@ PC panic reports overwrite `crash.log` in the configuration directory:
 
 Include these fields in an [issue](https://github.com/apirJS/gemacast/issues):
 
-- PC and Android app versions or source commit.
+- Windows and Android app versions or source commit.
 - PC OS and audio device; phone model and Android version.
-- Connection mode, capture source, codec/bitrate, buffer preset, and screen state.
+- Wi-Fi/LAN topology, capture source, codec/bitrate, buffer preset, and screen state.
 - Reproduction steps, expected result, actual result, and relevant logs.
 
 Audio measurements also need the measurement method and affected transport.

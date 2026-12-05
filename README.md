@@ -1,119 +1,81 @@
+# Audio-Go
+
 <div align="center">
 
-# <img src="assets/logo_transparent.svg" height="56" alt="Gemacast logo" valign="middle" /> Gemacast
+<img src="assets/logo_transparent.svg" width="360" alt="Audio-Go GO logo" />
 
-[![Release](https://img.shields.io/github/v/release/apirJS/gemacast?label=release)](https://github.com/apirJS/gemacast/releases/latest)
-[![License](https://img.shields.io/github/license/apirJS/gemacast)](LICENSE)
+**Low-latency PC-to-Android audio over Wi-Fi / LAN.**
 
-PC-to-Android audio streaming over wireless Wi-Fi and local networks.
-
-[Download](https://github.com/apirJS/gemacast/releases/latest) ·
-[Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) ·
-[Changelog](CHANGELOG.md)
+[Windows + Android](#supported-platforms) · [Current scope](#what-is-in-scope) · [Builds](#development-builds) · [Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
-The Windows desktop tray application captures system or per-application audio. Each
-connected phone has independent source, bitrate, and playback-buffer settings.
-Phones selecting the same source share capture, with separate encoders.
+Audio-Go streams Windows desktop audio to an Android phone over a shared Wi-Fi or local network. The PC app captures desktop or per-application audio; the Android app receives, buffers, decodes and plays it.
+
+## Project status
+
+This repository is an active development fork. It currently produces Windows x64 and Android ARM64 test builds through GitHub Actions. **There is no public stable release published from this repository yet.** CI packages are development artifacts, not a claim of completed real-device acceptance.
 
 ## Supported platforms
 
-| Platform | Audio implementation |
+| Side | Supported target |
 | --- | --- |
-| Windows 10+ | WASAPI desktop and per-application capture; CPAL desktop fallback |
-| Android 8.0+ (API 26) | Native playback through Oboe |
+| Sender | Windows 10 or newer, x64 desktop |
+| Player | Android 8.0 or newer (API 26+); ARM64 test APK |
 
-## Installation
+macOS, Linux, iOS and other platforms are not delivery targets.
 
-Packages are available on the [release page](https://github.com/apirJS/gemacast/releases/latest).
+## What is in scope
 
-| Platform | Package |
-| --- | --- |
-| Windows | `.msi` installer or `.zip` archive |
-| Android ARM64 | `gemacast-mobile.apk` |
-| Android, multiple architectures | `gemacast-mobile-universal.apk` |
+- Capture the Windows desktop mix or an individual application.
+- Stream to one or more Android phones over Wi-Fi / LAN. Each phone has independent playback, source, bitrate and buffer settings.
+- Use Opus or uncompressed PCM, with a 48 kHz stereo audio pipeline and a 10 ms production frame contract.
+- Adaptive jitter buffering, packet-loss concealment, reconnect recovery, volume matching and independent phone gain controls.
+- Six-digit initial pairing and authenticated TLS control traffic.
+- Manual IP entry is only an alternate way to discover a peer on the same Wi-Fi / LAN.
 
-The Windows MSI installs the required firewall exceptions.
+### Connection requirements
 
-## Connection
+Connect the PC and phone to the same reachable Wi-Fi/LAN. A phone hotspot is supported when both devices join that same wireless network. The audio stream itself is UDP over Wi-Fi/LAN.
 
-1. Start the PC tray application and the Android application.
-2. Connect both devices to the same reachable Wi-Fi/LAN, or connect the PC to the phone's Wi-Fi hotspot.
-3. Select the PC on the phone. During initial pairing, compare the six-digit code on both devices and approve.
-4. Select desktop or application audio and start playback. The app reconnects automatically over the same wireless LAN.
+**Wired and ADB connection paths are not supported:** no USB data cable, ADB-over-USB, USB tethering/RNDIS, Ethernet tethering, or cable-dependent fallback. No recurring cable insertion or daily pairing setup is part of the product.
 
-**Phone-to-PC audio transport: Wi-Fi/LAN only**, including a phone hotspot when both devices are connected to the same wireless LAN. Manual IP entry is only an alternate way to discover a peer on that same LAN.
+LAN discovery may be blocked by guest networks, client isolation, VPN routing or firewall rules. Manual IP entry can help locate the same wireless peer; it does not create a different transport.
 
-LAN discovery can be blocked by client isolation, guest networks, VPN routing,
-or firewall rules. If automatic discovery is unavailable, use the optional manual IP entry to reach the same Wi-Fi/LAN peer.
+## What is deliberately out of scope
 
-## Audio
+- macOS, Linux, iOS or any other non-Windows/non-Android delivery platform.
+- USB, ADB, USB tether/RNDIS, wired Ethernet tethering and other cable-dependent phone-to-PC transports.
+- Adding another transport unless it can be configured once, reconnect unattended, and is explicitly approved.
+- Microphone streaming in the current development phase.
 
-All sources are converted to 48 kHz stereo. Each 10 ms frame contains 480 samples
-per channel, or 960 interleaved samples.
+## Later iteration: microphone
 
-| Format | Encoding | Audio payload rate |
-| --- | --- | --- |
-| Opus | LowDelay/CELT | 6–512 kbit/s |
-| PCM | Native-endian `f32` stereo | 3.072 Mbit/s, excluding transport overhead |
+Phone-microphone-to-Windows support (including virtual-microphone output) is deferred to a later phase. It will be reconsidered only after the Windows-to-Android playback features, automated checks and coordinated physical-device acceptance are complete. Existing partial microphone code is not a current acceptance claim or a reason to delay playback work.
 
-Playback provides adaptive and fixed jitter-buffer presets, gain control,
-optional PC-volume matching, and automatic reconnection. Each phone buffers
-independently; playback is not synchronized across phones.
+## Audio and latency
 
-The displayed RTT and buffer depth do not measure capture-to-speaker latency.
-Capture, encoding, network transport, decoding, and output buffers also
-contribute to that delay.
+All production audio is normalized to 48 kHz stereo. The current production path uses 10 ms frames. The Opus 2.5/5/10/20 ms benchmark is a codec-only comparison; it does not measure capture buffering, sender pacing, jitter residence, decoding or acoustic end-to-end latency. Production remains on the 10 ms contract until the full path can be changed and validated together.
 
-## Authentication and privacy
+The displayed latency is a partial path estimate, not calibrated capture-to-speaker latency. RTT/2 assumes approximate path symmetry; PC capture/encoding and final DAC/Bluetooth output delay are not fully measured.
 
-- Control uses TLS and P-256 device authentication. Pairing compares a six-digit
-  code; approved PC identities are stored on the phone.
-- Session tokens are memory-only and rotate on connection. A changed PC
-  certificate requires forgetting its stored identity before pairing again.
-- UDP audio is neither encrypted nor authenticated. LAN streaming therefore
-  requires a trusted network.
-- An authenticated phone can request the PC process list to select an audio source.
+UDP audio packets are not encrypted or authenticated. The control channel uses TLS and device authentication. Use a trusted Wi-Fi/LAN.
 
-## Network ports
+## Development builds
 
-| Port | Protocol | Use |
-| --- | --- | --- |
-| 23555 | UDP | LAN discovery and probes |
-| 23556 | UDP | Audio received by the phone |
-| 23559 | TCP | HTTPS/WSS control received by the PC |
-
-The PC sends audio from an ephemeral UDP port. The phone returns heartbeat and
-RTT traffic to that sender port. Firewalls must allow the audio flow and replies.
-The control channel uses the same Wi-Fi/LAN path as the audio stream.
-
-## Interface
-
-<div align="center">
-  <img src="assets/mobile-stream-demo.gif" alt="Android audio playback over Wi-Fi" height="400" />
-</div>
-
-<details>
-<summary>Application selection, settings, and desktop tray</summary>
-<br />
-<img src="assets/stream-choose-process-audio-demo.jpeg" alt="Application audio selection" height="400" />
-<img src="assets/setting-panel-1.jpeg" alt="Mobile settings" height="400" />
-<img src="assets/setting-panel-2.jpeg" alt="Additional mobile settings" height="400" />
-<img src="assets/pc-system-tray.png" alt="Desktop tray menu" width="720" />
-</details>
+Open [Test Builds](https://github.com/Dreamboat-Q/Audio-Go/actions/workflows/test-builds.yml) and select the latest successful run to access the Windows x64 portable test folder and Android ARM64 debug APK. GitHub may require sign-in to download workflow artifacts. These are test builds, not public release installers.
 
 ## Documentation
 
-| Document | Content |
+| Document | Purpose |
 | --- | --- |
-| [Architecture](ARCHITECTURE.md) | Components, session lifecycle, transport, and packet formats |
-| [Contributing](CONTRIBUTING.md) | Setup, builds, checks, diagnostics, and issue/PR contents |
-| [Development constraints](CLAUDE.md) | Repository-specific coding constraints |
-| [Website](web/README.md) | Vue source map and commands |
-| [Containers](docker/README.md) | Android check environment |
+| [Architecture](ARCHITECTURE.md) | Capture, transport, playback, packet format and component boundaries |
+| [Contributing](CONTRIBUTING.md) | Toolchains, build commands and validation |
+| [Development constraints](CLAUDE.md) | Product boundaries and engineering rules |
+| [Project roadmap](docs/PROJECT_ROADMAP.md) | The 26 tracked work items and their acceptance criteria |
+| [Project memory](PROJECT_MEMORY/START_HERE.md) | Recovery entry point and current engineering handoff |
+| [Third-party notices](THIRD_PARTY_NOTICES.md) | Dependency licenses and attribution |
 
 ## License
 
-[GPL-3.0-or-later](LICENSE). Third-party dependencies are listed in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[GPL-3.0-or-later](LICENSE). Third-party dependencies and notices are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
