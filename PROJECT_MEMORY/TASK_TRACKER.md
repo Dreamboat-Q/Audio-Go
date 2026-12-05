@@ -1,6 +1,6 @@
 # Audio-Go task tracker
 
-Last reconciled: 2026-12-05 · Scope: 26 numbered tasks. Competitor audit, wireless-only cleanup and unified acceptance are cross-cutting gates.
+Last reconciled: 2026-12-05 · **First-release denominator: 15 tasks** (#1–#7, #18–#20, #22–#26). Microphone #8–#17 and #21 are future backlog only and excluded from progress/workload.
 
 Status means source state only unless physical acceptance is explicitly recorded.
 
@@ -23,7 +23,7 @@ Status means source state only unless physical acceptance is explicitly recorded
 
 Latency shown is a partial estimate (phone buffer residence + RTT/2 + granted Android output queue), not calibrated acoustic ear-to-ear latency. PC capture/encode and final DAC/Bluetooth delay are not measured.
 
-## Group C — Microphone (final phase only)
+## Future backlog — microphone (excluded from first release; 11 items)
 
 | # | Work item | Status | Remaining work |
 |---|---|---|---|
@@ -38,9 +38,9 @@ Latency shown is a partial estimate (phone buffer residence + RTT/2 + granted An
 | 16 | Input meters/clipping | Deferred | Peak hold and device validation |
 | 17 | Windows virtual microphone | Deferred | VB-Audio compatibility/device validation |
 
-Microphone code exists in places but is not accepted. Do not start or use it as a fallback while playback work remains.
+These 11 microphone tasks are deliberately excluded from first release and do not count toward its progress or acceptance. Leave them untouched until a separate future microphone iteration is authorized.
 
-## Group D — Transport and playback reliability
+## Group C — Transport and playback reliability (first-release tasks #18–#20, #22–#26)
 
 | # | Work item | Current status | Remaining acceptance |
 |---|---|---|---|
@@ -54,12 +54,18 @@ Microphone code exists in places but is not accepted. Do not start or use it as 
 | 25 | Sample-rate/channel conversion | Downmix/resample path plus three evidence-backed hardening fixes committed; current-SHA CI/build pending | Input staging capacity covers one maximum packet + partial FFT block; WASAPI parser rejects unknown/truncated formats; DATA_DISCONTINUITY now resets filter history before the next packet. Tests cover capacity, format acceptance/rejection, and reset-vs-SILENT. CI/build on `26c8323` passed on Windows + Android; physical driver layout, clock drift and audible quality remain |
 | 26 | Android locked-screen/background playback | Foreground-service/lock implementation reviewed; no new source defect found | Source review confirms Activity unbind/recents swipe do not stop the started foreground service; wake/Wi-Fi locks are acquired for playback and released on pause/stop. Physical screen-off/Doze/vendor battery validation remains; `START_NOT_STICKY` does not guarantee process-death auto-restart |
 
+## First-release progress accounting
+
+- Denominator: **15 tasks** only (#1–#7, #18–#20, #22–#26).
+- Microphone #8–#17 and #21 are future backlog and excluded.
+- A task is not fully accepted solely because source exists or CI passes; record implementation, automated validation, package build and physical-device verification separately.
+
 ## Cross-cutting gates
 
 1. Competitor audit: LAN Audio (MIT), Audio Share (Apache-2.0), AudioRelay proprietary (behaviour reference only), Audio Plus/AS2P license/source not verified. PR #4 includes USB/ADB TCP adaptation outside the wireless-only scope; never merge it wholesale. Reuse only the relevant Wi-Fi/LAN UDP pieces after scope filtering and MIT notice preservation.
 2. Product scope: Windows + Android only; Wi-Fi/LAN wireless only. Legacy `ConnectReq.mode` is fixed to `Wifi` for wire compatibility, not a selectable mode.
 3. Current exact-SHA validation: CI `47505051800` and Test Builds `47505045658` both succeeded on application SHA `26c83239108c5ef8e407b29551ab7d8d32453b35`; Windows x64, Android arm64 and Opus benchmark artifacts are listed in `TEST_RESULTS.md`.
 4. One coordinated physical Windows + Android playback acceptance after all non-microphone implementation and automated checks.
-5. Microphone phase begins only after playback acceptance.
+5. Microphone is a separate future iteration, not a first-release task or acceptance condition.
 
 When a reported defect is fixed, record the fix and matching regression test and explicitly close it. Do not let old session notes keep a resolved bug in the active queue.
