@@ -11,6 +11,7 @@ use crate::traits::{
     ConnectParams, FrontendNotifier, PlatformService, PlaybackState, ResumeParams, SessionManager,
     SessionParams, StreamerControlClientFactory,
 };
+use tokio::sync::mpsc;
 
 pub struct AudioService {
     session: Arc<dyn SessionManager>,
@@ -28,6 +29,11 @@ const RECOVERY_PROBE_INTERVAL: Duration = Duration::from_secs(2);
 const RECOVERY_PROBE_TIMEOUT: Duration = Duration::from_secs(2);
 
 const RECOVERY_BUDGET: Duration = Duration::from_secs(60);
+
+fn output_route_restart_cooldown(consecutive_events: u32) -> Duration {
+    let exponent = consecutive_events.saturating_sub(1).min(3);
+    Duration::from_millis(750_u64.saturating_mul(1_u64 << exponent))
+}
 
 async fn run_link_recovery(
     client: Arc<dyn crate::traits::StreamerControlClient>,
@@ -99,6 +105,48 @@ impl AudioService {
 
     pub async fn shutdown(&self) {
         self.session.stop_session().await;
+    }
+
+    /// Owns route recovery independently of the Tauri WebView lifecycle.
+    /// Native Android service callbacks and Oboe stream errors share this queue.
+    pub async fn run_output_route_restart_loop(
+        self: Arc<Self>,
+        mut requests: mpsc::UnboundedReceiver<()>,
+    ) {
+        let mut last_restart: Option<tokio::time::Instant> = None;
+        let mut consecutive_events = 0_u32;
+
+        while requests.recv().await.is_some() {
+            // Merge inventory and native-stream notifications from one physical route change.
+            tokio::time::sleep(Duration::from_millis(350)).await;
+            while requests.try_recv().is_ok() {}
+
+            let Some(info) = self.session.session_info().await else {
+                last_restart = None;
+                consecutive_events = 0;
+                continue;
+            };
+
+            let now = tokio::time::Instant::now();
+            if last_restart.is_some_and(|last| now.duration_since(last) > Duration::from_secs(30)) {
+                consecutive_events = 0;
+            }
+            consecutive_events = consecutive_events.saturating_add(1);
+
+            let cooldown = output_route_restart_cooldown(consecutive_events);
+            if let Some(last) = last_restart {
+                let remaining = cooldown.saturating_sub(last.elapsed());
+                if !remaining.is_zero() {
+                    tokio::time::sleep(remaining).await;
+                    while requests.try_recv().is_ok() {}
+                }
+            }
+
+            last_restart = Some(tokio::time::Instant::now());
+            if let Err(error) = self.restart_session(info.exclusive_mode).await {
+                tracing::warn!("[AudioService] Output-route playback rebuild failed: {error}");
+            }
+        }
     }
 
     pub async fn connect_to_streamer(&self, params: ConnectParams) -> Result<(), String> {
@@ -607,6 +655,16 @@ mod tests {
             platform,
             Arc::new(AtomicBool::new(false)),
         )
+    }
+
+    #[test]
+    fn output_route_restart_cooldown_backs_off_after_repeated_route_failures() {
+        assert_eq!(output_route_restart_cooldown(0), Duration::from_millis(750));
+        assert_eq!(output_route_restart_cooldown(1), Duration::from_millis(750));
+        assert_eq!(output_route_restart_cooldown(2), Duration::from_millis(1500));
+        assert_eq!(output_route_restart_cooldown(3), Duration::from_millis(3000));
+        assert_eq!(output_route_restart_cooldown(4), Duration::from_millis(6000));
+        assert_eq!(output_route_restart_cooldown(8), Duration::from_millis(6000));
     }
 
     #[tokio::test]

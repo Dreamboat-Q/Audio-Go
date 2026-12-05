@@ -16,6 +16,8 @@ pub struct SessionPlayerRequest {
     pub initial_volume: f32,
     pub target_ip: Option<IpAddr>,
     pub network_link: NetworkLink,
+    #[allow(dead_code)]
+    pub route_restart_tx: mpsc::UnboundedSender<()>,
 }
 
 pub struct SessionPlayerHandle {
@@ -107,7 +109,11 @@ impl SessionPlayer {
                     "[Playback] Output device unavailable; requesting a local playback-session rebuild"
                 );
                 #[cfg(target_os = "android")]
-                notifier.emit_service_command("OUTPUT_ROUTE_CHANGED".to_string());
+                {
+                    if request.route_restart_tx.send(()).is_err() {
+                        tracing::warn!("[Playback] Output-route restart service is unavailable");
+                    }
+                }
                 #[cfg(not(target_os = "android"))]
                 notifier.emit_link_lost();
             }

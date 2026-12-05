@@ -6,7 +6,7 @@ use gemacast_core::domain::types::{DeviceId, JitterConfig};
 use gemacast_core::stream::player::PlaybackControl;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
-use tokio::sync::oneshot;
+use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
 
 /// Internal session state, analogous to the old `state::ActiveSession`.
@@ -32,18 +32,21 @@ pub struct TokioSessionManager {
     client_factory: Arc<dyn StreamerControlClientFactory>,
     session: tokio::sync::Mutex<Option<ActiveSession>>,
     ws_client_task: tokio::sync::Mutex<Option<JoinHandle<()>>>,
+    route_restart_tx: mpsc::UnboundedSender<()>,
 }
 
 impl TokioSessionManager {
     pub fn new(
         notifier: Arc<dyn FrontendNotifier>,
         client_factory: Arc<dyn StreamerControlClientFactory>,
+        route_restart_tx: mpsc::UnboundedSender<()>,
     ) -> Self {
         Self {
             notifier,
             client_factory,
             session: tokio::sync::Mutex::new(None),
             ws_client_task: tokio::sync::Mutex::new(None),
+            route_restart_tx,
         }
     }
 }
@@ -61,6 +64,7 @@ impl SessionManager for TokioSessionManager {
                 initial_volume: params.initial_volume,
                 target_ip: params.target_ip,
                 network_link: params.network_link,
+                route_restart_tx: self.route_restart_tx.clone(),
             },
         )?;
 
